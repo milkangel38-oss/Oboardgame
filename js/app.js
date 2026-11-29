@@ -386,6 +386,7 @@ function renderLobby() {
   const $h = $app.querySelector('.hall');
   bindHeader();
   bindBgmBtns($h);
+  armExitGuard();
   drawProfile();
   drawFriends();
   friendListeners.add(drawFriends);
@@ -413,6 +414,32 @@ function renderLobby() {
   $h.querySelector('[data-code]').onclick = () => joinByCode();
   return () => { stopHall(); clearInterval(tick); friendListeners.delete(drawFriends); profileListeners.delete(onProf); };
 }
+
+// ───────── 메인 홀에서 휴대폰 뒤로가기 → "게임을 종료하시겠습니까?" ─────────
+// 홀에 들어올 때 같은 주소로 한 칸을 더 쌓아 두고, 뒤로가기로 그 칸이 빠지면 묻기 창을 띄워요.
+const isHallHash = () => !location.hash || location.hash === '#' || location.hash === '#/';
+function armExitGuard() {
+  if (!isHallHash() || history.state?.og === 'guard') return;
+  history.replaceState({ og: 'base' }, '');
+  history.pushState({ og: 'guard' }, '');
+}
+window.addEventListener('popstate', (e) => {
+  if (!isHallHash() || !document.querySelector('.hall') || e.state?.og === 'guard') return;
+  if (document.querySelector('.exit-ask')) return;
+  const $m = document.createElement('div'); $m.className = 'gmenu exit-ask';
+  $m.innerHTML = `<div class="gm-box"><img src="/img/seal-64.webp" alt="" width="48" height="48"><div class="gm-t">게임을 종료하시겠습니까?</div>
+    <div class="gm-btns row"><button class="btn block" data-x>계속하기</button><button class="btn block gm-out" data-yes>종료</button></div></div>`;
+  const stay = () => { $m.remove(); history.pushState({ og: 'guard' }, ''); };
+  $m.onclick = (ev) => { if (ev.target === $m || ev.target.closest('[data-x]')) stay(); };
+  $m.querySelector('[data-yes]').onclick = () => {
+    $m.remove();
+    stopBgm();
+    window.close(); // 홈 화면 앱이면 닫혀요
+    // 닫히지 않는 브라우저에서는 처음 시작 화면으로 돌아가요
+    setTimeout(() => { try { sessionStorage.removeItem('og:started'); } catch { /* 없음 */ } loadedOnce = false; route(); }, 120);
+  };
+  document.body.appendChild($m);
+});
 
 function joinByCode() {
   const $m = document.createElement('div'); $m.className = 'gmenu';
@@ -1800,9 +1827,12 @@ function drawRoom($main, room, game) {
       ${isHost ? '<button class="ghud-b" data-grestart title="같은 사람들로 처음부터 다시 시작 (모두 동의 필요)">🔄<span> 다시하기</span></button>' : ''}
     </div>` : ''}
     <div class="room-head">
-      <div>
+      <div class="room-head-l">
+        <button class="room-back" data-back title="${esc(getCategory(game.category)?.name || '게임장')}(으)로 돌아가기" aria-label="뒤로"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>뒤로</span></button>
+        <div>
         <div class="eyebrow">${game.deathmatch ? '<span class="dm-chip">⚔ DEATH MATCH</span> ' : ''}${game.teamGame ? '<span class="tg-chip">👥 팀게임</span> ' : ''}${game.coopGame ? '<span class="tg-chip coop">🤝 협동게임</span> ' : ''}${game.emoji} ${esc(game.name)} · ${room.status === 'waiting' ? '대기 중' : room.status === 'playing' ? '게임 중' : '게임 종료'}</div>
         <h2 class="room-code">방 코드 <span class="code">${esc(room.code)}</span></h2>
+        </div>
       </div>
       <div class="row">
         ${room.status === 'finished' && mine ? '<button class="btn" data-again title="같은 사람들로 한 판 더">🔁 한 번 더 하기</button>' : ''}
@@ -1851,9 +1881,11 @@ function drawRoom($main, room, game) {
     const uid = user.uid;
     cleanup?.(); // 방 감시를 먼저 끊어야 나가자마자 자동 재입장되지 않아요
     cleanup = null;
-    location.hash = '#/';
+    // 나가면 이 게임이 있던 게임장으로 돌아가요 (다른 게임을 바로 고를 수 있게)
+    location.hash = getCategory(game.category) ? `#/cat/${game.category}` : '#/';
     backend.mutateRoom(room.code, (r) => R.leave(r, uid)).catch(() => {});
   };
+  $main.querySelector('[data-back]')?.addEventListener('click', () => $main.querySelector('[data-leave]').click());
   $main.querySelector('[data-ready]')?.addEventListener('click', () => act((r) => R.setReady(r, user.uid, !mine.ready)));
   $main.querySelectorAll('[data-kick]').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();

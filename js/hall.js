@@ -43,25 +43,33 @@ const TALK = ['…', '흠', '?', '!', '저 문?', '글쎄…', '쉿', '정말?']
 
 // 또각또각 구두 소리 (뒤꿈치가 대리석에 닿는 소리) — 걸음마다 한 번
 let stepN = 0;
+let clickBuf = null;
 function heel(vol = 1) {
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
-    const t = actx.currentTime, v = 0.5 * Math.max(0.15, vol) * (stepN++ % 2 ? 0.85 : 1);
-    const L = Math.floor(actx.sampleRate * 0.09), b = actx.createBuffer(1, L, actx.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (actx.sampleRate * 0.008));
-    const n = actx.createBufferSource(); n.buffer = b;
-    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + (stepN % 2) * 300; bp.Q.value = 2.2;
-    const g = actx.createGain(); g.gain.value = v;
-    n.connect(bp); bp.connect(g); g.connect(actx.destination); n.start(t);
-    // 대리석 울림 (짧은 공명)
-    const o = actx.createOscillator(), og = actx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(1150, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.06);
-    og.gain.setValueAtTime(v * 0.25, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    o.connect(og); og.connect(actx.destination); o.start(t); o.stop(t + 0.13);
-    // 넓은 홀 메아리
-    const dl = actx.createDelay(); dl.delayTime.value = 0.13; const eg = actx.createGain(); eg.gain.value = 0.22;
-    g.connect(dl); dl.connect(eg); eg.connect(actx.destination);
+    const sr = actx.sampleRate;
+    if (!clickBuf) { // 아주 짧게 딱! 끊기는 잡음 (음정이 없어야 통통 튀지 않아요)
+      const L = Math.floor(sr * 0.03); clickBuf = actx.createBuffer(1, L, sr); const d = clickBuf.getChannelData(0);
+      for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.0025));
+    }
+    const t = actx.currentTime + 0.005, v = 0.9 * Math.max(0.15, vol) * (stepN++ % 2 ? 0.88 : 1);
+    const out = actx.createGain(); out.gain.value = 1; out.connect(actx.destination);
+    // 대리석 홀 잔향 (짧은 반사 몇 번)
+    [[0.045, 0.22], [0.09, 0.13], [0.16, 0.07]].forEach(([dt, g]) => {
+      const dl = actx.createDelay(1); dl.delayTime.value = dt; const gg = actx.createGain(); gg.gain.value = g;
+      const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3500;
+      out.connect(dl); dl.connect(lp); lp.connect(gg); gg.connect(actx.destination);
+    });
+    const hit = (when, gain, freq) => {
+      const n = actx.createBufferSource(); n.buffer = clickBuf;
+      const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+      const pk = actx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = freq; pk.Q.value = 1.4; pk.gain.value = 9;
+      const g = actx.createGain(); g.gain.value = gain;
+      n.connect(hp); hp.connect(pk); pk.connect(g); g.connect(out); n.start(when);
+    };
+    hit(t, v, 3600 + (stepN % 2) * 250);        // 또 (뒤꿈치)
+    hit(t + 0.055, v * 0.45, 4800);             // 각 (앞코)
   } catch { /* 소리 없이 */ }
 }
 
@@ -98,9 +106,13 @@ export function mountHall($root, opts) {
     const gap = Math.max(10, (right - left) * 0.07);
     const sumAr = DOOR_ORDER.reduce((a, id) => a + DOOR_AR[id], 0);
     const dh = Math.min((right - left - gap * 3) / sumAr, H * 0.34) * 0.8;
-    const total = dh * sumAr + gap * 3;
-    let x = (W - total) / 2;
-    DOOR_ORDER.forEach((id) => { const w = dh * DOOR_AR[id]; doorPos[id] = { x, y: floorY - dh, w, h: dh }; x += w + gap; });
+    // 문 가운데끼리 간격을 똑같이 → 위 명판들도 같은 간격으로 놓여요
+    const ws = DOOR_ORDER.map((id) => dh * DOOR_AR[id]);
+    let pitch = 0;
+    for (let i = 0; i < 3; i++) pitch = Math.max(pitch, (ws[i] + ws[i + 1]) / 2 + gap);
+    const span = pitch * 3, c0 = W / 2 - span / 2;
+    DOOR_ORDER.forEach((id, i) => { const cx = c0 + pitch * i; doorPos[id] = { x: cx - ws[i] / 2, y: floorY - dh, w: ws[i], h: dh }; });
+    $root.style.setProperty('--plw', Math.max(64, pitch - 10) + 'px');
     $doors.forEach(($d) => {
       const p = doorPos[$d.dataset.door];
       Object.assign($d.style, { left: p.x + 'px', top: p.y + 'px', width: p.w + 'px', height: p.h + 'px' });
