@@ -14,7 +14,7 @@ export const BG = {
 };
 export function play({ meta, scenes }) {
   const st = document.getElementById('st');
-  const TITLE = 3.4, END = 3.2;
+  const TITLE = meta.titleD ?? 3.4, END = meta.endD ?? 3.2; // 내레이션 길이에 맞춰 바꿀 수 있어요
   let t0 = TITLE;
   const S = scenes.map((s, i) => { const o = { ...s, i, start: t0, d: s.d || 6 }; t0 += o.d; return o; });
   const DUR = t0 + END;
