@@ -41,6 +41,30 @@ const BG = { w: 1376, h: 768, floor: 530, x0: 370, x1: 1010, posY: 0.62 };
 export const SPRITES = { 1: { n: 16, w: 152, h: 300 }, 2: { n: 16, w: 141, h: 300 }, 8: { n: 16, w: 146, h: 300 } };
 const TALK = ['…', '흠', '?', '!', '저 문?', '글쎄…', '쉿', '정말?'];
 
+// 또각또각 구두 소리 (뒤꿈치가 대리석에 닿는 소리) — 걸음마다 한 번
+let stepN = 0;
+function heel(vol = 1) {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, v = 0.5 * Math.max(0.15, vol) * (stepN++ % 2 ? 0.85 : 1);
+    const L = Math.floor(actx.sampleRate * 0.09), b = actx.createBuffer(1, L, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (actx.sampleRate * 0.008));
+    const n = actx.createBufferSource(); n.buffer = b;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + (stepN % 2) * 300; bp.Q.value = 2.2;
+    const g = actx.createGain(); g.gain.value = v;
+    n.connect(bp); bp.connect(g); g.connect(actx.destination); n.start(t);
+    // 대리석 울림 (짧은 공명)
+    const o = actx.createOscillator(), og = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(1150, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.06);
+    og.gain.setValueAtTime(v * 0.25, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(og); og.connect(actx.destination); o.start(t); o.stop(t + 0.13);
+    // 넓은 홀 메아리
+    const dl = actx.createDelay(); dl.delayTime.value = 0.13; const eg = actx.createGain(); eg.gain.value = 0.22;
+    g.connect(dl); dl.connect(eg); eg.connect(actx.destination);
+  } catch { /* 소리 없이 */ }
+}
+
 // $root 안에 장면을 그려요. opts: { doors:[{id,name}], walker, myName, onDoor(id), onMe() }
 export function mountHall($root, opts) {
   $root.insertAdjacentHTML('afterbegin', `
@@ -73,7 +97,7 @@ export function mountHall($root, opts) {
     const left = Math.max(W * 0.04, ox + BG.x0 * sc), right = Math.min(W * 0.96, ox + BG.x1 * sc);
     const gap = Math.max(10, (right - left) * 0.07);
     const sumAr = DOOR_ORDER.reduce((a, id) => a + DOOR_AR[id], 0);
-    const dh = Math.min((right - left - gap * 3) / sumAr, H * 0.34);
+    const dh = Math.min((right - left - gap * 3) / sumAr, H * 0.34) * 0.8;
     const total = dh * sumAr + gap * 3;
     let x = (W - total) / 2;
     DOOR_ORDER.forEach((id) => { const w = dh * DOOR_AR[id]; doorPos[id] = { x, y: floorY - dh, w, h: dh }; x += w + gap; });
@@ -110,26 +134,26 @@ export function mountHall($root, opts) {
   const others = WALKERS.map((w) => w.id).filter((id) => id !== opts.walker).sort(() => Math.random() - 0.5);
   const at = (fx, fy) => ({ x: fx * W, y: band[0] + (band[1] - band[0]) * fy });
   const narrow = W < 560;
-  const roles = narrow ? ['talk', 'talk', 'read', 'think', 'walk', 'lean'] : ['talk', 'talk', 'think', 'read', 'lean', 'walk', 'walk'];
+  const roles = narrow ? ['talk', 'talk', 'read', 'think', 'walk', 'walk'] : ['talk', 'talk', 'think', 'read', 'walk', 'walk', 'walk'];
   let talkN = 0;
   roles.forEach((role, i) => {
     const id = others[i]; if (!id) return;
     if (role === 'talk') {
       const k = talkN++;
-      const o = P({ id, role, ...at((narrow ? 0.16 : 0.2) + k * (narrow ? 0.17 : 0.085), 0.35), el: mk(id, '<span class="hp-say"></span>', 'talk') });
+      const o = P({ id, role, ...at((narrow ? 0.22 : 0.25) + k * (narrow ? 0.15 : 0.075), 0.35), el: mk(id, '', 'talk') });
       o.dir = k ? -1 : 1; o.el.classList.add(k ? 'face-l' : 'face-r');
     } else if (role === 'think') {
-      P({ id, role, ...at(narrow ? 0.83 : 0.8, 0.25), el: mk(id, '<span class="hp-think">?</span>', 'think') });
+      P({ id, role, ...at(narrow ? 0.78 : 0.76, 0.25), el: mk(id, '', 'think') });
     } else if (role === 'read') {
-      P({ id, role, ...at(narrow ? 0.66 : 0.66, 0.6), el: mk(id, '<span class="hp-card"></span>', 'read') });
+      P({ id, role, ...at(narrow ? 0.64 : 0.65, 0.6), el: mk(id, '<span class="hp-card"></span>', 'read') });
     } else if (role === 'lean') {
       const side = Math.random() < 0.5 ? -1 : 1;
       P({ id, role, x: side < 0 ? W * 0.045 : W * 0.955, y: band[0] + 4, lean: side, el: mk(id, '', 'lean') });
     } else {
-      P({ id, role: 'walk', ...at(Math.random() < 0.5 ? 0.35 : 0.9, Math.random()), walk: false, until: performance.now() + 500 + Math.random() * 3000, sp: 0.022 + Math.random() * 0.016, el: mk(id) });
+      P({ id, role: 'walk', ...at(0.18 + Math.random() * 0.64, Math.random()), walk: false, until: performance.now() + 500 + Math.random() * 3000, sp: 0.022 + Math.random() * 0.016, el: mk(id) });
     }
   });
-  const meP = P({ id: opts.walker, me: true, ...at(0.5, 0.7), el: mk(opts.walker, `<span class="hp-tag">${opts.myName}</span><span class="hp-bub"><i></i><i></i><i></i></span>`, 'me') });
+  const meP = P({ id: opts.walker, me: true, ...at(0.5, 0.7), el: mk(opts.walker, `<span class="hp-tag">${opts.myName}</span>`, 'me') });
   meP.el.addEventListener('click', (e) => { e.stopPropagation(); if (!busy) opts.onMe?.(); });
 
   const ro = new ResizeObserver(() => {
@@ -139,14 +163,6 @@ export function mountHall($root, opts) {
   });
   ro.observe($root);
 
-  // 의논하는 두 사람: 번갈아 짧은 말풍선
-  let talker = 0;
-  const talkT = setInterval(() => {
-    const ts = people.filter((p) => p.role === 'talk'); if (!ts.length || busy) return;
-    const p = ts[talker++ % ts.length], $s = p.el.querySelector('.hp-say');
-    $s.textContent = TALK[Math.floor(Math.random() * TALK.length)];
-    $s.classList.remove('on'); void $s.offsetWidth; $s.classList.add('on');
-  }, 1900);
 
   function draw(p, now, dt) {
     const k = (p.y - band[0]) / Math.max(1, band[1] - band[0]);
@@ -156,12 +172,16 @@ export function mountHall($root, opts) {
     if (p.walk && spr) {
       // 실제 움직인 거리만큼 걸음이 넘어가요 (발이 미끄러지지 않게): 한 사이클(두 걸음) ≈ 키의 0.8배
       const moved = Math.hypot(p.x - (p.lx ?? p.x), p.y - (p.ly ?? p.y));
-      p.cyc = ((p.cyc || 0) + moved / Math.max(1, 0.8 * CH * sc)) % 1;
+      const before = p.cyc || 0;
+      p.cyc = (before + moved / Math.max(1, 0.8 * CH * sc)) % 1;
+      if (p.me && (Math.floor(before * 2) !== Math.floor(p.cyc * 2))) heel(p.fade ?? 1);
       const $s = p.el.querySelector('.wsp');
       $s.style.backgroundPositionX = `${Math.floor(p.cyc * spr.n) / (spr.n - 1) * 100}%`;
       $s.style.transform = `scaleX(${p.dir})`;
     } else if (p.walk) {
-      p.ph += dt * Math.PI / 0.6; // 한 걸음 0.6초
+      const ph0 = p.ph;
+      p.ph += (p.me ? Math.hypot(p.x - (p.lx ?? p.x), p.y - (p.ly ?? p.y)) / Math.max(1, 0.4 * CH * sc) : dt / 0.6) * Math.PI; // 한 걸음
+      if (p.me && Math.floor(ph0 / Math.PI) !== Math.floor(p.ph / Math.PI)) heel(p.fade ?? 1);
       bob = -Math.abs(Math.sin(p.ph)) * CH * 0.02;
       tilt = Math.sin(p.ph) * 1.2;
       const legs = 0.25 + 0.75 * Math.abs(Math.cos(p.ph)); // 다리를 벌렸다 오므렸다
@@ -185,7 +205,7 @@ export function mountHall($root, opts) {
     for (const p of people) {
       if (p.me) {
         if (p.go) {
-          const dx = p.go.x - p.x, dy = p.go.y - p.y, d = Math.hypot(dx, dy), v = Math.max(W, H) * 0.2 * dt;
+          const dx = p.go.x - p.x, dy = p.go.y - p.y, d = Math.hypot(dx, dy), v = Math.max(W, H) * 0.085 * dt;
           if (d <= v) { p.x = p.go.x; p.y = p.go.y; const cb = p.go.cb; p.go = null; p.walk = false; cb?.(); }
           else { p.x += dx / d * v; p.y += dy / d * v; p.walk = true; if (Math.abs(dx) > 1) p.dir = dx < 0 ? -1 : 1; }
         }
@@ -195,7 +215,7 @@ export function mountHall($root, opts) {
           if (d <= v) { p.walk = false; p.until = now + 1500 + Math.random() * 4000; }
           else { p.x += dx / d * v; p.y += dy / d * v; }
         } else if (now > p.until && !busy) {
-          p.tx = (0.1 + Math.random() * 0.8) * W; p.ty = band[0] + Math.random() * (band[1] - band[0]);
+          p.tx = (0.16 + Math.random() * 0.68) * W; p.ty = band[0] + Math.random() * (band[1] - band[0]);
           if (Math.abs(p.tx - meP.x) < W * 0.08) p.tx += W * 0.16 * (p.tx < meP.x ? -1 : 1);
           p.dir = p.tx < p.x ? -1 : 1; p.walk = true;
         }
@@ -220,15 +240,15 @@ export function mountHall($root, opts) {
         $d.classList.add('opening'); doorSound();
         const t0 = performance.now(), y0 = meP.y, yT = floorY;
         const step = (now) => {
-          const k = Math.min(1, (now - t0) / 1100);
+          const k = Math.min(1, (now - t0) / 2200);
           meP.walk = true; meP.y = y0 + (yT - y0) * k; meP.scale = 1 - 0.4 * k; meP.fade = 1 - k * k;
           if (k < 1) requestAnimationFrame(step);
           else { $root.classList.add('enter'); setTimeout(() => opts.onDoor(id), 520); }
         };
-        setTimeout(() => requestAnimationFrame(step), 400);
+        setTimeout(() => requestAnimationFrame(step), 600);
       },
     };
   }));
 
-  return () => { dead = true; cancelAnimationFrame(raf); clearInterval(talkT); ro.disconnect(); };
+  return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); };
 }

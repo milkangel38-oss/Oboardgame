@@ -165,7 +165,8 @@ function route() {
   if (!startedThisVisit()) { cleanup = renderLogin(!!m, true); return; }
   const firstLoad = !loadedOnce;
   loadedOnce = true;
-  if (!firstLoad || !bgmPlaying()) stopBgm(); // BGM은 시작 화면 · 로딩 화면까지
+  // BGM: 시작 화면 → 홀 → 게임장까지 이어지고, 방(게임)에 들어가면 각 게임 음악으로 바뀌어요
+  if (m) stopBgm(); else hallBgm();
   const after = sessionStorage.getItem('mbg:after');
   if (after) {
     sessionStorage.removeItem('mbg:after');
@@ -178,9 +179,28 @@ function route() {
   else cleanup = renderLobby();
   if (firstLoad) {
     const prev = cleanup;
-    const stopLd = loadingOverlay($app, () => stopBgm());
+    const stopLd = loadingOverlay($app, () => {});
     cleanup = () => { stopLd(); prev?.(); };
   }
+}
+function bgmOffPref() { try { return localStorage.getItem('og:bgm') === 'off'; } catch { return false; } }
+function hallBgm() {
+  if (bgmPlaying() || bgmOffPref()) return;
+  // 브라우저는 화면을 한 번 눌러야 소리를 허락해요
+  const go = () => { if (!bgmPlaying() && !bgmOffPref() && !/^#\/room\//.test(location.hash)) startBgm().then(paintBgmBtns).catch(() => {}); };
+  document.addEventListener('pointerdown', go, { once: true, capture: true });
+}
+const BGM_ON = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const BGM_OFF = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 5M22 9l-5 5"/></svg>';
+function paintBgmBtns() {
+  const on = bgmPlaying();
+  document.querySelectorAll('[data-hbgm]').forEach((b) => { b.innerHTML = on ? BGM_ON : BGM_OFF; b.classList.toggle('off', !on); b.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); });
+}
+function bindBgmBtns($root) {
+  $root.querySelectorAll('[data-hbgm]').forEach((b) => {
+    b.onclick = async (e) => { e.stopPropagation(); if (bgmPlaying()) stopBgm(true); else await startBgm().catch(() => {}); paintBgmBtns(); };
+  });
+  paintBgmBtns();
 }
 function startedThisVisit() { try { return sessionStorage.getItem('og:started') === '1'; } catch { return true; } }
 function markStarted() { try { sessionStorage.setItem('og:started', '1'); } catch { /* 저장 안 됨 */ } }
@@ -344,13 +364,11 @@ function renderLobby() {
     <main class="hall" aria-label="게임장 홀">
       <div class="hall-hud hh-top">
         <button class="hh-seal" data-sheet="profile" aria-label="O의 인장 ${s.garnets}개, 내 기록 보기">${GARNET}<b data-seal>${s.garnets}</b></button>
+        <span class="hh-sp"></span>
+        <button class="hh-menu hh-bgm" data-hbgm aria-label="배경음악"></button>
         <button class="hh-menu" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
       <div class="hall-hud hh-bot">
-        <button class="hh-me" data-sheet="profile">
-          <span class="hh-av">${avatar(my, 'sm')}</span>
-          <span class="hh-who"><small data-tier>${s.tier.icon} ${esc(s.tier.name)}</small><b>${esc(my.name)}</b></span>
-        </button>
         <span class="hh-sp"></span>
         <button class="hh-btn" data-sheet="friends">친구<span class="fr-badge" data-frbadge hidden></span></button>
         <button class="hh-btn gold" data-code>초대 코드 입장</button>
@@ -367,6 +385,7 @@ function renderLobby() {
     </main>`;
   const $h = $app.querySelector('.hall');
   bindHeader();
+  bindBgmBtns($h);
   drawProfile();
   drawFriends();
   friendListeners.add(drawFriends);
@@ -887,7 +906,7 @@ function renderCategory(c) {
       <div class="croom-bar">
         <a class="croom-back" href="#/" aria-label="홀로 돌아가기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>홀로</span></a>
         <h1 class="croom-title"><i></i>${esc(c.name)}<i></i></h1>
-        <span class="croom-seal">${GARNET}<b>${s.garnets}</b></span>
+        <span class="croom-r"><button class="croom-bgm" data-hbgm aria-label="배경음악"></button><span class="croom-seal">${GARNET}<b>${s.garnets}</b></span></span>
       </div>
       <p class="croom-desc">${esc(c.desc)}</p>
       <div class="croom-in">
@@ -897,6 +916,7 @@ function renderCategory(c) {
       </div>
     </main>`;
   bindHeader();
+  bindBgmBtns($app);
   profileListeners.add(refreshGameRecords);
   hidePreview();
   $app.querySelectorAll('[data-game]').forEach((el) => {
