@@ -4258,3 +4258,25 @@ html.gfull .room-body > .players { z-index: 40; overflow: visible !important; }
 .ghud-b.ghud-lb { display: inline-flex; align-items: center; gap: 5px; }
 .ghud-b.ghud-lb small { font-size: 11px; font-weight: 800; color: #f1cf86; letter-spacing: -.02em; }
 .ghud-b.ghud-lb svg { display: block; }
+/* 시드포커 공개: 패 크게 + 금테, 시드카드가 받을 사람에게 날아가요, 합계판 */
+.sp-table { container-type: size; }
+.sp-card.seat.open.rv { width: 40px; height: 56px; box-shadow: 0 0 0 2.5px #f1cf86, 0 0 12px rgba(241, 207, 134, .75), 0 4px 8px rgba(0, 0, 0, .6); }
+.sp-card.seat.open.rv.seedc { width: 34px; height: 48px; box-shadow: 0 0 0 2.5px #e2b450, 0 0 10px rgba(226, 180, 80, .9), 0 3px 6px rgba(0, 0, 0, .6); background-color: #fff3c4; }
+.sp-rvseed { display: inline-block; margin-left: 2px; }
+.sp-rvseed.anim { animation: spSeedFly .9s cubic-bezier(.3, .1, .25, 1) var(--fd, .5s) both; }
+@keyframes spSeedFly { from { transform: translate(var(--fx), var(--fy)) scale(1.4) rotate(-12deg); opacity: 0; } 15% { opacity: 1; } to { transform: none; opacity: 1; } }
+.sp-seat.win .sp-card.seat.open.rv:not(.seedc) { box-shadow: 0 0 0 3px #ffd84d, 0 0 18px rgba(255, 216, 77, 1), 0 4px 8px rgba(0, 0, 0, .6); }
+.sp-sum.rv { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 7px; border-radius: 99px; background: rgba(0, 0, 0, .6); border: 1px solid rgba(241, 207, 134, .5); font-size: 13px; color: #fff; }
+.sp-sum.rv i { font-style: normal; opacity: .7; margin: 0 1px; }
+.sp-sum.rv b, .sp-sstat .sp-sum.rv b { font-size: 17px; color: #fff; }
+.sp-sum.rv.win { border-color: #ffd84d; box-shadow: 0 0 10px rgba(255, 216, 77, .6); } .sp-sum.rv.win b { color: #ffd84d; }
+.sp-rboard { display: grid; gap: 3px; min-width: min(300px, 70%); padding: 6px 10px; border-radius: 12px; background: rgba(0, 0, 0, .45); border: 1.5px solid rgba(241, 207, 134, .55); }
+.sp-rboard.anim { animation: spBoardIn .5s ease-out 1.2s both; }
+@keyframes spBoardIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+.sp-rb-t { text-align: center; font-size: 11px; font-weight: 800; color: #f1cf86; opacity: .9; }
+.sp-rb-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 8px; font-size: 13px; }
+.sp-rb-row.win { background: linear-gradient(90deg, rgba(255, 216, 77, .28), rgba(255, 216, 77, .08)); box-shadow: inset 0 0 0 1.5px #ffd84d; }
+.sp-rb-n { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-rb-eq { display: inline-flex; align-items: baseline; gap: 3px; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
+.sp-rb-eq em { font-style: normal; min-width: 18px; text-align: right; } .sp-rb-eq em.sd { color: #f1cf86; } .sp-rb-eq i { font-style: normal; opacity: .6; }
+.sp-rb-eq strong { font-size: 18px; min-width: 26px; text-align: right; } .sp-rb-row.win strong { color: #ffd84d; }

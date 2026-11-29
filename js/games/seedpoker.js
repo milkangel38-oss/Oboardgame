@@ -8,9 +8,11 @@
 // - 10라운드 후 칩 순위로 인장 1등 3, 2등 2, 3등 1
 import { turnAlert, bigFlash } from './turn-alert.js';
 let firstShown = '';
+let revealSeen = '';
 const spChat = { draft: '', focus: false };
 import { GARNET } from '../profile.js';
 import { personHtml } from './face.js';
+import { sfxCoins, sfxFlip } from '../sound.js';
 
 const SEAT_COLORS = ['#ff4f6e', '#3d7bff', '#3ddc84', '#ffb02e', '#b26bff', '#2ee6d6', '#ff8ad8'];
 
@@ -152,7 +154,7 @@ function chipStack(n) {
 
 // 카드를 내거나 칩을 걸면 그 자리에서 테이블 가운데로 날아가요
 let fx = { key: '', table: 0, bets: {} };
-function flyEffects(el, state, code) {
+function flyEffects(el, state, code, me) {
   const key = `${code}:${state.round}`;
   const prev = fx.key === key ? fx : { table: state.table.length, bets: { ...state.bets } };
   const $t = el.querySelector('.sp-table');
@@ -175,7 +177,7 @@ function flyEffects(el, state, code) {
     if (t.by && (t.kind === 'discard' || t.kind === 'seed')) shoot(t.by, cardHtml(t.card, t.kind === 'seed' ? 'seed' : 'open'), t.kind === 'seed' ? '.sp-seeds' : '.sp-seen, .sp-seeds');
   });
   Object.entries(state.bets || {}).forEach(([u, b]) => {
-    if (typeof b === 'number' && prev.bets[u] !== b) shoot(u, '<i class="sp-coin big"></i>'.repeat(Math.min(3, b)), '.sp-pot');
+    if (typeof b === 'number' && prev.bets[u] !== b) { shoot(u, '<i class="sp-coin big"></i>'.repeat(Math.min(3, b)), '.sp-pot'); if (fx.key === key && u !== me) sfxCoins(2 + Math.min(3, b), 0.35); }
   });
   fx = { key, table: state.table.length, bets: { ...state.bets } };
 }
@@ -362,7 +364,7 @@ export default {
     const statusOf = (u) => {
       if (state.phase === 'reveal') {
         const r = lastRow(u);
-        if (r) return `<span class="sp-sum ${last.winners.includes(u) ? 'win' : ''}">${r.card}${r.seed ? `+${r.seed}` : ''}=<b>${r.total}</b></span>`;
+        if (r) return `<span class="sp-sum rv ${last.winners.includes(u) ? 'win' : ''}">${r.card}${r.seed ? `<i>+</i>${r.seed}` : ''}<i>=</i><b>${r.total}</b></span>`;
         return state.bets[u] === 'fold' ? '<span class="sp-fold">포기</span>' : '';
       }
       if (state.phase === 'bet') {
@@ -392,6 +394,19 @@ export default {
     }
 
     const discards = state.table.filter((t) => t.kind === 'discard');
+    // 공개 화면 움직임은 라운드마다 한 번만 (채팅 등으로 다시 그려도 처음부터 다시 날지 않게)
+    const rvKey = `${room?.code}:${state.round}`;
+    const animRv = state.phase === 'reveal' && !last?.allFold && revealSeen !== rvKey;
+    if (animRv && typeof document !== 'undefined') { last.rows.forEach((r, i) => { sfxFlip(0.1 + i * 0.12); if (r.seed) sfxFlip(0.5 + i * 0.45 + 0.6); }); } // 패 뒤집기 + 시드 도착
+    if (state.phase === 'reveal') revealSeen = rvKey;
+    // 공개 결과판: 가장 낮은 카드부터 높은 시드를 차례로 더한 합계를 한눈에
+    const board = state.phase === 'reveal' && !last?.allFold && last?.rows?.length ? `<div class="sp-rboard ${animRv ? 'anim' : ''}">
+      <div class="sp-rb-t">낮은 카드부터 높은 시드를 받아요</div>
+      ${[...last.rows].sort((a, b) => b.total - a.total || a.card - b.card).map((r) => `<div class="sp-rb-row ${last.winners.includes(r.uid) ? 'win' : ''}">
+        <b class="sp-rb-n">${last.winners.includes(r.uid) ? '👑 ' : ''}${name(r.uid)}</b>
+        <span class="sp-rb-eq"><em>${r.card}</em><i>+</i><em class="sd">${r.seed || 0}</em><i>=</i><strong>${r.total}</strong></span>
+      </div>`).join('')}
+    </div>` : '';
     // 테이블 자리: 나는 맨 아래, 나머지는 시계 방향으로 둘러앉아요
     const n = state.order.length;
     const meIdx = Math.max(0, state.order.indexOf(me));
@@ -404,7 +419,9 @@ export default {
       const color = SEAT_COLORS[k % SEAT_COLORS.length];
       const fold = state.bets?.[u] === 'fold';
       const r = state.phase === 'reveal' ? lastRow(u) : null;
-      const showCard = r ? cardHtml(r.card, 'seat open') : (state.phase !== 'reveal' && !fold ? cardHtml(null, 'seat') : '');
+      // 공개: 내 패(크게, 금테) + 규칙대로 받은 시드카드가 가운데에서 날아와요 (가장 낮은 카드가 가장 높은 시드)
+      const fly = r && r.seed ? `style="--fx:calc(${(50 - x).toFixed(1)} * 1cqw);--fy:calc(${(48 - y).toFixed(1)} * 1cqh);--fd:${(0.5 + last.rows.indexOf(r) * 0.45).toFixed(2)}s"` : '';
+      const showCard = r ? `${cardHtml(r.card, 'seat open rv')}${r.seed ? `<span class="sp-rvseed ${animRv ? 'anim' : ''}" ${fly}>${cardHtml(r.seed, 'seat open rv seedc')}</span>` : ''}` : (state.phase !== 'reveal' && !fold ? cardHtml(null, 'seat') : '');
       const bet = typeof state.bets?.[u] === 'number' ? `<em class="sp-sbet"><i class="sp-coin"></i>${state.bets[u]}</em>` : '';
       return `<div data-u="${esc(u)}" class="sp-seat ${u === me ? 'me' : ''} ${u === turnUid ? 'turn' : ''} ${fold ? 'fold' : ''} ${r && last.winners.includes(u) ? 'win' : ''} ${y < 50 ? 'up' : ''} ${x > 55 ? 'rt' : ''}" style="left:${x}%;top:${y}%">
         <span class="seat-bubble sp-bub" data-bub="${esc(u)}"></span>
@@ -428,12 +445,12 @@ export default {
         <div class="sp-table">
         ${seatsHtml}
         <div class="sp-felt">
-          <div class="sp-seeds">
+          ${board || `<div class="sp-seeds">
             <span class="sp-label">시드카드</span>
             ${state.seeds.map((n) => cardHtml(n, 'seed')).join('')}
-          </div>
+          </div>`}
           <div class="sp-pot">${state.phase === 'bet' ? `판돈 <i class="sp-coin"></i><b>${state.pot}</b>` : state.carry ? `이월 <i class="sp-coin"></i>${state.carry}` : ''} <small>더미 ${state.deck.length}장${trash ? ` · 🗑️ 휴지통 ${trash}장` : ''}</small></div>
-          ${discards.length ? `<div class="sp-seen"><span class="sp-label">${TRASH_ICON}버린 카드</span>${discards.map((t) => `
+          ${discards.length && !board ? `<div class="sp-seen"><span class="sp-label">${TRASH_ICON}버린 카드</span>${discards.map((t) => `
             <span class="sp-dis"><small>${name(t.by)}</small>${cardHtml(t.card, 'open')}<i class="sp-dx">✕</i></span>`).join('')}</div>` : ''}
         </div>
         </div>
@@ -486,7 +503,7 @@ export default {
       ? { why: '모두 포기해서 이번 판의 승자가 없어요', n: last.carry }
       : { why: `${last.winners.length}명이 동점이라 판돈 ${last.pot}개를 똑같이 나누고 남은 칩이에요`, n: last.carry });
 
-    flyEffects(el, state, room?.code);
+    flyEffects(el, state, room?.code, me);
 
     // 채팅: 방 채팅으로 보내면 자리 캐릭터 위에 말풍선으로 떠요
     const $cf = el.querySelector('.sp-chat');

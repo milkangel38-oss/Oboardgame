@@ -8,7 +8,7 @@ import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
 import { startBgm, stopBgm, bgmWanted, bgmPlaying } from './bgm.js';
 import { showAlert, askConfirm } from './alert.js';
-import { sfxTap, sfxSubmit, primeSounds, startThemeBgm, stopGameBgm, getVolume, isMuted, setVolume, setMuted, onSoundChange, setDuck } from './sound.js';
+import { sfxTap, sfxForMove, primeSounds, startThemeBgm, stopGameBgm, getVolume, isMuted, setVolume, setMuted, onSoundChange, setDuck } from './sound.js';
 import { createVoice } from './voice.js';
 import { bindPreview, hidePreview, justPreviewed } from './preview.js';
 import { emblem, titleHtml, smoke, loadingOverlay } from './start.js';
@@ -1743,12 +1743,14 @@ function driveBots(room) {
   bots.timer = setTimeout(() => {
     bots.timer = 0; bots.busy = true;
     const code = room.code;
+    let played = null;
     backend.mutateRoom(code, (r) => {
       if (!r || r.status !== 'playing' || r.hostId !== user.uid || !r.players[who]) throw new Error('__noop');
       const mv = AI[r.gameId]?.think(r.game, who, r.players);
       if (!mv) throw new Error('__noop');
+      played = { gameId: r.gameId, mv };
       return R.applyMove(r, getGame(r.gameId), who, mv);
-    }).then(() => { bots.fails = 0; bots.failKey = ''; })
+    }).then(() => { bots.fails = 0; bots.failKey = ''; if (played && !NO_TAP_GAMES.has(played.gameId) && played.gameId !== 'splendor' && !(played.gameId === 'seedpoker' && played.mv.type === 'bet')) sfxForMove(played.gameId, played.mv); }) // AI가 낸 카드·베팅도 소리 (스플렌더는 보석이 날아갈 때 소리가 나요)
       .catch((e) => { if (e.message === '__noop') return; console.warn('AI 동작 실패', e.message); bots.fails = bots.failKey === key ? bots.fails + 1 : 1; bots.failKey = key; })
       .finally(() => { bots.busy = false; if (bots.room && bots.room.code === code) driveBots(bots.room); });
   }, thinkDelay(room.gameId));
@@ -2068,7 +2070,7 @@ function drawRoom($main, room, game) {
       finished: room.status === 'finished',
       room,
       secret: roomSecret && roomSecret.match === room.matchId && roomSecret.nonce && roomSecret.nonce === room.game?.nonce ? roomSecret : null,
-      sendMove: ((send) => (move, opts) => { if (!opts?.silent && move && !QUIET_MOVES.test(move.type || '') && !NO_TAP_GAMES.has(game.id)) sfxSubmit(); return send(move && typeof move.text === 'string' && /chat|say/.test(move.type || '') ? { ...move, text: censor(move.text) } : move, opts); })(game.serverMoves
+      sendMove: ((send) => (move, opts) => { if (!opts?.silent && move && !QUIET_MOVES.test(move.type || '') && !NO_TAP_GAMES.has(game.id)) sfxForMove(game.id, move); return send(move && typeof move.text === 'string' && /chat|say/.test(move.type || '') ? { ...move, text: censor(move.text) } : move, opts); })(game.serverMoves
         ? (move, opts) => backend.serverMove(room.code, move).catch((e) => { if (e.message === '__noop') return; opts?.onError?.(e); if (opts?.silent) return; showAlert(e.message); })
         : (move, opts) => act((r) => R.applyMove(r, game, user.uid, move), opts?.silent)),
     });

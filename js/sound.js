@@ -546,3 +546,36 @@ export function sfxSubmit() { // 내기·제출할 때: 탁 놓는 소리 + 짧�
   tone(t + 0.01, 660, 0.08, 'triangle', 0.07, sfxBus, 0.003);
   tone(t + 0.07, 990, 0.12, 'triangle', 0.06, sfxBus, 0.003);
 }
+
+// 동전 짤그락 (베팅) — 금속 동전 몇 개가 부딪히는 소리
+export function sfxCoins(n = 4, delay = 0) {
+  if (!ensure()) return; resume();
+  const t0 = ctx.currentTime + 0.01 + delay;
+  for (let k = 0; k < n; k++) {
+    const t = t0 + k * (0.045 + Math.random() * 0.04);
+    const f = 2600 + Math.random() * 2200;
+    [1, 2.76, 5.4].forEach((m, i) => tone(t, f * m * (i ? 1 : 1), 0.09 + Math.random() * 0.08, 'sine', [0.09, 0.05, 0.025][i] * (1 - k * 0.12), sfxBus, 0.001));
+    burst(t, 0.015, 'highpass', 5000, 0.7, 0.08);
+  }
+}
+// 카드 뒤집기·내기 — 종이가 휙 넘어가며 탁 (짧은 쓸림 + 탁)
+export function sfxFlip(delay = 0) {
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.01 + delay;
+  burst(t, 0.07, 'bandpass', 2400, 1.4, 0.2, 5200);
+  burst(t + 0.065, 0.025, 'bandpass', 1500, 2.5, 0.32);
+  burst(t + 0.07, 0.04, 'lowpass', 700, 0.7, 0.18);
+}
+// 보석·토큰 여러 개 (가져오기·내기)
+export function sfxTokens(n = 3, delay = 0) { for (let k = 0; k < n; k++) sfxToken(delay + k * 0.09); }
+// 내 동작 종류에 맞는 소리
+const COIN_MOVES = /^(bet|raise|call|allin|ante|buy_stock|sell_stock|trade|pay|bid_coin)$/;
+const TOKEN_MOVES = /^(take|discard|tokens|chip|chips)$/;
+export function sfxForMove(gameId, move) {
+  const t = move?.type || '';
+  if (COIN_MOVES.test(t) || (gameId === 'seedpoker' && t === 'bet')) return sfxCoins(3 + Math.min(3, Number(move.n) || 1));
+  if (TOKEN_MOVES.test(t) && gameId === 'splendor') return sfxTokens(Math.max(1, (move.colors || Object.values(move.tokens || {})).length || 2));
+  if (t === 'fold' || t === 'pass') return sfxTap();
+  if (gameId === 'omok' || gameId === 'janggi') return; // 돌·말은 놓을 때 자기 소리가 있어요
+  sfxFlip();
+}
