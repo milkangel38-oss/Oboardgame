@@ -4054,3 +4054,6 @@ html.gfull .vdock .vbtn { height: 32px; font-size: 13px; padding: 0 10px; }
 .room-back { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 14px 0 10px; border-radius: 20px; border: 1px solid rgba(201, 168, 104, .6); background: rgba(10, 7, 5, .82); color: #f3e6c4; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
 .room-back:hover { background: rgba(60, 40, 20, .9); }
 @media (max-width: 520px) { .room-back span { display: none; } .room-back { padding: 0 12px; } }
+.app-off { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: #000; color: #b8a988; text-align: center; }
+.app-off p { margin: 10px 0 2px; font-size: 18px; color: #f1cf86; }
+.app-off small { display: block; margin-bottom: 14px; }

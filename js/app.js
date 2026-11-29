@@ -141,7 +141,7 @@ window.addEventListener('hashchange', route);
 // #/            로그인 또는 로비
 // #/room/CODE   게임 방 (초대 링크)
 function route() {
-  if (!authReady) return;
+  if (!authReady || exiting) return;
   setGameFull(false);
   setPhonePlay(false);
   if (!isPhone()) exitOurFull(); // 휴대폰은 앱 전체를 가로 전체 화면으로 유지
@@ -423,7 +423,19 @@ function armExitGuard() {
   history.replaceState({ og: 'base' }, '');
   history.pushState({ og: 'guard' }, '');
 }
+// 게임 끄기: 화면을 검게 덮고, 앱 기록을 처음까지 거슬러 올라가 앱(홈 화면 앱)을 닫아요.
+// 브라우저 탭처럼 스스로 닫을 수 없는 곳에서는 "게임을 종료했어요" 화면에서 멈춰요.
+let exiting = false;
+function exitApp() {
+  exiting = true;
+  try { stopBgm(); pushPresence(true); } catch { /* 무시 */ }
+  document.body.insertAdjacentHTML('beforeend', `<div class="app-off"><div><img src="/img/seal-64.webp" alt="" width="56" height="56"><p>게임을 종료했어요</p><small>이 창(탭)을 닫아 주세요</small><button class="btn sm" data-reopen>다시 시작</button></div></div>`);
+  document.querySelector('[data-reopen]').onclick = () => { exiting = false; try { sessionStorage.removeItem('og:started'); } catch { /* 없음 */ } location.replace(location.pathname + location.search); };
+  try { window.close(); } catch { /* 닫기 막힘 */ }
+  history.back();
+}
 window.addEventListener('popstate', (e) => {
+  if (exiting) { history.back(); return; } // 계속 뒤로 → 앱 첫 화면보다 더 뒤로 가면 앱이 닫혀요
   if (!isHallHash() || !document.querySelector('.hall') || e.state?.og === 'guard') return;
   if (document.querySelector('.exit-ask')) return;
   const $m = document.createElement('div'); $m.className = 'gmenu exit-ask';
@@ -431,13 +443,7 @@ window.addEventListener('popstate', (e) => {
     <div class="gm-btns row"><button class="btn block" data-x>계속하기</button><button class="btn block gm-out" data-yes>종료</button></div></div>`;
   const stay = () => { $m.remove(); history.pushState({ og: 'guard' }, ''); };
   $m.onclick = (ev) => { if (ev.target === $m || ev.target.closest('[data-x]')) stay(); };
-  $m.querySelector('[data-yes]').onclick = () => {
-    $m.remove();
-    stopBgm();
-    window.close(); // 홈 화면 앱이면 닫혀요
-    // 닫히지 않는 브라우저에서는 처음 시작 화면으로 돌아가요
-    setTimeout(() => { try { sessionStorage.removeItem('og:started'); } catch { /* 없음 */ } loadedOnce = false; route(); }, 120);
-  };
+  $m.querySelector('[data-yes]').onclick = () => { $m.remove(); exitApp(); };
   document.body.appendChild($m);
 });
 
