@@ -153,6 +153,10 @@ function build() {
     </div>
     <div class="mg-goal" data-goal>${goalText(0)}</div>
     <div class="mg-box"><canvas></canvas><div class="mg-banner" hidden></div><div class="mg-over" hidden></div></div>
+    <div class="mg-ctl" aria-label="조작">
+      <div class="mg-joy" role="slider" aria-label="좌우로 옮기기" aria-valuemin="-1" aria-valuemax="1"><i class="mg-rail"></i><span class="mg-knob"></span><b class="l">◀</b><b class="r">▶</b></div>
+      <button class="mg-drop" type="button" aria-label="내리기"><span>내리기</span></button>
+    </div>
     <div class="mg-chain">${CHARS.map((c, i) => `<img src="${dataUrl(i)}" title="${c.name}" alt="${c.name}" style="width:${20 + i * 3.4}px">`).join('<i>›</i>')}</div>
     <div class="mg-hint">화면을 누른 채로 좌우로 움직이고, 손을 떼면 떨어져요 · 모두 멈춰야 다음 천체를 떨어뜨릴 수 있어요 (PC: 마우스 · ←→ + 스페이스)</div>
     <div class="mg-rank"><div class="mg-rank-t">🏆 랭킹 TOP 10</div><ol data-rank><li class="muted">불러오는 중…</li></ol></div>`;
@@ -172,6 +176,18 @@ function build() {
     if (e.code === 'Space' && !e.repeat) { e.preventDefault(); tryDrop(c); }
   };
   window.addEventListener('keydown', c.onKey);
+  // 인형뽑기 조작: 조이스틱(좌우) + 내리기 버튼 — 휴대폰 가로 화면에서 보여요
+  c.joy = 0;
+  const $joy = root.querySelector('.mg-joy'), $knob = root.querySelector('.mg-knob');
+  const joyAt = (e) => { const r = $joy.getBoundingClientRect(); const v = ((e.clientX - r.left) / r.width) * 2 - 1; c.joy = Math.max(-1, Math.min(1, v * 1.25)); $knob.style.left = `${50 + c.joy * 36}%`; };
+  const joyEnd = () => { c.joy = 0; c.joyOn = false; $knob.style.left = ''; $joy.classList.remove('on'); };
+  $joy.addEventListener('pointerdown', (e) => { if (c.w.over) return; c.joyOn = true; $joy.classList.add('on'); $joy.setPointerCapture?.(e.pointerId); joyAt(e); e.preventDefault(); });
+  $joy.addEventListener('pointermove', (e) => { if (c.joyOn) joyAt(e); });
+  $joy.addEventListener('pointerup', joyEnd); $joy.addEventListener('pointercancel', joyEnd);
+  const $drop = root.querySelector('.mg-drop');
+  $drop.addEventListener('pointerdown', (e) => { e.preventDefault(); $drop.classList.add('push'); tryDrop(c); });
+  const up = () => $drop.classList.remove('push');
+  $drop.addEventListener('pointerup', up); $drop.addEventListener('pointerleave', up);
   root.addEventListener('click', (e) => { if (e.target.closest('[data-again]')) restart(c); });
   return c;
 }
@@ -243,6 +259,7 @@ function frame() {
   const now = performance.now();
   const dt = Math.min(0.05, (now - c.last) / 1000);
   c.last = now;
+  if (c.joy) c.w.dropX += c.joy * Math.abs(c.joy) * 460 * dt; // 조이스틱: 많이 밀수록 빠르게
   const w = c.w;
   if (!w.over) {
     const sub = 4, h = dt / sub;
