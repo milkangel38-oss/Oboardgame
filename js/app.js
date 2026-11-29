@@ -68,7 +68,7 @@ function playerCount(g) {
   return g.solo ? '혼자' : g.minPlayers === g.maxPlayers ? `${g.minPlayers}명` : `${g.minPlayers}~${g.maxPlayers}명`;
 }
 
-const logo = (size = '') => `<span class="logo ${size}"><span class="logo-o">O</span><span class="logo-text">게임</span></span>`;
+const logo = (size = '') => `<span class="logo ${size}"><img class="logo-em" src="/img/seal-64.webp" alt="" aria-hidden="true"><span class="logo-text">O게임</span></span>`;
 
 // ───────── 로그인 상태 / 라우팅 ─────────
 // 네이버 로그인에서 돌아온 경우 (#/auth/naver?token=... 또는 ?error=...)
