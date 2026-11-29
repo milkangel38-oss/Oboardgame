@@ -148,6 +148,7 @@ function route() {
   routedOnce = true; hereHash = location.hash;
   setGameFull(false);
   setPhonePlay(false);
+  document.documentElement.classList.remove('wroom-on');
   if (!isPhone()) exitOurFull(); // 휴대폰은 앱 전체를 가로 전체 화면으로 유지
   cleanup?.();
   cleanup = null;
@@ -1793,6 +1794,32 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault(); gameMenu(false);
 });
 
+// 대기실: 원탁 둘레에 참가자 자리 (빈 자리 · 초대 자리 포함), 탁자 가운데에 게임 그림
+function roundTable(room, game, players, isHost, emptySeats) {
+  const seats = players.map((p) => ({ p }));
+  for (let i = 0; i < emptySeats; i++) seats.push({ empty: true });
+  if (players.length >= game.minPlayers && players.length < game.maxPlayers) seats.push({ add: true });
+  const n = seats.length;
+  return `<section class="wtable" aria-label="참가자 ${players.length}/${game.maxPlayers}">
+    <div class="wt-board"><div class="wt-art">${game.art}</div><div class="wt-name"><i></i>${esc(game.name)}<i></i></div>
+      <div class="wt-count">${players.length} / ${game.maxPlayers}명</div></div>
+    ${seats.map((s, i) => {
+      const a = (-90 + (i * 360) / n) * Math.PI / 180;
+      const pos = `left:${(50 + 44 * Math.cos(a)).toFixed(1)}%;top:${(50 + 41 * Math.sin(a)).toFixed(1)}%`;
+      if (s.empty) return `<div class="seat wseat empty" style="${pos}"><span class="seat-av"><span class="avatar">?</span></span><span class="seat-name">빈 자리</span></div>`;
+      if (s.add) return `<div class="seat wseat add" data-invite-seat role="button" tabindex="0" style="${pos}"><span class="seat-av"><span class="avatar">+</span></span><span class="seat-name">초대하기</span></div>`;
+      const p = s.p, host = p.uid === room.hostId;
+      const tag = host ? '방장' : (p.ready ? 'READY' : '대기');
+      return `<div class="seat wseat ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" data-uid="${esc(p.uid)}" style="${pos}" title="${esc(p.name)}">
+        <span class="seat-av">${avatar(p, 'lg')}${host ? '<span class="crown">👑</span>' : ''}</span>
+        <span class="seat-name">${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
+        <span class="seat-tag">${tag}</span>
+        ${isHost && p.uid !== user.uid ? `<button class="seat-kick" data-kick="${esc(p.uid)}" title="${esc(p.name)}님 내보내기" aria-label="${esc(p.name)}님 내보내기">✕</button>` : ''}
+      </div>`;
+    }).join('')}
+  </section>`;
+}
+
 function drawRoom($main, room, game) {
   const players = R.sortedPlayers(room);
   const isHost = room.hostId === user.uid;
@@ -1849,6 +1876,9 @@ function drawRoom($main, room, game) {
 
   const full = playing && !game.ownFull;
   setGameFull(full);
+  const waiting = room.status === 'waiting';
+  document.documentElement.classList.toggle('wroom-on', waiting);
+  if (waiting) document.documentElement.style.setProperty('--wroom', `url(/img/hall/room-${getCategory(game.category) ? game.category : 'genius'}.webp)`);
   setPhonePlay(playing);
   $main.innerHTML = `${full ? `<div class="ghud">
       <button class="ghud-b exit" data-gexit title="나가기 (Esc)">⏏<span> 나가기</span></button>
@@ -1871,7 +1901,8 @@ function drawRoom($main, room, game) {
       </div>
     </div>
     <div class="room-body">
-      <section class="players panel ${gameChat ? 'ingame' : ''}">
+      ${waiting ? roundTable(room, game, players, isHost, emptySeats) : ''}
+      <section class="players panel ${gameChat ? 'ingame' : ''}" ${waiting ? 'hidden' : ''}>
         <h3>${gameChat ? '플레이어' : '참가자'} <span class="muted">${players.length}/${game.maxPlayers}</span></h3>
         <ul class="seats">
           ${players.map((p) => {

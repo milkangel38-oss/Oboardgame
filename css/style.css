@@ -23,6 +23,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 html { background: #050308; }
+body { background: transparent !important; }
 body {
   font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   background: var(--bg);
@@ -4058,3 +4059,58 @@ html.gfull .vdock .vbtn { height: 32px; font-size: 13px; padding: 0 10px; }
 .app-off { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: #000; color: #b8a988; text-align: center; }
 .app-off p { margin: 10px 0 2px; font-size: 18px; color: #f1cf86; }
 .app-off small { display: block; margin-bottom: 14px; }
+
+/* ───────── 대기실: 게임장 방의 원탁 ───────── */
+html.wroom-on header.top { display: none; }
+html.wroom-on body::before { background: radial-gradient(ellipse 85% 70% at 50% 45%, transparent 45%, rgba(0, 0, 0, .5) 100%), linear-gradient(180deg, rgba(5, 3, 6, .1), rgba(5, 3, 6, .35)), var(--wroom) center 55% / cover no-repeat; filter: brightness(1.05) saturate(1.15); }
+html.wroom-on .wrap { max-width: 1180px; padding-top: calc(10px + env(safe-area-inset-top)); gap: 12px; }
+html.wroom-on .room-head { align-items: center; padding: 6px 8px; border-radius: 14px; background: linear-gradient(180deg, rgba(10, 7, 5, .85), rgba(10, 7, 5, .6)); border: 1px solid rgba(201, 168, 104, .35); }
+html.wroom-on .room-head .eyebrow { color: #c9b48a; }
+html.wroom-on .room-code { font-size: 18px; }
+html.wroom-on .room-code .code { color: #f1cf86; letter-spacing: .14em; text-shadow: 0 0 10px rgba(255, 190, 80, .35); }
+html.wroom-on .room-body { grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); grid-template-areas: "table stage" "table chat"; align-items: start; }
+html.wroom-on .wtable { grid-area: table; }
+html.wroom-on .room-body > .stage { grid-area: stage; }
+html.wroom-on .room-body > .rchat { grid-area: chat; }
+.wtable { position: relative; width: 100%; aspect-ratio: 1.45; min-height: 300px; }
+.wt-board { position: absolute; left: 50%; top: 50%; width: 64%; height: 58%; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 4px; text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, #1e3326, #0c1510 70%); border: 6px solid #3a2410; box-shadow: 0 0 0 2px #b98a3e, 0 0 0 9px #1a0f06, 0 0 0 10px rgba(201, 168, 104, .5), 0 18px 40px rgba(0, 0, 0, .8), inset 0 0 40px rgba(0, 0, 0, .7); }
+.wt-art { width: 34%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, .7), 0 0 0 1.5px rgba(201, 168, 104, .7); }
+.wt-art > * { width: 100%; height: 100%; }
+.wt-art svg { width: 100%; height: 100%; display: block; }
+.wt-name { display: flex; align-items: center; gap: 8px; font-family: 'Black Han Sans', var(--display), sans-serif; font-size: clamp(14px, 2.2vw, 20px); color: #f1cf86; text-shadow: 0 1px 0 #000, 0 0 10px rgba(255, 190, 80, .35); }
+.wt-name i { width: 5px; height: 5px; transform: rotate(45deg); background: #e2b766; }
+.wt-count { font-size: 11.5px; color: #c9b48a; }
+.wseat { position: absolute; transform: translate(-50%, -50%); width: 86px; z-index: 2; }
+.wseat .avatar { width: 54px; height: 54px; font-size: 20px; border-width: 2.5px; box-shadow: 0 6px 14px rgba(0, 0, 0, .7); }
+.wseat .seat-name { max-width: 86px; padding: 1px 7px; border-radius: 6px; background: rgba(10, 7, 5, .82); font-size: 12px; }
+.wseat.is-me .avatar { border-color: #f1cf86; box-shadow: 0 0 0 3px rgba(241, 207, 134, .35), 0 0 16px rgba(255, 190, 80, .6); }
+.wseat.ready .avatar { border-color: #6fe3a0; box-shadow: 0 0 14px rgba(80, 220, 140, .55); }
+.wseat.empty .avatar, .wseat.add .avatar { background: rgba(10, 7, 5, .7); }
+.wseat.add .avatar { border-color: rgba(241, 207, 134, .7); color: #f1cf86; }
+.wseat .seat-kick { position: absolute; top: -4px; right: 10px; }
+html.wroom-on .stage .waiting { padding: 14px; }
+html.wroom-on .stage .waiting-art, html.wroom-on .stage .waiting > .ribbon { display: none; }
+html.wroom-on .stage .waiting .controls { margin-top: 10px; max-width: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  html.wroom-on .room-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "table" "stage" "chat"; }
+  .wtable { aspect-ratio: 1.05; }
+  .wseat { width: 74px; } .wseat .avatar { width: 46px; height: 46px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  html.wroom-on .wrap { padding: calc(6px + env(safe-area-inset-top)) 10px 10px; gap: 8px; }
+  html.wroom-on .room-head { padding: 4px 8px; } html.wroom-on .room-head .eyebrow { font-size: 11px; } html.wroom-on .room-code { font-size: 15px; }
+  html.wroom-on .room-head .btn { padding: 6px 12px; font-size: 13px; }
+  html.wroom-on .room-body { grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr); gap: 8px; }
+  .wtable { aspect-ratio: auto; height: calc(100dvh - 90px); min-height: 260px; }
+  .wseat { width: 76px; } .wseat .avatar { width: 44px; height: 44px; font-size: 17px; } .wseat .seat-name { font-size: 11px; }
+  .wt-art { width: 26%; }
+}
+
+html.wroom-on .stage .waiting { display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: center; }
+html.wroom-on .stage .waiting .controls { order: -2; margin-top: 0; }
+html.wroom-on .stage .waiting > p.muted { order: -3; margin: 0; }
+html.wroom-on .stage .waiting .game-opt { order: -1; }
+html.wroom-on .room-body > .stage { background: rgba(14, 9, 6, .78); }
+html.wroom-on .room-body > .rchat { background: rgba(14, 9, 6, .78); }
+html.wroom-on .wt-board { background: radial-gradient(ellipse at 50% 40%, rgba(30, 51, 38, .92), rgba(12, 21, 16, .95) 70%); }
