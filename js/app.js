@@ -1718,7 +1718,10 @@ function exitOurFull() {
   fsByUs = false;
 }
 const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
-function lockLandscape() { if (isPhone()) screen.orientation?.lock?.('landscape').catch(() => {}); }
+// 원하는 화면 방향: 앱 전체는 가로, 세로로 만든 게임(game.portrait)을 하는 동안만 세로
+let wantOrient = 'landscape';
+function lockLandscape() { if (isPhone()) screen.orientation?.lock?.(wantOrient).catch(() => {}); }
+function setWantOrient(o) { if (o === wantOrient) return; wantOrient = o; lockLandscape(); }
 function enterBrowserFull() { // 브라우저 주소창까지 숨기기 (안 되는 기기는 그냥 넘어가요) + 휴대폰은 가로로
   if (!document.fullscreenEnabled) return;
   if (document.fullscreenElement) { lockLandscape(); return; }
@@ -1731,7 +1734,8 @@ function toggleBrowserFull() {
 // 브라우저는 사용자가 화면을 누를 때만 전체 화면을 허락해요 → 게임 중 첫 터치에 전환해요.
 // 아이폰(사파리)은 화면 돌리기를 막아 두어서, 세로일 때 "가로로 돌려주세요" 안내를 띄워요.
 let phonePlay = false, fsManualOff = false, rotSkip = false;
-function setPhonePlay(on) {
+function setPhonePlay(on, portrait = false) {
+  setWantOrient(on && portrait ? 'portrait' : 'landscape');
   if (on === phonePlay) return;
   phonePlay = on;
   if (on) lockLandscape(); // 홈 화면 앱으로 실행 중이면 전체 화면 요청 없이도 바로 가로로 돌아가요
@@ -1742,14 +1746,14 @@ function setPhonePlay(on) {
   rotHint();
 }
 // 휴대폰은 앱 전체를 가로 + 전체 화면으로: 화면을 누를 때마다 (사용자가 직접 끄지 않았다면) 다시 맞춰요
-const autoFull = () => { if (isPhone() && !fsManualOff && !document.querySelector('.gmenu') && (!document.fullscreenElement || screen.orientation?.type?.startsWith('portrait'))) enterBrowserFull(); };
+const autoFull = () => { if (isPhone() && !fsManualOff && !document.querySelector('.gmenu') && (!document.fullscreenElement || !screen.orientation?.type?.startsWith(wantOrient))) enterBrowserFull(); };
 // 홈 화면 앱으로 실행하면 누르기 전에도 바로 가로로
 setTimeout(() => { if (isPhone() && isInstalled()) lockLandscape(); }, 0);
 document.addEventListener('click', autoFull, true);
 document.addEventListener('touchend', autoFull, true);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsByUs) { fsByUs = false; fsManualOff = true; } });
 function rotHint() {
-  const need = phonePlay && isPhone() && !rotSkip && (!document.fullscreenEnabled || fsManualOff) && matchMedia('(orientation: portrait)').matches;
+  const need = phonePlay && isPhone() && !rotSkip && wantOrient === 'landscape' && (!document.fullscreenEnabled || fsManualOff) && matchMedia('(orientation: portrait)').matches;
   let $h = document.querySelector('.rot-hint');
   if (!need) { $h?.remove(); return; }
   if ($h) return;
@@ -1879,7 +1883,7 @@ function drawRoom($main, room, game) {
   const waiting = room.status === 'waiting';
   document.documentElement.classList.toggle('wroom-on', waiting);
   if (waiting) document.documentElement.style.setProperty('--wroom', `url(/img/hall/room-${getCategory(game.category) ? game.category : 'genius'}.webp)`);
-  setPhonePlay(playing);
+  setPhonePlay(playing, !!game.portrait);
   $main.innerHTML = `${full ? `<div class="ghud">
       <button class="ghud-b exit" data-gexit title="나가기 (Esc)">⏏<span> 나가기</span></button>
       <span class="ghud-t">${game.emoji} <b>${esc(game.name)}</b> <i>${esc(room.code)}</i></span>

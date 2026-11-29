@@ -359,6 +359,7 @@ function drawChar(g, c, lv, x, y, r, s, ang) {
 
 export default {
   id: 'merge',
+  portrait: true, // 휴대폰에서 이 게임을 하는 동안은 세로 화면으로 자동 전환
   name: '동글동글 합체',
   emoji: '🪐',
   category: 'mini',
