@@ -313,8 +313,8 @@ function header() {
 function bindHeader() {
   updateFriendBadge();
   updateInstallBtn();
-  $app.querySelector('[data-install]').onclick = doInstall;
-  $app.querySelector('[data-logout]').onclick = async () => {
+  const $in = $app.querySelector('[data-install]'); if ($in) $in.onclick = doInstall;
+  const $lo = $app.querySelector('[data-logout]'); if ($lo) $lo.onclick = async () => {
     location.hash = '#/';
     pushPresence(true);
     await backend.signOut();
@@ -878,18 +878,22 @@ $app.addEventListener('pointerdown', (e) => {
 // ───────── 분류별 게임 목록 ─────────
 function renderCategory(c) {
   const list = GAMES.filter((g) => g.category === c.id);
-  $app.innerHTML = `${header()}
-    <main class="wrap">
-      <div class="cat-top">
-        <a class="btn ghost sm" href="#/">← 뒤로</a>
+  const s = summarize(profile);
+  // 문 안쪽 방: 홀과 같은 어두운 분위기, 게임장마다 다른 빛깔
+  $app.innerHTML = `
+    <main class="croom croom-${c.id}">
+      <div class="croom-bg" aria-hidden="true"></div>
+      <div class="croom-bar">
+        <a class="croom-back" href="#/" aria-label="홀로 돌아가기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>홀로</span></a>
+        <h1 class="croom-title"><i></i>${esc(c.name)}<i></i></h1>
+        <span class="croom-seal">${GARNET}<b>${s.garnets}</b></span>
       </div>
-      <div class="cat-banner cat-${c.id} small">
-        <div class="cat-art">${c.art}</div>
-        <div class="cat-text"><span class="cat-name">${esc(c.name)}</span><span class="cat-desc">${esc(c.desc)}</span></div>
-      </div>
+      <p class="croom-desc">${esc(c.desc)}</p>
+      <div class="croom-in">
       ${list.length
         ? `<div class="games">${list.map(gameCard).join('')}</div>`
         : `<div class="panel center"><div style="font-size:42px">${c.icon}</div><p class="muted">아직 게임이 없어요. 곧 추가될 예정이에요!</p></div>`}
+      </div>
     </main>`;
   bindHeader();
   profileListeners.add(refreshGameRecords);
