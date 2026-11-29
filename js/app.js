@@ -136,12 +136,16 @@ backend.onAuth((u) => {
 });
 
 window.addEventListener('hashchange', hidePreview);
-window.addEventListener('hashchange', route);
+// 뒤로가기 처리 중에 기록 칸의 옛 주소로 잠깐 바뀌는 건 무시해요
+let hereHash = location.hash;
+window.addEventListener('hashchange', () => { if (location.hash === hereHash && routedOnce) return; hereHash = location.hash; route(); });
+let routedOnce = false;
 
 // #/            로그인 또는 로비
 // #/room/CODE   게임 방 (초대 링크)
 function route() {
-  if (!authReady || exiting) return;
+  if (!authReady) return;
+  routedOnce = true; hereHash = location.hash;
   setGameFull(false);
   setPhonePlay(false);
   if (!isPhone()) exitOurFull(); // 휴대폰은 앱 전체를 가로 전체 화면으로 유지
@@ -165,12 +169,13 @@ function route() {
   if (!startedThisVisit()) { cleanup = renderLogin(!!m, true); return; }
   const firstLoad = !loadedOnce;
   loadedOnce = true;
+  armGuard();
   // BGM: 시작 화면 → 홀 → 게임장까지 이어지고, 방(게임)에 들어가면 각 게임 음악으로 바뀌어요
   if (m) stopBgm(); else hallBgm();
   const after = sessionStorage.getItem('mbg:after');
   if (after) {
     sessionStorage.removeItem('mbg:after');
-    if (after !== hash) { location.hash = after; return; }
+    if (after !== hash) { nav(after); return; }
   }
   const cat = hash.match(/^\/cat\/([a-z]+)$/);
   if (!m) setPresence({ state: 'lobby' });
@@ -336,7 +341,7 @@ function bindHeader() {
   updateInstallBtn();
   const $in = $app.querySelector('[data-install]'); if ($in) $in.onclick = doInstall;
   const $lo = $app.querySelector('[data-logout]'); if ($lo) $lo.onclick = async () => {
-    location.hash = '#/';
+    nav('#/');
     pushPresence(true);
     await backend.signOut();
   };
@@ -386,7 +391,7 @@ function renderLobby() {
   const $h = $app.querySelector('.hall');
   bindHeader();
   bindBgmBtns($h);
-  armExitGuard();
+  armGuard();
   drawProfile();
   drawFriends();
   friendListeners.add(drawFriends);
@@ -400,7 +405,7 @@ function renderLobby() {
 
   const stopHall = mountHall($h, {
     doors, walker: myWalker(), myName: esc(my.name),
-    onDoor: (id) => { location.hash = `#/cat/${id}`; },
+    onDoor: (id) => { nav(`#/cat/${id}`); },
     onMe: () => pickWalker(),
   });
 
@@ -415,36 +420,55 @@ function renderLobby() {
   return () => { stopHall(); clearInterval(tick); friendListeners.delete(drawFriends); profileListeners.delete(onProf); };
 }
 
-// ───────── 메인 홀에서 휴대폰 뒤로가기 → "게임을 종료하시겠습니까?" ─────────
-// 홀에 들어올 때 같은 주소로 한 칸을 더 쌓아 두고, 뒤로가기로 그 칸이 빠지면 묻기 창을 띄워요.
+// ───────── 휴대폰 뒤로가기 ─────────
+// 앱 안에서 화면을 옮겨도 기록을 쌓지 않아요(nav = 주소 바꿔치기). 기록은 [앱] + [지킴이] 두 칸뿐이에요.
+// 뒤로가기를 누르면 지킴이 칸이 빠지면서 → 지금 화면에 맞는 '뒤로'를 해요: 창 닫기 · 방→게임장 · 게임장→홀 · 홀→종료 묻기.
+// 홀에서 묻는 창이 뜬 상태에서 한 번 더 누르면 남은 기록이 없어 앱이 그대로 꺼져요(휴대폰 기본 동작).
+function nav(h) { location.replace(String(h).startsWith('#') ? h : '#' + h); }
 const isHallHash = () => !location.hash || location.hash === '#' || location.hash === '#/';
-function armExitGuard() {
-  if (!isHallHash() || history.state?.og === 'guard') return;
-  history.replaceState({ og: 'base' }, '');
-  history.pushState({ og: 'guard' }, '');
+let guardInit = false;
+function armGuard() {
+  const st = history.state?.og;
+  if (!guardInit) { guardInit = true; if (st !== 'guard') { history.replaceState({ og: 'base' }, ''); history.pushState({ og: 'guard' }, ''); } return; }
+  if (st === 'base') history.pushState({ og: 'guard' }, ''); // 뒤로가기로 빠진 지킴이 다시
+  else if (st !== 'guard') history.replaceState({ og: 'guard' }, ''); // 주소 바꿔치기로 지워진 표시만 다시
 }
-// 게임 끄기: 화면을 검게 덮고, 앱 기록을 처음까지 거슬러 올라가 앱(홈 화면 앱)을 닫아요.
-// 브라우저 탭처럼 스스로 닫을 수 없는 곳에서는 "게임을 종료했어요" 화면에서 멈춰요.
-let exiting = false;
-function exitApp() {
-  exiting = true;
-  try { stopBgm(); pushPresence(true); } catch { /* 무시 */ }
-  document.body.insertAdjacentHTML('beforeend', `<div class="app-off"><div><img src="/img/seal-64.webp" alt="" width="56" height="56"><p>게임을 종료했어요</p><small>이 창(탭)을 닫아 주세요</small><button class="btn sm" data-reopen>다시 시작</button></div></div>`);
-  document.querySelector('[data-reopen]').onclick = () => { exiting = false; try { sessionStorage.removeItem('og:started'); } catch { /* 없음 */ } location.replace(location.pathname + location.search); };
-  try { window.close(); } catch { /* 닫기 막힘 */ }
-  history.back();
-}
-window.addEventListener('popstate', (e) => {
-  if (exiting) { history.back(); return; } // 계속 뒤로 → 앱 첫 화면보다 더 뒤로 가면 앱이 닫혀요
-  if (!isHallHash() || !document.querySelector('.hall') || e.state?.og === 'guard') return;
+document.addEventListener('click', (e) => { // 앱 안 링크(#/...)도 기록을 쌓지 않게
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+  e.preventDefault(); nav(a.getAttribute('href'));
+});
+function exitAsk() {
   if (document.querySelector('.exit-ask')) return;
   const $m = document.createElement('div'); $m.className = 'gmenu exit-ask';
   $m.innerHTML = `<div class="gm-box"><img src="/img/seal-64.webp" alt="" width="48" height="48"><div class="gm-t">게임을 종료하시겠습니까?</div>
+    <p class="hint">뒤로가기를 한 번 더 누르면 종료돼요</p>
     <div class="gm-btns row"><button class="btn block" data-x>계속하기</button><button class="btn block gm-out" data-yes>종료</button></div></div>`;
-  const stay = () => { $m.remove(); history.pushState({ og: 'guard' }, ''); };
+  const stay = () => { $m.remove(); armGuard(); };
   $m.onclick = (ev) => { if (ev.target === $m || ev.target.closest('[data-x]')) stay(); };
-  $m.querySelector('[data-yes]').onclick = () => { $m.remove(); exitApp(); };
+  $m.querySelector('[data-yes]').onclick = () => {
+    try { stopBgm(); pushPresence(true); } catch { /* 무시 */ }
+    try { window.close(); } catch { /* 막힘 */ }
+    setTimeout(() => { if (!document.hidden) $m.querySelector('.hint').innerHTML = '<b>휴대폰의 뒤로가기 버튼</b>을 누르면 바로 종료돼요'; }, 300);
+  };
   document.body.appendChild($m);
+}
+window.addEventListener('popstate', (e) => {
+  if (e.state?.og !== 'base') return; // 주소 바꿔치기(#...)에도 popstate가 오는데, 그건 뒤로가기가 아니에요
+  // 기록 칸에 남은 옛 주소로 돌아가지 않게, 방금까지 있던 주소로 지킴이를 다시 쌓아요
+  const back = () => { history.pushState({ og: 'guard' }, '', hereHash || '#/'); };
+  // 열린 창이 있으면 그것부터 닫기
+  const $pop = document.querySelector('.exit-ask, .gmenu, .hsheet:not([hidden]), .rot-hint');
+  if ($pop && !$pop.classList.contains('exit-ask')) { if ($pop.classList.contains('hsheet')) $pop.hidden = true; else $pop.remove(); back(); return; }
+  if ($pop) return; // 종료 묻는 중 — 지킴이를 다시 쌓지 않아요 (한 번 더 누르면 종료)
+  const room = hereHash.match(/^#\/room\//), cat = hereHash.match(/^#\/cat\//);
+  if (room) {
+    back();
+    if (document.documentElement.classList.contains('gfull')) gameMenu(true); // 게임 중: 나가기 확인
+    else (document.querySelector('[data-back]') || document.querySelector('[data-leave]'))?.click();
+  } else if (cat) { back(); nav('#/'); }
+  else if (document.querySelector('.hall')) { if (location.hash !== hereHash) history.replaceState({ og: 'base' }, '', hereHash || '#/'); exitAsk(); }
+  else if (!document.querySelector('.start')) back(); // 시작 화면에서는 그대로 종료
 });
 
 function joinByCode() {
@@ -458,7 +482,7 @@ function joinByCode() {
     e.preventDefault();
     const code = e.target.code.value.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) return toast('6자리 코드를 입력해 주세요');
-    $m.remove(); location.hash = `#/room/${code}`;
+    $m.remove(); nav(`#/room/${code}`);
   };
   document.body.appendChild($m);
   setTimeout(() => $m.querySelector('input').focus(), 50);
@@ -812,7 +836,7 @@ function showInvitePopup(from, inv) {
     <div class="ip-acts"><button class="btn primary" data-go>참가하기</button><button class="btn ghost" data-no>다음에</button></div>`;
   $box.appendChild($c);
   const close = () => { $c.remove(); if (!$box.children.length) $box.remove(); };
-  $c.querySelector('[data-go]').onclick = () => { close(); location.hash = `#/room/${inv.room}`; };
+  $c.querySelector('[data-go]').onclick = () => { close(); nav(`#/room/${inv.room}`); };
   $c.querySelector('[data-no]').onclick = close;
   setTimeout(close, INVITE_TTL);
 }
@@ -904,7 +928,7 @@ function openPersonMenu(el, x, y) {
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
   $m.querySelectorAll('[data-act]').forEach((b) => (b.onclick = async () => {
     close();
-    if (b.dataset.act === 'join') { location.hash = `#/room/${st.room}`; return; }
+    if (b.dataset.act === 'join') { nav(`#/room/${st.room}`); return; }
     if (b.dataset.act === 'chat') { openDm(uid); return; }
     try { await friendAction(b.dataset.act, person); } catch (e) { toast('처리하지 못했어요: ' + e.message); }
   }));
@@ -962,7 +986,7 @@ function renderCategory(c) {
       el.disabled = true;
       try {
         const code = await backend.createRoom((c) => R.newRoom(c, game, me()));
-        location.hash = `#/room/${code}`;
+        nav(`#/room/${code}`);
       } catch (e) {
         toast(e.message);
         el.disabled = false;
@@ -1888,7 +1912,7 @@ function drawRoom($main, room, game) {
     cleanup?.(); // 방 감시를 먼저 끊어야 나가자마자 자동 재입장되지 않아요
     cleanup = null;
     // 나가면 이 게임이 있던 게임장으로 돌아가요 (다른 게임을 바로 고를 수 있게)
-    location.hash = getCategory(game.category) ? `#/cat/${game.category}` : '#/';
+    nav(getCategory(game.category) ? `#/cat/${game.category}` : '#/');
     backend.mutateRoom(room.code, (r) => R.leave(r, uid)).catch(() => {});
   };
   $main.querySelector('[data-back]')?.addEventListener('click', () => $main.querySelector('[data-leave]').click());

@@ -1379,7 +1379,7 @@ function exitMenu(c, direct) {
       $m.hidden = true;
       const $leave = document.querySelector('[data-leave]');
       teardown();
-      if ($leave) { window.__leaveConfirmed = true; $leave.click(); } else location.hash = '#/';
+      if ($leave) { window.__leaveConfirmed = true; $leave.click(); } else location.replace('#/');
     };
   };
   if (direct) ask(); else menu();
