@@ -48,8 +48,10 @@ export function mountHall($root, opts) {
     <div class="hall-doors">${opts.doors.map((d) => `
       <button class="hdoor" data-door="${d.id}" aria-label="${d.name} 게임장으로">
         <span class="hdoor-img"><img class="closed" src="/img/hall/door-${d.id}.webp" alt="" draggable="false"><img class="open" src="/img/hall/door-${d.id}-open.webp" alt="" draggable="false"></span>
+        <span class="hdoor-refl" aria-hidden="true"><img src="/img/hall/door-${d.id}.webp" alt="" draggable="false"></span>
       </button>`).join('')}
     </div>
+    <div class="hall-haze"></div>
     <div class="hall-floor"></div>
     <div class="hall-plates">${opts.doors.map((d) => `<span class="hdoor-plate" data-plate="${d.id}" aria-hidden="true"><i></i><b>${d.name}</b><i></i></span>`).join('')}</div>
     <div class="hall-flash"></div>`);
@@ -82,6 +84,7 @@ export function mountHall($root, opts) {
     CH = Math.min(H * 0.25, W * 0.3);
     $root.style.setProperty('--ch', CH + 'px');
     $root.style.setProperty('--dh', dh + 'px');
+    $root.style.setProperty('--floor', floorY + 'px');
   }
   layout();
 
