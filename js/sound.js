@@ -547,24 +547,36 @@ export function sfxSubmit() { // 내기·제출할 때: 탁 놓는 소리 + 짧�
   tone(t + 0.07, 990, 0.12, 'triangle', 0.06, sfxBus, 0.003);
 }
 
-// 동전 짤그락 (베팅) — 금속 동전 몇 개가 부딪히는 소리
+// 녹음한 효과음 파일 (sfx/coin.mp3 · sfx/card.mp3) — 못 불러오면 만든 소리로 대신해요
+function playBuf(url, { delay = 0, gain = 1, rate = 1 } = {}, fallback) {
+  const c = ensure(); if (!c) return;
+  preloadSfx(url); resume();
+  fileBufs[url].then((buf) => {
+    if (!buf) { fallback?.(); return; }
+    const src = c.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    const g = c.createGain(); g.gain.value = gain;
+    src.connect(g); g.connect(sfxBus); src.start(c.currentTime + 0.005 + delay);
+  });
+}
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { preloadSfx('/sfx/coin.mp3'); preloadSfx('/sfx/card.mp3'); }, { once: true, capture: true });
+// 동전 짤그락 (베팅) — 많이 걸수록 한 번 더 겹쳐요
 export function sfxCoins(n = 4, delay = 0) {
-  if (!ensure()) return; resume();
+  playBuf('/sfx/coin.mp3', { delay, gain: 0.9, rate: 0.96 + Math.random() * 0.08 }, () => synthCoins(n, delay));
+  if (n >= 5) playBuf('/sfx/coin.mp3', { delay: delay + 0.12, gain: 0.55, rate: 1.08 });
+}
+function synthCoins(n, delay) {
   const t0 = ctx.currentTime + 0.01 + delay;
   for (let k = 0; k < n; k++) {
-    const t = t0 + k * (0.045 + Math.random() * 0.04);
-    const f = 2600 + Math.random() * 2200;
-    [1, 2.76, 5.4].forEach((m, i) => tone(t, f * m * (i ? 1 : 1), 0.09 + Math.random() * 0.08, 'sine', [0.09, 0.05, 0.025][i] * (1 - k * 0.12), sfxBus, 0.001));
-    burst(t, 0.015, 'highpass', 5000, 0.7, 0.08);
+    const t = t0 + k * (0.045 + Math.random() * 0.04), f = 2600 + Math.random() * 2200;
+    [1, 2.76, 5.4].forEach((m, i) => tone(t, f * m, 0.09 + Math.random() * 0.08, 'sine', [0.09, 0.05, 0.025][i] * (1 - k * 0.12), sfxBus, 0.001));
   }
 }
-// 카드 뒤집기·내기 — 종이가 휙 넘어가며 탁 (짧은 쓸림 + 탁)
+// 카드 뒤집기·내기
 export function sfxFlip(delay = 0) {
-  if (!ensure()) return; resume();
-  const t = ctx.currentTime + 0.01 + delay;
-  burst(t, 0.07, 'bandpass', 2400, 1.4, 0.2, 5200);
-  burst(t + 0.065, 0.025, 'bandpass', 1500, 2.5, 0.32);
-  burst(t + 0.07, 0.04, 'lowpass', 700, 0.7, 0.18);
+  playBuf('/sfx/card.mp3', { delay, gain: 0.9, rate: 0.95 + Math.random() * 0.1 }, () => {
+    const t = ctx.currentTime + 0.01 + delay;
+    burst(t, 0.07, 'bandpass', 2400, 1.4, 0.2, 5200); burst(t + 0.065, 0.025, 'bandpass', 1500, 2.5, 0.32);
+  });
 }
 // 보석·토큰 여러 개 (가져오기·내기)
 export function sfxTokens(n = 3, delay = 0) { for (let k = 0; k < n; k++) sfxToken(delay + k * 0.09); }

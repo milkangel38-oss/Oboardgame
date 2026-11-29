@@ -474,7 +474,13 @@ function quitApp($hint) {
   if (inRoom && user) { const uid = user.uid; cleanup?.(); cleanup = null; backend.mutateRoom(inRoom[1], (r) => R.leave(r, uid)).catch(() => {}); nav('#/'); } // 게임방에 있었으면 나가기 처리 후 로비로
   if (cw) { try { cw.destroy(); } catch { /* 무시 */ } cw = null; }
   try { window.close(); } catch { /* 막힘 */ }
-  setTimeout(() => { if (!document.hidden && $hint) $hint.innerHTML = '이 기기에서는 앱이 스스로 꺼지지 못해요.<br><b>휴대폰의 뒤로가기 버튼</b>을 누르면 바로 종료돼요'; }, 350);
+  setTimeout(() => {
+    if (document.hidden || !$hint) return;
+    $hint.classList.add('quit-now');
+    $hint.innerHTML = '<b>뒤로가기를 한 번 더 누르면 종료돼요</b><small>휴대폰 아래쪽 ◁ 버튼 (또는 화면 가장자리에서 밀기)</small>';
+    $hint.closest('.gm-box')?.querySelector('[data-yes]')?.setAttribute('hidden', '');
+    $hint.closest('.exit-ask')?.classList.add('quitting');
+  }, 350);
 }
 function exitAsk() {
   if (document.querySelector('.exit-ask')) return;
@@ -1736,7 +1742,8 @@ function driveBots(room) {
   if (bots.timer || bots.busy) return;
   const ai = AI[room.gameId];
   const ids = Object.keys(room.players).filter(R.isBot);
-  const who = ids.find((b) => { try { return !!ai.think(room.game, b, room.players); } catch (e) { console.warn('AI 오류', e); return false; } });
+  // 누구 차례인지만 가볍게 확인 (ready가 있으면 그것으로 — 오래 생각하는 AI를 두 번 돌리지 않게)
+  const who = ids.find((b) => { try { return ai.ready ? ai.ready(room.game, b) : !!ai.think(room.game, b, room.players); } catch (e) { console.warn('AI 오류', e); return false; } });
   if (!who) return;
   const key = `${room.code}:${room.matchId}:${JSON.stringify(room.game).length}:${who}`;
   if (bots.failKey === key && bots.fails >= 3) return; // 같은 상황에서 계속 실패하면 멈춰요 (사람 차례·시간 초과로 넘어가요)
@@ -1744,9 +1751,13 @@ function driveBots(room) {
     bots.timer = 0; bots.busy = true;
     const code = room.code;
     let played = null;
+    // 생각은 한 번만: 지금 판으로 수를 정해 두고, 저장할 때 판이 그대로면 그 수를 써요
+    const base = bots.room && bots.room.code === code ? bots.room : room;
+    let pre = null, preSig = '';
+    try { pre = ai.think(base.game, who, base.players); preSig = JSON.stringify(base.game); } catch (e) { console.warn('AI 오류', e); }
     backend.mutateRoom(code, (r) => {
       if (!r || r.status !== 'playing' || r.hostId !== user.uid || !r.players[who]) throw new Error('__noop');
-      const mv = AI[r.gameId]?.think(r.game, who, r.players);
+      const mv = pre && JSON.stringify(r.game) === preSig ? pre : AI[r.gameId]?.think(r.game, who, r.players);
       if (!mv) throw new Error('__noop');
       played = { gameId: r.gameId, mv };
       return R.applyMove(r, getGame(r.gameId), who, mv);

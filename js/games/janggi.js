@@ -42,7 +42,7 @@ export function initialBoard(fc = '마상마상', fh = '마상마상') {
 }
 
 // 규칙상 갈 수 있는 칸 (내 궁이 잡히는지는 아직 안 봐요)
-function pseudo(b, i) {
+export function pseudo(b, i) {
   const p = b[i]; if (!p) return [];
   const side = p[0], kind = p[1], r = Math.floor(i / W), c = i % W;
   const out = [];

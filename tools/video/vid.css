@@ -157,3 +157,23 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#140c2c}
 .dwv-res.red{background:rgba(255,79,94,.8)}.dwv-res.blue{background:rgba(61,123,255,.8)}
 .dwv-res h5{margin:0 0 8px;font-size:30px}
 .dwv-res p{display:flex;justify-content:space-between;margin:6px 0;font-weight:800}.dwv-res em{font-style:normal}.dwv-res b{color:#ffe066}
+/* 오목·장기 게임 방법 영상 */
+.scene.omok{background:url(/img/omok/bg.webp) center/cover}
+.scene.omok::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.1),rgba(0,0,0,.55))}
+.scene.janggi{background:url(/img/janggi/bg.webp) center/cover}
+.scene.janggi::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.6))}
+.omv-board{width:440px;height:440px;border-radius:12px;background:radial-gradient(ellipse at 30% 20%,#f0c987,#d9a85c 60%,#c48f45);box-shadow:inset 0 0 0 2px rgba(90,58,24,.5),0 14px 30px rgba(0,0,0,.55)}
+.omv-board svg{width:100%;height:100%;display:block}
+.omv-st{width:46px;height:46px;border-radius:50%;box-shadow:1px 3px 5px rgba(0,0,0,.55)}
+.omv-st.b{background:radial-gradient(circle at 35% 30%,#6a6a6a,#111 60%,#000)}
+.omv-st.w{background:radial-gradient(circle at 35% 30%,#fff,#e6e1d6 60%,#b8b2a4)}
+.omv-st.win{box-shadow:0 0 0 4px #ffd84d,0 0 18px #ffd84d}
+.omv-x{width:46px;height:46px;display:grid;place-items:center;font-size:40px;font-weight:900;color:#ff3b5c;text-shadow:0 0 8px #fff}
+.omv-ring{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 4px #3d7bff,0 0 16px #3d7bff}
+.jgv-board{width:520px;height:572px;border-radius:12px;background:radial-gradient(ellipse at 30% 20%,#f2cf8f,#ddb06a 60%,#c99a52);box-shadow:inset 0 0 0 2px rgba(90,58,24,.5),0 14px 30px rgba(0,0,0,.55)}
+.jgv-board svg{width:100%;height:100%;display:block}
+.jgv{width:58px;height:58px;display:grid;place-items:center}
+.jgv .jg-p{width:100%}.jgv .jg-p b{font-size:28px}
+.jgv.sm{width:46px;height:46px}.jgv.sm .jg-p b{font-size:22px}
+.jgv-dot{width:22px;height:22px;border-radius:50%;background:rgba(61,220,132,.85);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 0 12px #3ddc84}
+.jgv-dot.red{background:rgba(255,79,110,.9);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 0 12px #ff4f6e}
