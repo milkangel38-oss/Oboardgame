@@ -17,19 +17,31 @@ function doorSound() {
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
-    const t = actx.currentTime;
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(42, t + 1.1);
-    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-    o.connect(lp); lp.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 1.25);
-    const L = Math.floor(actx.sampleRate * 1.4), nb = actx.createBuffer(1, L, actx.sampleRate), d = nb.getChannelData(0);
-    for (let i = 0; i < L; i++) d[i] = Math.random() * 2 - 1;
-    const n = actx.createBufferSource(); n.buffer = nb;
-    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.7;
-    bp.frequency.setValueAtTime(300, t + 0.2); bp.frequency.exponentialRampToValueAtTime(2400, t + 1.3);
-    const ng = actx.createGain(); ng.gain.setValueAtTime(0.0001, t + 0.2); ng.gain.exponentialRampToValueAtTime(0.12, t + 0.7); ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-    n.connect(bp); bp.connect(ng); ng.connect(actx.destination); n.start(t + 0.2); n.stop(t + 1.45);
+    const t = actx.currentTime, sr = actx.sampleRate;
+    const out = actx.createGain(); out.gain.value = 0.9; out.connect(actx.destination);
+    // 넓은 홀 울림
+    [[0.07, 0.3], [0.15, 0.18], [0.26, 0.1]].forEach(([d, g]) => { const dl = actx.createDelay(1); dl.delayTime.value = d; const gg = actx.createGain(); gg.gain.value = g; out.connect(dl); dl.connect(gg); gg.connect(actx.destination); });
+    const noise = (len) => { const L = Math.floor(sr * len), b = actx.createBuffer(1, L, sr), d = b.getChannelData(0); for (let i = 0; i < L; i++) d[i] = Math.random() * 2 - 1; const n = actx.createBufferSource(); n.buffer = b; return n; };
+    // ① 철컥 — 빗장이 풀리는 소리 (짧은 딸깍 + 묵직한 쿵)
+    const k = noise(0.06), kh = actx.createBiquadFilter(); kh.type = 'bandpass'; kh.frequency.value = 2200; kh.Q.value = 3;
+    const kg = actx.createGain(); kg.gain.setValueAtTime(0.9, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    k.connect(kh); kh.connect(kg); kg.connect(out); k.start(t);
+    const th = actx.createOscillator(), tg = actx.createGain(); th.type = 'sine'; th.frequency.setValueAtTime(95, t + 0.03); th.frequency.exponentialRampToValueAtTime(45, t + 0.3);
+    tg.gain.setValueAtTime(0.0001, t + 0.03); tg.gain.exponentialRampToValueAtTime(0.7, t + 0.05); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    th.connect(tg); tg.connect(out); th.start(t + 0.03); th.stop(t + 0.45);
+    // ② 끼이익 — 오래된 경첩이 돌아가는 소리 (떨리는 음 + 좁은 공명)
+    const c0 = t + 0.35, cr = actx.createOscillator(); cr.type = 'sawtooth';
+    cr.frequency.setValueAtTime(140, c0); cr.frequency.linearRampToValueAtTime(230, c0 + 0.5); cr.frequency.linearRampToValueAtTime(170, c0 + 1.2);
+    const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 23; lg.gain.value = 14; lfo.connect(lg); lg.connect(cr.frequency);
+    const bp1 = actx.createBiquadFilter(); bp1.type = 'bandpass'; bp1.frequency.value = 1100; bp1.Q.value = 9;
+    const bp2 = actx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.frequency.value = 2300; bp2.Q.value = 7;
+    const cg = actx.createGain(); cg.gain.setValueAtTime(0.0001, c0); cg.gain.exponentialRampToValueAtTime(0.32, c0 + 0.15); cg.gain.setValueAtTime(0.28, c0 + 0.9); cg.gain.exponentialRampToValueAtTime(0.0001, c0 + 1.3);
+    cr.connect(bp1); cr.connect(bp2); bp1.connect(cg); bp2.connect(cg); cg.connect(out);
+    cr.start(c0); lfo.start(c0); cr.stop(c0 + 1.35); lfo.stop(c0 + 1.35);
+    // ③ 휘이잉 — 무거운 문이 열리며 밀려나는 바람
+    const w = noise(1.6), wl = actx.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.setValueAtTime(200, c0); wl.frequency.exponentialRampToValueAtTime(1400, c0 + 1.2);
+    const wg = actx.createGain(); wg.gain.setValueAtTime(0.0001, c0); wg.gain.exponentialRampToValueAtTime(0.35, c0 + 0.7); wg.gain.exponentialRampToValueAtTime(0.0001, c0 + 1.6);
+    w.connect(wl); wl.connect(wg); wg.connect(out); w.start(c0); w.stop(c0 + 1.65);
   } catch { /* 소리 없이 */ }
 }
 
@@ -235,6 +247,7 @@ export function mountHall($root, opts) {
     if (busy) return;
     busy = true;
     const id = $d.dataset.door, p = doorPos[id];
+    opts.onChoose?.();
     $root.classList.add('choosing');
     $d.classList.add('pick');
     $root.querySelector(`[data-plate="${id}"]`)?.classList.add('pick');

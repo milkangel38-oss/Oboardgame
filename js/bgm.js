@@ -169,9 +169,14 @@ function schedule() {
   }
 }
 
+let starting = false;
 export async function startBgm() {
   savePref(true);
-  if (timer) return;
+  if (timer || starting) return;
+  starting = true;
+  try { await startNow(); } finally { starting = false; }
+}
+async function startNow() {
   if (!ctx) setup();
   if (ctx.state === 'suspended') await ctx.resume();
   step = 0;

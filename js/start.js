@@ -6,7 +6,7 @@ export const emblem = (cls = '') => `<span class="emb ${cls}" aria-hidden="true"
 
 // 금속 글씨 제목 (O게임)
 export const titleHtml = (sub) => `<h1 class="st-title" data-text="O게임"><span>O게임</span></h1>
-  <p class="st-sub">${sub}</p>`;
+  ${sub ? `<p class="st-sub">${sub}</p>` : ''}`;
 
 // 움직이는 연기 + 떠오르는 불씨 (canvas). 색이 청록 → 푸른빛 → 붉은빛으로 천천히 바뀌어요.
 export function smoke($cv) {

@@ -154,8 +154,9 @@ function build() {
     <div class="mg-goal" data-goal>${goalText(0)}</div>
     <div class="mg-box"><canvas></canvas><div class="mg-banner" hidden></div><div class="mg-over" hidden></div></div>
     <div class="mg-ctl" aria-label="조작">
-      <div class="mg-joy" role="slider" aria-label="좌우로 옮기기" aria-valuemin="-1" aria-valuemax="1"><i class="mg-rail"></i><span class="mg-knob"></span><b class="l">◀</b><b class="r">▶</b></div>
+      <button class="mg-arrow" type="button" data-dir="-1" aria-label="왼쪽으로"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M15 4 6 12l9 8z" fill="currentColor"/></svg></button>
       <button class="mg-drop" type="button" aria-label="내리기"><span>내리기</span></button>
+      <button class="mg-arrow" type="button" data-dir="1" aria-label="오른쪽으로"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M9 4l9 8-9 8z" fill="currentColor"/></svg></button>
     </div>
     <div class="mg-chain">${CHARS.map((c, i) => `<img src="${dataUrl(i)}" title="${c.name}" alt="${c.name}" style="width:${20 + i * 3.4}px">`).join('<i>›</i>')}</div>
     <div class="mg-hint">화면을 누른 채로 좌우로 움직이고, 손을 떼면 떨어져요 · 모두 멈춰야 다음 천체를 떨어뜨릴 수 있어요 (PC: 마우스 · ←→ + 스페이스)</div>
@@ -176,14 +177,14 @@ function build() {
     if (e.code === 'Space' && !e.repeat) { e.preventDefault(); tryDrop(c); }
   };
   window.addEventListener('keydown', c.onKey);
-  // 인형뽑기 조작: 조이스틱(좌우) + 내리기 버튼 — 휴대폰 가로 화면에서 보여요
+  // 인형뽑기 조작: 좌우 화살표(누르고 있으면 계속 이동) + 내리기 버튼 — 터치 화면에서 보여요
   c.joy = 0;
-  const $joy = root.querySelector('.mg-joy'), $knob = root.querySelector('.mg-knob');
-  const joyAt = (e) => { const r = $joy.getBoundingClientRect(); const v = ((e.clientX - r.left) / r.width) * 2 - 1; c.joy = Math.max(-1, Math.min(1, v * 1.25)); $knob.style.left = `${50 + c.joy * 36}%`; };
-  const joyEnd = () => { c.joy = 0; c.joyOn = false; $knob.style.left = ''; $joy.classList.remove('on'); };
-  $joy.addEventListener('pointerdown', (e) => { if (c.w.over) return; c.joyOn = true; $joy.classList.add('on'); $joy.setPointerCapture?.(e.pointerId); joyAt(e); e.preventDefault(); });
-  $joy.addEventListener('pointermove', (e) => { if (c.joyOn) joyAt(e); });
-  $joy.addEventListener('pointerup', joyEnd); $joy.addEventListener('pointercancel', joyEnd);
+  root.querySelectorAll('.mg-arrow').forEach(($a) => {
+    const dir = Number($a.dataset.dir);
+    const on = (e) => { if (c.w.over) return; e.preventDefault(); $a.setPointerCapture?.(e.pointerId); $a.classList.add('push'); c.joy = dir; c.w.dropX += dir * 6; };
+    const off = () => { $a.classList.remove('push'); if (c.joy === dir) c.joy = 0; };
+    $a.addEventListener('pointerdown', on); $a.addEventListener('pointerup', off); $a.addEventListener('pointercancel', off); $a.addEventListener('lostpointercapture', off);
+  });
   const $drop = root.querySelector('.mg-drop');
   $drop.addEventListener('pointerdown', (e) => { e.preventDefault(); $drop.classList.add('push'); tryDrop(c); });
   const up = () => $drop.classList.remove('push');
@@ -259,7 +260,7 @@ function frame() {
   const now = performance.now();
   const dt = Math.min(0.05, (now - c.last) / 1000);
   c.last = now;
-  if (c.joy) c.w.dropX += c.joy * Math.abs(c.joy) * 460 * dt; // 조이스틱: 많이 밀수록 빠르게
+  if (c.joy) c.w.dropX += c.joy * 300 * dt; // 화살표를 누르고 있는 동안 계속 이동
   const w = c.w;
   if (!w.over) {
     const sub = 4, h = dt / sub;
