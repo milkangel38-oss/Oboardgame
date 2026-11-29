@@ -10,7 +10,6 @@ export const walkerImg = (id, k = 's') => `/img/hall/ch/c${id}${k}.webp`;
 export const DOOR_ORDER = ['genius', 'board', 'variety', 'mini'];
 const DOOR_AR = { genius: 254 / 420, board: 262 / 420, variety: 268 / 420, mini: 418 / 420 };
 
-const R = (a, b) => a + Math.random() * (b - a);
 
 // 문 여는 소리 (짧은 저음 울림 + 바람 소리) — 음원 파일 없이 만들어요
 let actx = null;
@@ -34,91 +33,130 @@ function doorSound() {
   } catch { /* 소리 없이 */ }
 }
 
-// $root 안에 장면을 그려요. opts: { doors:[{id,name,count}], walker, myName, onDoor(id), onMe() }
+// 걷는 그림에서 엉덩이 높이(hip)와 다리 가운데(cx) — 다리를 오므렸다 벌렸다 하는 기준점
+const LEG = { 1: [0.55, 0.43], 2: [0.64, 0.613], 3: [0.75, 0.476], 4: [0.56, 0.5], 5: [0.51, 0.511], 6: [0.75, 0.488], 7: [0.54, 0.508], 8: [0.62, 0.541] };
+// 배경 그림(1376×768)에서 안쪽 벽 바닥선과 안쪽 벽 가로 범위
+const BG = { w: 1376, h: 768, floor: 530, x0: 370, x1: 1010, posY: 0.62 };
+const TALK = ['…', '흠', '?', '!', '저 문?', '글쎄…', '쉿', '정말?'];
+
+// $root 안에 장면을 그려요. opts: { doors:[{id,name}], walker, myName, onDoor(id), onMe() }
 export function mountHall($root, opts) {
   $root.insertAdjacentHTML('afterbegin', `
     <div class="hall-bg"></div>
     <img class="hall-host" src="/img/hall/host.webp" alt="" draggable="false">
     <div class="hall-fog"></div>
     <div class="hall-doors">${opts.doors.map((d) => `
-      <button class="hdoor" data-door="${d.id}" aria-label="${d.name} 게임장으로 (게임 ${d.count}개)">
+      <button class="hdoor" data-door="${d.id}" aria-label="${d.name} 게임장으로">
         <span class="hdoor-img"><img class="closed" src="/img/hall/door-${d.id}.webp" alt="" draggable="false"><img class="open" src="/img/hall/door-${d.id}-open.webp" alt="" draggable="false"></span>
       </button>`).join('')}
     </div>
     <div class="hall-floor"></div>
-    <div class="hall-plates">${opts.doors.map((d) => `<span class="hdoor-plate" data-plate="${d.id}" aria-hidden="true"><b>${d.name}</b><small>게임 ${d.count}개</small></span>`).join('')}</div>
+    <div class="hall-plates">${opts.doors.map((d) => `<span class="hdoor-plate" data-plate="${d.id}" aria-hidden="true"><i></i><b>${d.name}</b><i></i></span>`).join('')}</div>
     <div class="hall-flash"></div>`);
   const $floor = $root.querySelector('.hall-floor');
   const $doors = [...$root.querySelectorAll('.hdoor')];
   const $plates = [...$root.querySelectorAll('.hdoor-plate')];
   $plates.forEach(($p) => $p.addEventListener('click', () => $root.querySelector(`.hdoor[data-door="${$p.dataset.plate}"]`).click()));
-  let W = 0, H = 0, land = true, band = [0, 0], CH = 100;
+  let W = 0, H = 0, band = [0, 0], CH = 100, floorY = 0;
   const doorPos = {};
 
-  // ── 배치 (가로 · 세로 화면 다르게) ──
+  // ── 배치: 문은 배경의 안쪽 벽 바닥선에 맞춰 멀리 세워요 ──
   function layout() {
-    W = $root.clientWidth; H = $root.clientHeight; land = W >= H * 1.1;
-    if (land) {
-      const dh = Math.min(H * 0.42, W * 0.2);
-      const ws = DOOR_ORDER.map((id) => dh * DOOR_AR[id]);
-      const gap = Math.min(W * 0.045, 46);
-      const total = ws.reduce((a, b) => a + b, 0) + gap * 3;
-      let x = (W - total) / 2; const bottom = H * 0.585;
-      DOOR_ORDER.forEach((id, i) => { doorPos[id] = { x, y: bottom - dh, w: ws[i], h: dh }; x += ws[i] + gap; });
-      band = [H * 0.7, H * 0.84]; CH = H * 0.25;
-    } else {
-      const dh = Math.min(H * 0.19, W * 0.34);
-      const rows = [H * 0.33, H * 0.585];
-      DOOR_ORDER.forEach((id, i) => {
-        const w = dh * DOOR_AR[id], col = i % 2;
-        const cx = W * (col ? 0.72 : 0.28);
-        doorPos[id] = { x: cx - w / 2, y: rows[i >> 1] - dh, w, h: dh };
-      });
-      band = [H * 0.71, H * 0.83]; CH = Math.min(H * 0.15, W * 0.36);
-    }
+    W = $root.clientWidth; H = $root.clientHeight;
+    const sc = Math.max(W / BG.w, H / BG.h);
+    const ox = (W - BG.w * sc) / 2, oy = (H - BG.h * sc) * BG.posY;
+    floorY = oy + BG.floor * sc;
+    const left = Math.max(W * 0.04, ox + BG.x0 * sc), right = Math.min(W * 0.96, ox + BG.x1 * sc);
+    const gap = Math.max(10, (right - left) * 0.07);
+    const sumAr = DOOR_ORDER.reduce((a, id) => a + DOOR_AR[id], 0);
+    const dh = Math.min((right - left - gap * 3) / sumAr, H * 0.34);
+    const total = dh * sumAr + gap * 3;
+    let x = (W - total) / 2;
+    DOOR_ORDER.forEach((id) => { const w = dh * DOOR_AR[id]; doorPos[id] = { x, y: floorY - dh, w, h: dh }; x += w + gap; });
     $doors.forEach(($d) => {
       const p = doorPos[$d.dataset.door];
       Object.assign($d.style, { left: p.x + 'px', top: p.y + 'px', width: p.w + 'px', height: p.h + 'px' });
     });
-    $plates.forEach(($p) => {
-      const d = doorPos[$p.dataset.plate];
-      Object.assign($p.style, { left: d.x + d.w / 2 + 'px', top: d.y + d.h + 4 + 'px' });
-    });
+    $plates.forEach(($p) => { const d = doorPos[$p.dataset.plate]; Object.assign($p.style, { left: d.x + d.w / 2 + 'px', top: d.y - 5 + 'px' }); });
+    band = [floorY + H * 0.035, Math.min(H * 0.875, floorY + H * 0.2)];
+    CH = Math.min(H * 0.25, W * 0.3);
     $root.style.setProperty('--ch', CH + 'px');
+    $root.style.setProperty('--dh', dh + 'px');
   }
   layout();
-  const ro = new ResizeObserver(() => { layout(); people.forEach(clampP); }); ro.observe($root);
 
   // ── 사람들 ──
-  const mk = (id, mine) => {
+  const people = [];
+  const mk = (id, extra = '', cls = '') => {
     const el = document.createElement('div');
-    el.className = 'hp' + (mine ? ' me' : '');
-    el.innerHTML = `<img src="${walkerImg(id)}" alt="" draggable="false">${mine ? `<span class="hp-tag">${opts.myName}</span><span class="hp-bub"><i></i><i></i><i></i></span>` : ''}`;
+    el.className = 'hp ' + cls;
+    const [hip, cx] = LEG[id];
+    const org = `${cx * 100}% ${hip * 100}%`;
+    el.innerHTML = `<div class="hb"><img class="st" src="${walkerImg(id)}" alt="" draggable="false">`
+      + `<img class="wu" src="${walkerImg(id, 'w')}" alt="" draggable="false" style="transform-origin:${org};clip-path:inset(0 0 ${(1 - hip) * 100 - 1}% 0)">`
+      + `<img class="wl" src="${walkerImg(id, 'w')}" alt="" draggable="false" style="transform-origin:${org};clip-path:inset(${hip * 100}% 0 0 0)"></div>${extra}`;
     $floor.appendChild(el);
-    if (mine) el.addEventListener('click', (e) => { e.stopPropagation(); if (!busy) opts.onMe?.(); });
     return el;
   };
-  const people = [];
-  const clampP = (p) => { p.y = Math.min(band[1], Math.max(band[0], p.y)); p.x = Math.min(W * 0.97, Math.max(W * 0.03, p.x)); };
-  const others = WALKERS.map((w) => w.id).filter((id) => id !== opts.walker);
-  const nOthers = W < 520 ? 5 : others.length;
-  others.slice(0, nOthers).forEach((id) => {
-    let x; do { x = R(0.05, 0.95); } while (Math.abs(x - 0.5) < 0.09);
-    people.push({ id, el: mk(id, false), x: x * W, y: R(band[0], band[1]), dir: Math.random() < 0.5 ? -1 : 1, walk: false, tx: 0, ty: 0, until: performance.now() + R(300, 3500), sp: R(0.05, 0.085) });
+  const P = (o) => { o.ph = Math.random() * 6; o.dir ??= 1; people.push(o); return o; };
+  const others = WALKERS.map((w) => w.id).filter((id) => id !== opts.walker).sort(() => Math.random() - 0.5);
+  const at = (fx, fy) => ({ x: fx * W, y: band[0] + (band[1] - band[0]) * fy });
+  const narrow = W < 560;
+  const roles = narrow ? ['talk', 'talk', 'read', 'think', 'walk', 'lean'] : ['talk', 'talk', 'think', 'read', 'lean', 'walk', 'walk'];
+  let talkN = 0;
+  roles.forEach((role, i) => {
+    const id = others[i]; if (!id) return;
+    if (role === 'talk') {
+      const k = talkN++;
+      const o = P({ id, role, ...at((narrow ? 0.16 : 0.2) + k * (narrow ? 0.17 : 0.085), 0.35), el: mk(id, '<span class="hp-say"></span>', 'talk') });
+      o.dir = k ? -1 : 1; o.el.classList.add(k ? 'face-l' : 'face-r');
+    } else if (role === 'think') {
+      P({ id, role, ...at(narrow ? 0.83 : 0.8, 0.25), el: mk(id, '<span class="hp-think">?</span>', 'think') });
+    } else if (role === 'read') {
+      P({ id, role, ...at(narrow ? 0.66 : 0.66, 0.6), el: mk(id, '<span class="hp-card"></span>', 'read') });
+    } else if (role === 'lean') {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      P({ id, role, x: side < 0 ? W * 0.045 : W * 0.955, y: band[0] + 4, lean: side, el: mk(id, '', 'lean') });
+    } else {
+      P({ id, role: 'walk', ...at(Math.random() < 0.5 ? 0.35 : 0.9, Math.random()), walk: false, until: performance.now() + 500 + Math.random() * 3000, sp: 0.022 + Math.random() * 0.016, el: mk(id) });
+    }
   });
-  const meP = { id: opts.walker, el: mk(opts.walker, true), x: W / 2, y: (band[0] + band[1]) / 2 + (band[1] - band[0]) * 0.15, dir: 1, walk: false, me: true };
-  people.push(meP);
+  const meP = P({ id: opts.walker, me: true, ...at(0.5, 0.7), el: mk(opts.walker, `<span class="hp-tag">${opts.myName}</span><span class="hp-bub"><i></i><i></i><i></i></span>`, 'me') });
+  meP.el.addEventListener('click', (e) => { e.stopPropagation(); if (!busy) opts.onMe?.(); });
 
-  function draw(p, now) {
+  const ro = new ResizeObserver(() => {
+    const ob = band.slice(), oW = W;
+    layout();
+    people.forEach((p) => { p.x *= W / (oW || W); p.y = band[0] + (p.y - ob[0]) / Math.max(1, ob[1] - ob[0]) * (band[1] - band[0]); });
+  });
+  ro.observe($root);
+
+  // 의논하는 두 사람: 번갈아 짧은 말풍선
+  let talker = 0;
+  const talkT = setInterval(() => {
+    const ts = people.filter((p) => p.role === 'talk'); if (!ts.length || busy) return;
+    const p = ts[talker++ % ts.length], $s = p.el.querySelector('.hp-say');
+    $s.textContent = TALK[Math.floor(Math.random() * TALK.length)];
+    $s.classList.remove('on'); void $s.offsetWidth; $s.classList.add('on');
+  }, 1900);
+
+  function draw(p, now, dt) {
     const k = (p.y - band[0]) / Math.max(1, band[1] - band[0]);
-    const sc = (0.78 + 0.22 * k) * (p.scale ?? 1);
-    const bob = p.walk ? Math.abs(Math.sin(now / 150 + p.x * 0.01)) * -CH * 0.025 : 0;
-    const tilt = p.walk ? Math.sin(now / 150 + p.x * 0.01) * 1.6 : 0;
-    const img = p.el.firstChild;
-    const want = walkerImg(p.id, p.walk ? 'w' : 's');
-    if (img.getAttribute('src') !== want) img.setAttribute('src', want);
+    const sc = (0.72 + 0.28 * k) * (p.scale ?? 1);
+    let bob = 0, tilt = 0;
+    if (p.walk) {
+      p.ph += dt * Math.PI / 0.6; // 한 걸음 0.6초
+      bob = -Math.abs(Math.sin(p.ph)) * CH * 0.02;
+      tilt = Math.sin(p.ph) * 1.2;
+      const legs = 0.25 + 0.75 * Math.abs(Math.cos(p.ph)); // 다리를 벌렸다 오므렸다
+      p.el.querySelector('.wl').style.transform = `scaleX(${p.dir * legs})`;
+      p.el.querySelector('.wu').style.transform = `scaleX(${p.dir})`;
+    } else if (p.role === 'talk') tilt = Math.sin(now / 900 + p.ph) * 1.4;
+    else if (p.role === 'think') tilt = Math.sin(now / 1600 + p.ph) * 2;
+    else if (p.lean) tilt = p.lean * -7;
+    if (p.walk !== p.wasWalk) { p.el.classList.toggle('walking', !!p.walk); p.wasWalk = p.walk; }
     p.el.style.transform = `translate(${p.x}px, ${p.y + bob}px) scale(${sc})`;
-    img.style.transform = `scaleX(${p.walk && p.dir < 0 ? -1 : 1}) rotate(${tilt}deg)`;
+    p.el.firstChild.style.transform = `rotate(${tilt}deg)`;
     p.el.style.zIndex = String(Math.round(p.y));
     if (p.fade != null) p.el.style.opacity = String(p.fade);
   }
@@ -130,20 +168,22 @@ export function mountHall($root, opts) {
     for (const p of people) {
       if (p.me) {
         if (p.go) {
-          const dx = p.go.x - p.x, dy = p.go.y - p.y, d = Math.hypot(dx, dy), v = Math.max(W, H) * 0.42 * dt;
+          const dx = p.go.x - p.x, dy = p.go.y - p.y, d = Math.hypot(dx, dy), v = Math.max(W, H) * 0.2 * dt;
           if (d <= v) { p.x = p.go.x; p.y = p.go.y; const cb = p.go.cb; p.go = null; p.walk = false; cb?.(); }
-          else { p.x += dx / d * v; p.y += dy / d * v; p.walk = true; if (Math.abs(dx) > 2) p.dir = dx < 0 ? -1 : 1; }
+          else { p.x += dx / d * v; p.y += dy / d * v; p.walk = true; if (Math.abs(dx) > 1) p.dir = dx < 0 ? -1 : 1; }
         }
-      } else if (p.walk) {
-        const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), v = W * p.sp * dt;
-        if (d <= v) { p.walk = false; p.until = now + R(1200, 4500); }
-        else { p.x += dx / d * v; p.y += dy / d * v; }
-      } else if (now > p.until && !busy) {
-        p.tx = R(0.04, 0.96) * W; p.ty = R(band[0], band[1]);
-        if (Math.abs(p.tx - meP.x) < W * 0.06 && Math.abs(p.ty - meP.y) < 30) p.tx += W * 0.12 * (Math.random() < 0.5 ? -1 : 1);
-        p.dir = p.tx < p.x ? -1 : 1; p.walk = true;
+      } else if (p.role === 'walk') {
+        if (p.walk) {
+          const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), v = W * p.sp * dt;
+          if (d <= v) { p.walk = false; p.until = now + 1500 + Math.random() * 4000; }
+          else { p.x += dx / d * v; p.y += dy / d * v; }
+        } else if (now > p.until && !busy) {
+          p.tx = (0.1 + Math.random() * 0.8) * W; p.ty = band[0] + Math.random() * (band[1] - band[0]);
+          if (Math.abs(p.tx - meP.x) < W * 0.08) p.tx += W * 0.16 * (p.tx < meP.x ? -1 : 1);
+          p.dir = p.tx < p.x ? -1 : 1; p.walk = true;
+        }
       }
-      draw(p, now);
+      draw(p, now, dt);
     }
     raf = requestAnimationFrame(frame);
   }
@@ -158,23 +198,20 @@ export function mountHall($root, opts) {
     $d.classList.add('pick');
     $root.querySelector(`[data-plate="${id}"]`)?.classList.add('pick');
     meP.el.classList.add('go');
-    const cx = p.x + p.w / 2;
     meP.go = {
-      x: cx, y: band[0], cb: () => {
+      x: p.x + p.w / 2, y: band[0], cb: () => {
         $d.classList.add('opening'); doorSound();
-        // 문 안으로 걸어 들어가기
-        const t0 = performance.now(), y0 = meP.y, yT = p.y + p.h * 0.98;
-        meP.walk = true;
+        const t0 = performance.now(), y0 = meP.y, yT = floorY;
         const step = (now) => {
-          const k = Math.min(1, (now - t0) / 900);
-          meP.y = y0 + (yT - y0) * k; meP.scale = 1 - 0.45 * k; meP.fade = 1 - k * k;
+          const k = Math.min(1, (now - t0) / 1100);
+          meP.walk = true; meP.y = y0 + (yT - y0) * k; meP.scale = 1 - 0.4 * k; meP.fade = 1 - k * k;
           if (k < 1) requestAnimationFrame(step);
           else { $root.classList.add('enter'); setTimeout(() => opts.onDoor(id), 520); }
         };
-        setTimeout(() => requestAnimationFrame(step), 350);
+        setTimeout(() => requestAnimationFrame(step), 400);
       },
     };
   }));
 
-  return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); };
+  return () => { dead = true; cancelAnimationFrame(raf); clearInterval(talkT); ro.disconnect(); };
 }
