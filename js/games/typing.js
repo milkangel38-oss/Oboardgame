@@ -9,6 +9,7 @@
 // - 맞히는 사람들도 캐릭터(얼굴 = 프로필)로 아래에 서 있고, 채팅·정답은 그 캐릭터 머리 위 말풍선으로 (정답을 외치면 손을 들어요)
 // - 라운드(5~10) 후 이긴 팀 모두 인장 +2
 import { soundEvent } from '../sound.js';
+import { askConfirm } from '../alert.js';
 import { GARNET } from '../profile.js';
 import { personHtml } from './face.js';
 import { WORDS, mainWord, allAnswers } from './typing-words.js';
@@ -451,7 +452,7 @@ export default {
     const $trapDone = el.querySelector('[data-trapdone]');
     if ($trapDone) $trapDone.onclick = () => sendMove({ type: 'trapDone' });
     const $skip = el.querySelector('[data-skip]');
-    if ($skip) $skip.onclick = () => { if (confirm('이 문제를 넘길까요? (무득점)')) sendMove({ type: 'skip' }); };
+    if ($skip) $skip.onclick = () => askConfirm('이 문제를 넘길까요? (무득점)', { ok: '넘기기' }).then((y) => y && sendMove({ type: 'skip' }));
     const $chat = el.querySelector('[data-form="chat"]');
     if ($chat) {
       $chat.onsubmit = (e) => {

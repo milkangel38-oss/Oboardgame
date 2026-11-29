@@ -4,6 +4,7 @@
 import { turnAlert, bigFlash } from './turn-alert.js';
 import { sitHtml, chatFormHtml, bindChat } from './sit.js';
 import { sfxPiece } from '../sound.js';
+import { askConfirm } from '../alert.js';
 
 const W = 9, H = 10;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -303,6 +304,6 @@ export default {
     const $p = el.querySelector('[data-pass]');
     if ($p) $p.onclick = () => sendMove({ type: 'pass' });
     const $r = el.querySelector('[data-resign]');
-    if ($r) $r.onclick = () => { if (confirm('정말 기권할까요?')) sendMove({ type: 'resign' }); };
+    if ($r) $r.onclick = () => askConfirm('정말 기권할까요?', { ok: '기권' }).then((y) => y && sendMove({ type: 'resign' }));
   },
 };

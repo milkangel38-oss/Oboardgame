@@ -3,10 +3,11 @@
 // 내 차례에 하나: ① 다른 색 보석 3개 ② 같은 색 2개(그 색이 4개 이상 남았을 때) ③ 카드 예약 + 황금 1개 ④ 카드 구매
 // 보석은 10개까지 · 귀족 조건을 채우면 +3점 · 누가 15점에 닿으면 그 바퀴까지만 하고 끝
 import { GARNET } from '../profile.js';
-import { showAlert } from '../alert.js';
+import { showAlert, askConfirm } from '../alert.js';
 import { bigFlash } from './turn-alert.js';
 import { sfxToken, sfxCard } from '../sound.js';
 import { faceHtml } from './face.js';
+import { morph } from './morph.js';
 import { SPL_DEFS, gemSvg, tokenSvg, sceneSvg, portraitSvg } from './splendor-art.js';
 
 export const COLORS = ['w', 'u', 'g', 'r', 'k'];
@@ -321,6 +322,20 @@ export default {
       </${sm ? 'span' : 'button'}>`;
     };
 
+    // 산 카드: 색깔별로 묶어서 가볍게 (카드 그림을 다 그리면 판이 진행될수록 화면이 느려져요)
+    const ownedHtml = (p, big = false) => {
+      const by = {};
+      p.cards.forEach((id) => (by[CARDS[id].bonus] ||= []).push(id));
+      return `<div class="spl-own ${big ? 'big' : ''}">${COLORS.map((c) => {
+        const ids = (by[c] || []).sort((a, b) => CARDS[a].lv - CARDS[b].lv);
+        const pts = ids.reduce((sum, id) => sum + CARDS[id].pts, 0);
+        return `<div class="spl-own-c ${ids.length ? '' : 'none'}" style="--gc:${GEM[c].fill};--gd:${GEM[c].dark};--gt:${GEM[c].text}">
+          <span class="spl-own-n">${gemSvg(c)}<b>${ids.length}</b></span>
+          <span class="spl-own-stack">${ids.map((id) => `<i class="lv${CARDS[id].lv}" title="${CARDS[id].lv}단계${CARDS[id].pts ? ` · ${CARDS[id].pts}점` : ''}">${CARDS[id].pts || ''}</i>`).join('')}</span>
+          ${pts ? `<small>${pts}점</small>` : ''}</div>`;
+      }).join('')}</div>`;
+    };
+
     // ── 보석 은행: 남은 개수 + / − ──
     const pickCount = (c) => ui.pick.filter((x) => x === c).length;
     const canAct = myTurn && state.phase === 'play';
@@ -361,12 +376,11 @@ export default {
     // 다른 플레이어(나 제외): 점수 · 보석 · 산 카드 · 예약 카드
     const playerBox = (u) => {
       const p = state.ps[u];
-      const owned = [...p.cards].sort((x, y) => COLORS.indexOf(CARDS[x].bonus) - COLORS.indexOf(CARDS[y].bonus) || CARDS[x].lv - CARDS[y].lv);
       const showHidden = u === me;
       return `<div class="spl-op ${u === turnUid ? 'turn' : ''} ${u === me ? 'me' : ''}" data-u="${esc(u)}">
         <div class="spl-op-h"><b>${u === turnUid ? '▶ ' : ''}${name(u)}${u === me ? ' (나)' : ''}</b>${p.nobles.length ? `<small>👑 귀족 ${p.nobles.length}명 (+${p.nobles.length * 3})</small>` : ''}<span class="spl-pts big">${pointsOf(p)}<small>점</small></span></div>
         <div class="spl-op-row"><span class="spl-op-t">보석</span><div class="spl-gems sm">${[...COLORS, 'gold'].map((c) => `<div class="spl-gem">${tokenSvg(c)}<b>${p.tokens[c]}</b></div>`).join('')}</div></div>
-        <div class="spl-op-row"><span class="spl-op-t">구매 ${p.cards.length}</span><div class="spl-res sm multi">${owned.map((id) => cardHtml(id, { sm: true })).join('')}</div></div>
+        <div class="spl-op-row"><span class="spl-op-t">구매 ${p.cards.length}</span>${ownedHtml(p)}</div>
         <div class="spl-op-row"><span class="spl-op-t">예약 ${p.reserved.length}</span><div class="spl-res sm">${p.reserved.map((id) => cardHtml(id, { sm: true, back: !showHidden && (p.hidden || []).includes(id) })).join('')}</div></div>
       </div>`;
     };
@@ -382,7 +396,8 @@ export default {
     }).join('')}</aside>`;
     const scoreboard = `<div class="spl-board">${state.order.map((u) => `<span class="${u === turnUid ? 'turn' : ''} ${u === me ? 'me' : ''}"><b>${name(u)}</b><i>${pointsOf(state.ps[u])}점</i></span>`).join('')}</div>`;
 
-    el.innerHTML = `
+    const moved = beforeDraw(el, state, room?.code);
+    morph(el, `
       <div class="spl">
         ${SPL_DEFS}
         ${guide()}
@@ -405,12 +420,14 @@ export default {
         ${isPlayer ? `<section class="spl-zone me-zone"><div class="spl-zone-t">🧑 내 자리 <span class="spl-pts big">${pointsOf(mp)}<small>점</small></span></div><div class="spl-me">
           <div class="spl-me-h spl-mygems-h">💰 내 보석</div>
           ${myGems}
+          <div class="spl-me-h">🃏 구매한 카드 ${mp.cards.length}장 <small class="muted">색깔별 보너스 · 숫자는 점수</small></div>
+          ${ownedHtml(mp, true)}
           ${mp.reserved.length ? `<div class="spl-me-h">📌 예약한 카드 <small class="muted">눌러서 사기</small></div><div class="spl-res">${mp.reserved.map((id) => cardHtml(id)).join('')}</div>` : ''}
         </div></section>` : ''}
         <section class="spl-zone all-zone"><div class="spl-zone-t">👥 다른 플레이어 <small>점수 · 보석 · 구매/예약 카드</small></div><div class="spl-ops">${state.order.filter((u) => u !== me).map(playerBox).join('')}</div></section>
-      </div>`;
+      </div>`);
 
-    flyChanges(el, state, me, room?.code, cardHtml);
+    flyChanges(el, state, me, room?.code, cardHtml, moved);
     runHourglass(el, state, me, sendMove);
 
     // 다른 사람이 카드를 사거나 예약하면 모두에게 잠깐 보여 주기
@@ -425,6 +442,7 @@ export default {
     if (myTurn && state.phase === 'play' && seen.turn !== turnKey) { seen.turn = turnKey; setTimeout(() => bigTurn(), la && la.uid !== me ? 1600 : 0); }
     if (!myTurn) seen.turn = '';
 
+    const onClick = ($e, f) => { if ($e) $e.onclick = f; };
     const rerender = () => { const y = window.scrollY; this.render(el, ctx); window.scrollTo(0, y); };
     const notTurn = () => showAlert(state.phase === 'discard' || state.phase === 'noble' ? '먼저 보석 반납이나 귀족 선택을 마쳐 주세요.' : `지금은 ${name(turnUid)}님 차례예요. 내 차례가 오면 할 수 있어요.`);
     el.querySelectorAll('[data-plus]').forEach((b) => (b.onclick = () => {
@@ -456,17 +474,17 @@ export default {
       if (mp.tokens[c] - pickCount(c) <= 0) return showAlert(`${GEM[c].name}가 더 없어요.`);
       ui.pick = [...ui.pick, c]; ui.key = key; rerender();
     }));
-    el.querySelector('[data-clear]')?.addEventListener('click', () => { ui.pick = []; ui.card = null; rerender(); });
-    el.querySelector('[data-take]')?.addEventListener('click', () => sendMove({ type: 'take', colors: ui.pick }));
-    el.querySelector('[data-buy]')?.addEventListener('click', () => sendMove({ type: 'buy', card: ui.card }));
-    el.querySelector('[data-reserve]')?.addEventListener('click', () => sendMove({ type: 'reserve', card: ui.card }));
+    onClick(el.querySelector('[data-clear]'), () => { ui.pick = []; ui.card = null; rerender(); });
+    onClick(el.querySelector('[data-take]'), () => sendMove({ type: 'take', colors: ui.pick }));
+    onClick(el.querySelector('[data-buy]'), () => sendMove({ type: 'buy', card: ui.card }));
+    onClick(el.querySelector('[data-reserve]'), () => sendMove({ type: 'reserve', card: ui.card }));
     el.querySelectorAll('[data-deck]').forEach((b) => (b.onclick = () => {
       if (!canAct) return notTurn();
       if (mp.reserved.length >= MAX_RESERVED) return showAlert('예약은 3장까지만 할 수 있어요. 예약한 카드를 먼저 사세요.');
       if (!state.decks[b.dataset.deck].length) return showAlert('이 단계 덱은 다 떨어졌어요.');
-      if (confirm(`${b.dataset.deck}단계 덱 맨 위 카드를 예약할까요? (황금 1개를 받아요)`)) sendMove({ type: 'reserve', deck: Number(b.dataset.deck) });
+      askConfirm(`${b.dataset.deck}단계 덱 맨 위 카드를 예약할까요? (황금 1개를 받아요)`, { ok: '예약' }).then((y) => y && sendMove({ type: 'reserve', deck: Number(b.dataset.deck) }));
     }));
-    el.querySelector('[data-discard]')?.addEventListener('click', () => sendMove({ type: 'discard', tokens: ui.pick.reduce((o, c) => ({ ...o, [c]: (o[c] || 0) + 1 }), {}) }));
+    onClick(el.querySelector('[data-discard]'), () => sendMove({ type: 'discard', tokens: ui.pick.reduce((o, c) => ({ ...o, [c]: (o[c] || 0) + 1 }), {}) }));
     el.querySelectorAll('[data-noble]').forEach((b) => (b.onclick = () => sendMove({ type: 'noble', noble: b.dataset.noble })));
     const $g = el.querySelector('.tc-guide');
     if ($g) $g.ontoggle = () => (guideOpen = $g.open);
@@ -493,15 +511,22 @@ function captureRects(el) {
   el.querySelectorAll('[data-deck]').forEach((e) => put('d:' + e.dataset.deck, e));
   return r;
 }
+// 위치 재기(getBoundingClientRect)는 화면 배치를 다시 계산하게 해서 비싸요 → 보석·카드가 실제로 움직였을 때만 재요
 let snap = null;
-let lastRects = {};
-function flyChanges(el, state, me, code, cardHtml) {
-  if (typeof document === 'undefined') return;
-  const old = snap, prev = lastRects;
+// 다시 그리기 전에: 움직임이 있으면 지금(옛 화면) 위치를 재 둬요
+function beforeDraw(el, state, code) {
+  if (typeof document === 'undefined') return null;
+  const str = JSON.stringify(state.ps);
+  if (!snap || snap.code !== code) { snap = { code, str, ps: JSON.parse(str) }; return null; }
+  if (snap.str === str) return null;
+  const old = snap;
+  snap = { code, str, ps: JSON.parse(str) };
+  return { old, prev: captureRects(el) };
+}
+function flyChanges(el, state, me, code, cardHtml, moved) {
+  if (!moved) return;
+  const { old, prev } = moved;
   const now = captureRects(el);
-  snap = { code, ps: JSON.parse(JSON.stringify(state.ps)) };
-  lastRects = now;
-  if (!old || old.code !== code) return;
   const rect = (k) => now[k] || prev[k];
   const center = (b) => b && { x: b.left + b.width / 2 - scrollX, y: b.top + b.height / 2 - scrollY };
   const meZone = () => { const b = [el.querySelector('.spl-side .me .spl-sp-h'), el.querySelector('.me-zone .spl-zone-t')].map((e) => e?.getBoundingClientRect()).find((x) => x?.width); return b && { left: b.left + scrollX, top: b.top + scrollY, width: b.width, height: b.height }; };

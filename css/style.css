@@ -4239,3 +4239,14 @@ background: radial-gradient(circle at 35% 30%, #fff1c4, #e2b766 40%, #8a5f22); b
 .wseat.addbot .seat-name { color: #7ff3e6; }
 .wseat.bot .seat-tag, .seat.bot .seat-tag { background: rgba(90, 230, 214, .18); color: #7ff3e6; border-color: rgba(90, 230, 214, .6); }
 .end-practice { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #7ff3e6; text-align: center; }
+/* 스플렌더: 산 카드 (색깔별 묶음) */
+.spl-own { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; flex: 1; }
+.spl-own-c { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; border-radius: 9px; background: color-mix(in srgb, var(--gc) 18%, rgba(0, 0, 0, .35)); border: 1.5px solid color-mix(in srgb, var(--gc) 70%, transparent); }
+.spl-own-c.none { opacity: .35; }
+.spl-own-n { display: flex; align-items: center; gap: 3px; } .spl-own-n svg { width: 18px; height: 18px; } .spl-own-n b { font-size: 14px; }
+.spl-own-stack { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 0; }
+.spl-own-stack i { font-style: normal; width: 15px; height: 20px; border-radius: 3px; display: grid; place-items: center; font-size: 10px; font-weight: 900; color: var(--gt); background: linear-gradient(180deg, var(--gc), var(--gd)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.spl-own-stack i.lv2 { box-shadow: inset 0 0 0 1.5px #e0c070; } .spl-own-stack i.lv3 { box-shadow: inset 0 0 0 2px #ffd85a, 0 0 4px rgba(255, 216, 90, .6); }
+.spl-own-c small { font-size: 10px; font-weight: 800; color: #f1cf86; }
+.spl-own.big .spl-own-n svg { width: 24px; height: 24px; } .spl-own.big .spl-own-n b { font-size: 17px; } .spl-own.big .spl-own-stack i { width: 19px; height: 25px; font-size: 12px; }
+.og-confirm-btns { display: flex; gap: 10px; margin-top: 8px; } .og-confirm-btns .btn { flex: 1; } .og-confirm { z-index: 10000; }

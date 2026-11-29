@@ -2,6 +2,7 @@
 import { turnAlert, bigFlash } from './turn-alert.js';
 import { sitHtml, chatFormHtml, bindChat } from './sit.js';
 import { sfxStone } from '../sound.js';
+import { askConfirm } from '../alert.js';
 
 const N = 15;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -173,7 +174,7 @@ export default {
       sendMove({ type: 'place', i });
     }));
     const $r = el.querySelector('[data-resign]');
-    if ($r) $r.onclick = () => { if (confirm('정말 기권할까요?')) sendMove({ type: 'resign' }); };
+    if ($r) $r.onclick = () => askConfirm('정말 기권할까요?', { ok: '기권' }).then((y) => y && sendMove({ type: 'resign' }));
     bindChat(el);
     if (state.win && !fx.shown) { fx.shown = true; bigFlash('<div class="spl-myturn">오목 완성! 🎉</div>', 1600); }
     if (!state.win) fx.shown = false;

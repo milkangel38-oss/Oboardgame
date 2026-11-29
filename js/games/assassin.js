@@ -1,6 +1,7 @@
 // 예능: 자객 마피아 (6~8명) — 실시간 이동 + 암전 + 마피아 미션 + 시체발견 회의 투표
 // 차례·투표·점수 같은 "게임 상태"는 방 문서(sendMove)로, 캐릭터 위치는 실시간 채널(backend.live)로 주고받아요.
 import { GARNET } from '../profile.js';
+import { askConfirm } from '../alert.js';
 import { soundEvent, sfxAlert } from '../sound.js';
 import { personHtml, faceHtml } from './face.js';
 
@@ -170,7 +171,7 @@ function build(code) {
     if (e.target.closest('[data-reap]')) {
       const tg = c.$('[data-rp]')?.value;
       if (!tg) return showMsg('쓰러뜨릴 사람을 골라 주세요');
-      if (confirm(`사신 스킬로 ${c.ctx.players[tg]?.name || ''}님을 쓰러뜨릴까요?`)) c.ctx.sendMove({ type: 'skill', target: tg });
+      askConfirm(`사신 스킬로 ${c.ctx.players[tg]?.name || ''}님을 쓰러뜨릴까요?`, { ok: '쓰러뜨리기' }).then((y) => y && c.ctx.sendMove({ type: 'skill', target: tg }));
     }
     if (e.target.closest('[data-detect]')) c.ctx.sendMove({ type: 'skill' });
   });

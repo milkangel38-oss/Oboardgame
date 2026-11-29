@@ -7,8 +7,8 @@ import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
 import { startBgm, stopBgm, bgmWanted, bgmPlaying } from './bgm.js';
-import { showAlert } from './alert.js';
-import { primeSounds, startThemeBgm, stopGameBgm, getVolume, isMuted, setVolume, setMuted, onSoundChange, setDuck } from './sound.js';
+import { showAlert, askConfirm } from './alert.js';
+import { sfxTap, sfxSubmit, primeSounds, startThemeBgm, stopGameBgm, getVolume, isMuted, setVolume, setMuted, onSoundChange, setDuck } from './sound.js';
 import { createVoice } from './voice.js';
 import { bindPreview, hidePreview, justPreviewed } from './preview.js';
 import { emblem, titleHtml, smoke, loadingOverlay } from './start.js';
@@ -2014,7 +2014,7 @@ function drawRoom($main, room, game) {
   if ($seatInvite) $seatInvite.onclick = () => invite(room, game);
   $main.querySelector('[data-leave]').onclick = () => {
     const ok = window.__leaveConfirmed; window.__leaveConfirmed = false; // 게임 화면에서 이미 물어봤으면 다시 묻지 않아요
-    if (room.status === 'playing' && !ok && !confirm('게임 중에 나가면 게임이 끝나요. 나갈까요?')) return;
+    if (room.status === 'playing' && !ok) { askConfirm('게임 중에 나가면 게임이 끝나요. 나갈까요?', { ok: '나가기' }).then((y) => { if (y) { window.__leaveConfirmed = true; $main.querySelector('[data-leave]')?.click(); } }); return; }
     const uid = user.uid;
     cleanup?.(); // 방 감시를 먼저 끊어야 나가자마자 자동 재입장되지 않아요
     cleanup = null;
@@ -2027,7 +2027,7 @@ function drawRoom($main, room, game) {
   $main.querySelectorAll('[data-kick]').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
     const p = room.players[b.dataset.kick];
-    if (p && confirm(`${p.name}님을 방에서 내보낼까요? (이 방에는 다시 들어올 수 없어요)`)) act((r) => R.kick(r, user.uid, b.dataset.kick));
+    if (p) askConfirm(`${p.name}님을 방에서 내보낼까요? (이 방에는 다시 들어올 수 없어요)`, { ok: '내보내기' }).then((y) => y && act((r) => R.kick(r, user.uid, b.dataset.kick)));
   }));
   // AI 넣기·빼기: 실제 서버에서는 /api/game이 대신 해요 (보안 규칙상 방장도 남의 자리를 만들 수 없어서)
   const botOp = (move, local) => (backend.mode === 'mock' ? backend.mutateRoom(room.code, local) : backend.callApi('/api/game', { code: room.code, move }))
@@ -2038,11 +2038,10 @@ function drawRoom($main, room, game) {
   $main.querySelector('[data-reset]')?.addEventListener('click', () => act((r) => R.reset(r, user.uid)));
   $main.querySelector('[data-restart]')?.addEventListener('click', () => {
     if (R.humans(room).length <= 1) { // 혼자면(AI만 있으면) 바로
-      if (!confirm('처음부터 다시 시작할까요?')) return;
-      return doRestart(room.code);
+      askConfirm('처음부터 다시 시작할까요?', { ok: '다시 시작' }).then((y) => y && doRestart(room.code));
+      return;
     }
-    if (!confirm('다른 사람들에게 다시하기 동의를 요청할까요?\n모두 동의하면 같은 사람들로 처음부터 다시 시작해요.')) return;
-    act((r) => R.requestRestart(r, user.uid));
+    askConfirm('다른 사람들에게 다시하기 동의를 요청할까요?\n모두 동의하면 같은 사람들로 처음부터 다시 시작해요.', { ok: '요청하기' }).then((y) => y && act((r) => R.requestRestart(r, user.uid)));
   });
   $main.querySelectorAll('[data-again]').forEach((b) => b.addEventListener('click', () => requestAgain(room)));
   $main.querySelectorAll('[data-opt]').forEach((sel) => {
@@ -2050,6 +2049,7 @@ function drawRoom($main, room, game) {
   });
 
   const $area = $main.querySelector('.game-area');
+  latestGameId = game.id;
   primeSounds(room.code);
   if ($area && room.game) {
     game.render($area, {
@@ -2059,13 +2059,23 @@ function drawRoom($main, room, game) {
       finished: room.status === 'finished',
       room,
       secret: roomSecret && roomSecret.match === room.matchId && roomSecret.nonce && roomSecret.nonce === room.game?.nonce ? roomSecret : null,
-      sendMove: ((send) => (move, opts) => send(move && typeof move.text === 'string' && /chat|say/.test(move.type || '') ? { ...move, text: censor(move.text) } : move, opts))(game.serverMoves
+      sendMove: ((send) => (move, opts) => { if (!opts?.silent && move && !QUIET_MOVES.test(move.type || '') && !NO_TAP_GAMES.has(game.id)) sfxSubmit(); return send(move && typeof move.text === 'string' && /chat|say/.test(move.type || '') ? { ...move, text: censor(move.text) } : move, opts); })(game.serverMoves
         ? (move, opts) => backend.serverMove(room.code, move).catch((e) => { if (e.message === '__noop') return; opts?.onError?.(e); if (opts?.silent) return; showAlert(e.message); })
         : (move, opts) => act((r) => R.applyMove(r, game, user.uid, move), opts?.silent)),
     });
   }
 }
 
+// 고를 때 '톡' 소리: 게임 화면 안의 버튼·카드·토큰을 누르면 (실시간 조작 게임은 빼요)
+let latestGameId = '';
+const NO_TAP_GAMES = new Set(['merge', 'kkumtle', 'assassin', 'typing']);
+const QUIET_MOVES = /^(tick|deal|chat|say|ping|pos|move_pos|heartbeat|next)$/;
+document.addEventListener('pointerdown', (e) => {
+  const $a = e.target.closest?.('.game-area');
+  if (!$a || !latestGameId || NO_TAP_GAMES.has(latestGameId)) return;
+  const t = e.target.closest('button, [data-card], [data-cid], [data-bk], [role="button"], .om-c, [data-i], label, select');
+  if (t && !t.disabled) sfxTap();
+}, true);
 function invite(room, game) {
   openInviteModal(room, game);
 }

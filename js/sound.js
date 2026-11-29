@@ -529,3 +529,20 @@ export function sfxBuzzer() {
   tone(t + 0.13, 1175, 0.22, 'square', 0.09, sfxBus, 0.002);
   tone(t, 440, 0.35, 'triangle', 0.08, sfxBus, 0.002);
 }
+
+// ── 모든 게임 공통: 고를 때 '톡', 낼 때(제출) '착' ──
+let lastTap = 0;
+export function sfxTap() { // 카드·토큰·버튼을 고를 때: 가볍게 톡
+  if (!ensure()) return; resume();
+  const now = ctx.currentTime; if (now - lastTap < 0.04) return; lastTap = now;
+  const t = now + 0.005, p = 0.95 + Math.random() * 0.1;
+  tone(t, 1250 * p, 0.045, 'triangle', 0.07, sfxBus, 0.002);
+  burst(t, 0.02, 'bandpass', 3000 * p, 4, 0.06);
+}
+export function sfxSubmit() { // 내기·제출할 때: 탁 놓는 소리 + 짧게 올라가는 음
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.01;
+  burst(t, 0.06, 'lowpass', 1400, 0.9, 0.2);
+  tone(t + 0.01, 660, 0.08, 'triangle', 0.07, sfxBus, 0.003);
+  tone(t + 0.07, 990, 0.12, 'triangle', 0.06, sfxBus, 0.003);
+}
