@@ -6,7 +6,7 @@ const BOARD = { h: `<div class="omv-board"><svg viewBox="0 0 ${SZ} ${SZ}"><g str
 const st = (c, r, color, at = 0, cls = '') => ({ h: `<div class="omv-st ${color} ${cls}"></div>`, ...px(c, r), at, pop: true, z: 50 });
 const tag = (html, x, y, at, cls = 'gold') => ({ h: `<div class="tag ${cls}">${html}</div>`, x, y, at, pop: true, z: 900 });
 export default {
-  meta: { titleD: 4.6, endD: 4.7, name: '오목', emoji: '⚫', sub: '미니게임 · 1:1', pills: ['가로·세로·대각선', '<b>5개</b>를 먼저 이으면 승리'] },
+  meta: { titleD: 5.6, endD: 4.7, name: '오목', emoji: '⚫', sub: '미니게임 · 1:1', pills: ['가로·세로·대각선', '<b>5개</b>를 먼저 이으면 승리'] },
   scenes: [
     { step: '준비', stepNo: 1, d: 7.5, bg: 'omok', cap: '15×15 판에서 <i>흑돌</i>과 <i>백돌</i>을 나눠 가져요 · <i>흑이 먼저!</i>',
       narr: '두 사람이 흑돌과 백돌을 나눠 가져요. 흑과 백은 무작위로 정해지고, 흑돌이 먼저 둬요.',
