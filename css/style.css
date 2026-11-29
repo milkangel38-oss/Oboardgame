@@ -4191,3 +4191,20 @@ html.wroom-on .wt-board { background: radial-gradient(ellipse at 50% 40%, rgba(3
 .tc-call { background: #8e1b26; color: #fff3d6; box-shadow: inset 0 0 0 1px #e2b766; }
 .tc-call.g { background: linear-gradient(180deg, #f1cf86, #c9963f); color: #1c1206; }
 @media (orientation: landscape) and (max-height: 520px) { .av-track { max-width: 400px; } }
+
+/* 동글동글 합체: 휴대폰 가로 — 왼쪽 정보, 오른쪽 큰 상자 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mg { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top box" "goal box" "chain box" "hint box" "rank box"; align-items: start; justify-items: stretch; column-gap: 14px; row-gap: 6px; }
+  .mg-top { grid-area: top; max-width: none; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mg-top > * { justify-items: center; text-align: center; padding: 4px 8px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+  .mg-score b { font-size: 24px; } .mg-next img { width: 40px; height: 40px; }
+  .mg-goal { grid-area: goal; justify-self: center; font-size: 12px; }
+  .mg-chain { grid-area: chain; max-width: none; }
+  .mg-hint { grid-area: hint; }
+  .mg-rank { grid-area: rank; max-width: none; max-height: 120px; overflow-y: auto; }
+  .mg-box { grid-area: box; max-width: none; width: auto; height: calc(100dvh - 74px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); aspect-ratio: 420 / 600; justify-self: end; }
+  .mg-box canvas { width: 100%; height: 100%; }
+}
+/* 전체 화면일 때 카메라 구멍 옆 빈 곳도 검정으로 */
+:root:fullscreen, :fullscreen { background: #050308; }
+::backdrop { background: #050308; }
