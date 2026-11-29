@@ -4250,3 +4250,11 @@ background: radial-gradient(circle at 35% 30%, #fff1c4, #e2b766 40%, #8a5f22); b
 .spl-own-c small { font-size: 10px; font-weight: 800; color: #f1cf86; }
 .spl-own.big .spl-own-n svg { width: 24px; height: 24px; } .spl-own.big .spl-own-n b { font-size: 17px; } .spl-own.big .spl-own-stack i { width: 19px; height: 25px; font-size: 12px; }
 .og-confirm-btns { display: flex; gap: 10px; margin-top: 8px; } .og-confirm-btns .btn { flex: 1; } .og-confirm { z-index: 10000; }
+/* 가로 화면: 왼쪽 프로필 칸의 말풍선이 오른쪽 게임 판 위로 보이게 (판에 가려 잘리던 문제) */
+html.gfull .room-body > .players { z-index: 40; overflow: visible !important; }
+@media (orientation: landscape) and (max-height: 520px) { .room-body > .players { z-index: 40; } }
+.seat-bubble .bub { max-width: 180px; }
+/* 게임 화면 위쪽 버튼: 아이콘 옆에 작은 글씨 (가로 휴대폰에서도 보이게) */
+.ghud-b.ghud-lb { display: inline-flex; align-items: center; gap: 5px; }
+.ghud-b.ghud-lb small { font-size: 11px; font-weight: 800; color: #f1cf86; letter-spacing: -.02em; }
+.ghud-b.ghud-lb svg { display: block; }

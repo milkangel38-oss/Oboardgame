@@ -197,9 +197,8 @@ export const minBet = (state) => Math.max(1, ...Object.values(state.bets || {}).
 
 // 카드: 숫자만큼 인장 (11~15는 큰 인장 + 작은 인장 n-11개)
 // 카드 위 인장은 검정색
-const GEM = GARNET.replace('class="garnet"', '')
-  .replace('#ff7d8e', '#6b6b76').replace('#d01c3b', '#2b2b33').replace('#86091f', '#0b0b0f').replace('#ffb3bd', '#a4a4b0')
-  .replace('#e8394f', '#3c3c46').replace('#5e0515', '#000').replace('#ffd0d6', '#cfcfd8').replace('#ff9aa8', '#8a8a94');
+// 카드 위 무늬: 검은 보석(가넷 모양) — 직접 그린 작은 그림
+const GEM = `<svg viewBox="0 0 20 20"><path d="M10 1.5 17.5 7 10 18.5 2.5 7Z" fill="#2b2b33"/><path d="M10 1.5 13.6 7H6.4Z" fill="#6b6b76"/><path d="M2.5 7H6.4L10 18.5Z" fill="#3c3c46"/><path d="M17.5 7H13.6L10 18.5Z" fill="#0b0b0f"/><path d="M6.4 7H13.6L10 18.5Z" fill="#1d1d24"/><path d="M10 1.5 6.4 7 2.5 7Z" fill="#a4a4b0"/><path d="M10 1.5 13.6 7 17.5 7Z" fill="#4a4a55"/><path d="M7.2 4.2 8.6 3.1" stroke="#cfcfd8" stroke-width=".9" stroke-linecap="round"/></svg>`;
 const SP_PIPS = {
   1: [[25, 35]], 2: [[25, 20], [25, 50]], 3: [[25, 18], [25, 35], [25, 52]],
   4: [[17, 20], [33, 20], [17, 50], [33, 50]], 5: [[17, 20], [33, 20], [25, 35], [17, 50], [33, 50]],

@@ -191,11 +191,12 @@ function route() {
   }
 }
 function bgmOffPref() { try { return localStorage.getItem('og:bgm') === 'off'; } catch { return false; } }
+let quitting = false; // '종료'를 누른 뒤에는 배경음악을 다시 켜지 않아요
 function hallBgm() {
-  if (bgmPlaying() || bgmOffPref()) return;
+  if (quitting || bgmPlaying() || bgmOffPref()) return;
   startBgm().then(paintBgmBtns).catch(() => {}); // 이미 소리가 허락된 상태면 바로 다시 나와요
   // 브라우저는 화면을 한 번 눌러야 소리를 허락해요
-  const go = () => { if (!bgmPlaying() && !bgmOffPref() && !/^#\/room\//.test(location.hash)) startBgm().then(paintBgmBtns).catch(() => {}); };
+  const go = () => { if (!quitting && !bgmPlaying() && !bgmOffPref() && !/^#\/room\//.test(location.hash)) startBgm().then(paintBgmBtns).catch(() => {}); };
   document.addEventListener('pointerdown', go, { once: true, capture: true });
 }
 const BGM_ON = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
@@ -435,9 +436,10 @@ const isHallHash = () => !location.hash || location.hash === '#' || location.has
 // 크롬(안드로이드)은 사용자가 화면을 누르지 않은 채 쌓은 기록을 뒤로가기 때 건너뛰어요.
 // 그래서 ① 휴대폰 뒤로가기를 직접 받는 CloseWatcher가 있으면 그걸 쓰고(기록을 전혀 쌓지 않아 '종료'로 창도 닫혀요),
 // ② 없으면 지킴이 기록을 화면을 누를 때마다(사용자 동작 안에서) 다시 쌓아요.
-// 휴대폰 뒤로가기 지키기
-//  ① CloseWatcher(크롬 휴대폰): 뒤로가기를 가로채요 (방문 기록을 안 쌓아서 '종료'로 앱을 닫을 수 있어요)
-//  ② 기록 지킴이(base 위에 guard 한 칸): CloseWatcher가 없는 기기(PC·다른 브라우저)에서 guard→base로 가면 알아채요
+// 휴대폰 뒤로가기 지키기 — 두 겹
+//  ① CloseWatcher(크롬 휴대폰): 뒤로가기를 가로채요
+//  ② 기록 지킴이(base 위에 guard 한 칸): ①이 빠졌을 때 guard→base로 가면 알아채요
+// 어느 화면이든 뒤로가기 = '게임을 종료하시겠습니까?' (열린 창이 있으면 그 창만 닫아요)
 // 크롬은 '사용자가 직접 누른 뒤(click/touchend)'에 만든 것만 믿어요. pointerdown은 터치에서 사용자 동작으로 안 쳐줘서
 // 예전엔 지킴이가 무시되고 앱이 바로 꺼졌어요 → 누를 때마다(click·touchend·keydown) 사용자 동작으로 다시 만들어요.
 const useCW = () => typeof window.CloseWatcher === 'function' && isPhone(); // PC에서는 Esc가 CloseWatcher를 닫아버려서 휴대폰만
@@ -447,14 +449,11 @@ const activeNow = () => (navigator.userActivation ? navigator.userActivation.isA
 function armGuard() {
   if (!inApp()) return;
   const act = activeNow();
-  if (useCW()) {
-    // CloseWatcher가 되는 휴대폰은 이것만 써요. 방문 기록을 쌓지 않아야(기록 1개) '종료' 버튼으로 앱 창을 닫을 수 있어요
-    if (!cw || (!cwAct && act)) {
-      try { cw?.destroy(); } catch { /* 무시 */ }
-      try { cw = new CloseWatcher(); cwAct = act; cw.onclose = () => { cw = null; onBack(); }; } catch { cw = null; }
-    }
-    if (cw) return;
+  if (useCW() && (!cw || (!cwAct && act))) {
+    try { cw?.destroy(); } catch { /* 무시 */ }
+    try { cw = new CloseWatcher(); cwAct = act; cw.onclose = () => { cw = null; onBack(); }; } catch { cw = null; }
   }
+  // 기록 지킴이도 항상 함께 (CloseWatcher가 안 먹는 순간이 있어서 — 게임 중 뒤로가기로 앱이 꺼지던 문제)
   const st = history.state?.og;
   if (!guardInit) { guardInit = true; guardAct = act; if (st !== 'guard') { history.replaceState({ og: 'base' }, ''); history.pushState({ og: 'guard' }, ''); } return; }
   if (st === 'base') { history.pushState({ og: 'guard' }, '', hereHash || '#/'); guardAct = act; return; } // 뒤로가기로 빠진 지킴이 다시
@@ -470,6 +469,9 @@ document.addEventListener('click', (e) => { // 앱 안 링크(#/...)도 기록�
 // 게임 완전 종료: 앱 창 닫기 → 막혀 있으면 뒤로가기 한 번으로 꺼지도록 안내
 function quitApp($hint) {
   try { stopBgm(); pushPresence(true); } catch { /* 무시 */ }
+  const inRoom = hereHash.match(/^#\/room\/([A-Z0-9]+)/);
+  quitting = true;
+  if (inRoom && user) { const uid = user.uid; cleanup?.(); cleanup = null; backend.mutateRoom(inRoom[1], (r) => R.leave(r, uid)).catch(() => {}); nav('#/'); } // 게임방에 있었으면 나가기 처리 후 로비로
   if (cw) { try { cw.destroy(); } catch { /* 무시 */ } cw = null; }
   try { window.close(); } catch { /* 막힘 */ }
   setTimeout(() => { if (!document.hidden && $hint) $hint.innerHTML = '이 기기에서는 앱이 스스로 꺼지지 못해요.<br><b>휴대폰의 뒤로가기 버튼</b>을 누르면 바로 종료돼요'; }, 350);
@@ -481,24 +483,22 @@ function exitAsk() {
   $m.innerHTML = `<div class="gm-box"><img src="/img/seal-64.webp" alt="" width="48" height="48"><div class="gm-t">게임을 종료하시겠습니까?</div>
     <p class="hint">뒤로가기를 한 번 더 눌러도 종료돼요</p>
     <div class="gm-btns row"><button class="btn block" data-x>계속하기</button><button class="btn block gm-out" data-yes>종료</button></div></div>`;
-  const stay = () => { $m.remove(); armGuard(); };
+  const stay = () => { quitting = false; $m.remove(); armGuard(); if (!/^#\/room\//.test(location.hash)) hallBgm(); };
   $m.onclick = (ev) => { if (ev.target === $m || ev.target.closest('[data-x]')) stay(); };
   $m.querySelector('[data-yes]').onclick = () => quitApp($m.querySelector('.hint'));
   document.body.appendChild($m);
 }
 // 뒤로가기 한 번에 할 일: 열린 창 닫기 → 방→게임장 → 게임장→홀 → 홀→종료 묻기
 function onBack() {
-  const $pop = document.querySelector('.exit-ask, .gmenu, .hsheet:not([hidden]), .rot-hint, .hmenu:not([hidden])');
-  if ($pop && !$pop.classList.contains('exit-ask')) { if ($pop.matches('.hsheet, .hmenu')) $pop.hidden = true; else $pop.remove(); armGuard(); return; }
+  const $pop = document.querySelector('.exit-ask, .og-confirm, .gmenu, .hsheet:not([hidden]), .rot-hint, .hmenu:not([hidden])');
+  if ($pop && !$pop.classList.contains('exit-ask')) {
+    if ($pop.matches('.hsheet, .hmenu')) $pop.hidden = true;
+    else if ($pop.matches('.og-confirm')) $pop.querySelector('[data-no]')?.click();
+    else $pop.remove();
+    armGuard(); return;
+  }
   if ($pop) return;
-  const room = hereHash.match(/^#\/room\//), cat = hereHash.match(/^#\/cat\//);
-  if (room) {
-    armGuard();
-    if (document.documentElement.classList.contains('gfull')) gameMenu(true); // 게임 중: 나가기 확인
-    else (document.querySelector('[data-back]') || document.querySelector('[data-leave]'))?.click();
-  } else if (cat) { armGuard(); nav('#/'); }
-  else if (document.querySelector('.hall')) exitAsk();
-  else armGuard();
+  exitAsk();
 }
 window.addEventListener('popstate', (e) => {
   if (e.state?.og !== 'base') return; // 주소 바꿔치기(#...)에도 popstate가 오는데, 그건 뒤로가기가 아니에요
@@ -1895,6 +1895,15 @@ function roundTable(room, game, players, isHost, emptySeats) {
   </section>`;
 }
 
+// 게임 화면 위쪽 버튼 아이콘 (이모지 🗗는 휴대폰에서 네모로 깨져 보여서 직접 그려요)
+const GFS_IN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const GFS_OUT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+document.addEventListener('fullscreenchange', () => {
+  const $b = document.querySelector('[data-gfs]'); if (!$b) return;
+  const fs = !!document.fullscreenElement, portraitGame = wantOrient === 'portrait';
+  const lab = isPhone() && !portraitGame ? (fs ? '세로모드' : '가로모드') : (fs ? '창 모드' : '전체화면');
+  $b.innerHTML = `${fs ? GFS_OUT : GFS_IN}<small>${lab}</small>`; $b.title = lab;
+});
 function drawRoom($main, room, game) {
   const players = R.sortedPlayers(room);
   const isHost = room.hostId === user.uid;
@@ -1958,8 +1967,8 @@ function drawRoom($main, room, game) {
   $main.innerHTML = `${full ? `<div class="ghud">
       <button class="ghud-b exit" data-gexit title="나가기 (Esc)">⏏<span> 나가기</span></button>
       <span class="ghud-t">${game.emoji} <b>${esc(game.name)}</b> <i>${esc(room.code)}</i></span>
-      ${document.fullscreenEnabled ? `<button class="ghud-b" data-gfs title="전체 화면">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}
-      ${isHost ? '<button class="ghud-b" data-grestart title="같은 사람들로 처음부터 다시 시작 (모두 동의 필요)">🔄<span> 다시하기</span></button>' : ''}
+      ${document.fullscreenEnabled ? (() => { const fs = !!document.fullscreenElement; const lab = isPhone() && !game.portrait ? (fs ? '세로모드' : '가로모드') : (fs ? '창 모드' : '전체화면'); return `<button class="ghud-b ghud-lb" data-gfs title="${lab}">${fs ? GFS_OUT : GFS_IN}<small>${lab}</small></button>`; })() : ''}
+      ${isHost ? '<button class="ghud-b ghud-lb" data-grestart title="같은 사람들로 처음부터 다시 시작 (모두 동의 필요)">🔄<small>다시하기</small></button>' : ''}
     </div>` : ''}
     <div class="room-head">
       <div class="room-head-l">
