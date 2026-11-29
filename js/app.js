@@ -435,9 +435,9 @@ const isHallHash = () => !location.hash || location.hash === '#' || location.has
 // 크롬(안드로이드)은 사용자가 화면을 누르지 않은 채 쌓은 기록을 뒤로가기 때 건너뛰어요.
 // 그래서 ① 휴대폰 뒤로가기를 직접 받는 CloseWatcher가 있으면 그걸 쓰고(기록을 전혀 쌓지 않아 '종료'로 창도 닫혀요),
 // ② 없으면 지킴이 기록을 화면을 누를 때마다(사용자 동작 안에서) 다시 쌓아요.
-// 휴대폰 뒤로가기 지키기 — 두 겹으로 막아요
-//  ① CloseWatcher(크롬 휴대폰): 뒤로가기를 가로채요
-//  ② 기록 지킴이(base 위에 guard 한 칸): ①이 안 먹는 기기에서 뒤로가기가 guard→base로 가면 알아채요
+// 휴대폰 뒤로가기 지키기
+//  ① CloseWatcher(크롬 휴대폰): 뒤로가기를 가로채요 (방문 기록을 안 쌓아서 '종료'로 앱을 닫을 수 있어요)
+//  ② 기록 지킴이(base 위에 guard 한 칸): CloseWatcher가 없는 기기(PC·다른 브라우저)에서 guard→base로 가면 알아채요
 // 크롬은 '사용자가 직접 누른 뒤(click/touchend)'에 만든 것만 믿어요. pointerdown은 터치에서 사용자 동작으로 안 쳐줘서
 // 예전엔 지킴이가 무시되고 앱이 바로 꺼졌어요 → 누를 때마다(click·touchend·keydown) 사용자 동작으로 다시 만들어요.
 const useCW = () => typeof window.CloseWatcher === 'function' && isPhone(); // PC에서는 Esc가 CloseWatcher를 닫아버려서 휴대폰만
@@ -447,9 +447,13 @@ const activeNow = () => (navigator.userActivation ? navigator.userActivation.isA
 function armGuard() {
   if (!inApp()) return;
   const act = activeNow();
-  if (useCW() && (!cw || (!cwAct && act))) {
-    try { cw?.destroy(); } catch { /* 무시 */ }
-    try { cw = new CloseWatcher(); cwAct = act; cw.onclose = () => { cw = null; onBack(); }; } catch { cw = null; }
+  if (useCW()) {
+    // CloseWatcher가 되는 휴대폰은 이것만 써요. 방문 기록을 쌓지 않아야(기록 1개) '종료' 버튼으로 앱 창을 닫을 수 있어요
+    if (!cw || (!cwAct && act)) {
+      try { cw?.destroy(); } catch { /* 무시 */ }
+      try { cw = new CloseWatcher(); cwAct = act; cw.onclose = () => { cw = null; onBack(); }; } catch { cw = null; }
+    }
+    if (cw) return;
   }
   const st = history.state?.og;
   if (!guardInit) { guardInit = true; guardAct = act; if (st !== 'guard') { history.replaceState({ og: 'base' }, ''); history.pushState({ og: 'guard' }, ''); } return; }

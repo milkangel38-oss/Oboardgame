@@ -67,6 +67,17 @@ export function analyze(ids, N) {
   else return null;
   return { size: 5, cat, key: cat * 100000 + inner, name: TYPE_NAME[cat] };
 }
+// 낸 타일을 보기 좋게 늘어놓기: 스트레이트는 이어지는 순서대로(1·2가 앞에 오는 스트레이트는 숫자 순), 나머지는 약한 → 강한
+export function showOrder(ids, N) {
+  const c = analyze(ids, N);
+  const nums = ids.map((id) => tileOf(id).num);
+  if (c && (c.cat === 1 || c.cat === 5) && nums.includes(2)) return [...ids].sort((a, b) => tileOf(a).num - tileOf(b).num);
+  if (c && c.cat === 3) { // 풀하우스: 트리플 먼저
+    const cnt = {}; nums.forEach((n) => (cnt[n] = (cnt[n] || 0) + 1));
+    return [...ids].sort((a, b) => cnt[tileOf(b).num] - cnt[tileOf(a).num] || tileKey(a, N) - tileKey(b, N));
+  }
+  return [...ids].sort((a, b) => tileKey(a, N) - tileKey(b, N));
+}
 export const beats = (c, top) => !!c && (!top || (c.size === top.size && c.key > top.key));
 
 // 라운드 정산: 타일이 많은 사람이 적은 사람에게 차이만큼 (2 한 개마다 2배)
@@ -174,7 +185,7 @@ export default {
       if (state.top && combo.size !== state.top.size) throw new Error(`바닥과 같은 ${state.top.size}장을 내야 해요`);
       if (!beats(combo, state.top)) throw new Error('바닥보다 강한 조합을 내야 해요');
       const hands = { ...state.hands, [uid]: hand.filter((c) => !cards.includes(c)) };
-      let s = { ...state, hands, top: combo, last: uid, passes: 0, lastPlay: { uid, cards, name: combo.name } };
+      let s = { ...state, hands, top: combo, last: uid, passes: 0, lastPlay: { uid, cards: showOrder(cards, state.N), name: combo.name } };
       if (!hands[uid].length) {
         // 라운드 끝 → 정산
         const { pay, lines } = settle(s.order, hands);
