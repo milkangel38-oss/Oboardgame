@@ -4230,3 +4230,12 @@ background: radial-gradient(circle at 35% 30%, #fff1c4, #e2b766 40%, #8a5f22); b
   .mg-hint { display: none; }
   .mg-chain img { max-width: 22px; }
 }
+
+/* ── AI 플레이어 ── */
+.gcard-wrap { position: relative; }
+.ai-chip { position: absolute; top: -8px; right: -6px; z-index: 3; pointer-events: none; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; letter-spacing: .02em; white-space: nowrap;
+  color: #7ff3e6; background: rgba(4, 22, 24, .78); border: 1.5px solid rgba(90, 230, 214, .75); box-shadow: 0 0 10px rgba(90, 230, 214, .35), 0 3px 6px rgba(0, 0, 0, .6); text-shadow: 0 0 6px rgba(90, 230, 214, .6); background: #06191b; }
+.wseat.addbot .avatar { font-size: 22px; border-color: rgba(90, 230, 214, .7) !important; color: #7ff3e6; }
+.wseat.addbot .seat-name { color: #7ff3e6; }
+.wseat.bot .seat-tag, .seat.bot .seat-tag { background: rgba(90, 230, 214, .18); color: #7ff3e6; border-color: rgba(90, 230, 214, .6); }
+.end-practice { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #7ff3e6; text-align: center; }

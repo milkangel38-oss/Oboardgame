@@ -13,6 +13,7 @@ import { createVoice } from './voice.js';
 import { bindPreview, hidePreview, justPreviewed } from './preview.js';
 import { emblem, titleHtml, smoke, loadingOverlay } from './start.js';
 import { mountHall, WALKERS, walkerImg, DOOR_ORDER } from './hall.js';
+import { AI, hasAI, thinkDelay } from './ai/index.js';
 
 const $app = document.getElementById('app');
 let user = null;      // 로그인 정보 (구글/네이버)
@@ -1118,6 +1119,7 @@ function gameCard(g) {
         </div>
         <div class="gcard-foot">👥 ${playerCount(g)} · ⏱ ${esc(g.duration)}</div>
       </button>
+      ${hasAI(g.id) && !g.comingSoon ? '<span class="ai-chip" title="AI 플레이어와 함께 할 수 있어요">🤖 AI 플레이어</span>' : ''}
     </div>`;
 }
 
@@ -1255,7 +1257,7 @@ function renderRoom(code) {
     if (Date.now() - enteredAt < GONE_MS) return; // 방금 들어왔으면 잠시 지켜봐요
     const now = Date.now();
     Object.values(latest.players).forEach((p) => {
-      if (p.uid === user.uid) return;
+      if (p.uid === user.uid || R.isBot(p.uid)) return;
       if (online.has(p.uid) || now - (p.joinedAt || 0) < GONE_MS) { delete missing[p.uid]; return; }
       missing[p.uid] ||= now;
       if (now - missing[p.uid] > limit) { delete missing[p.uid]; backend.mutateRoom(code, (r) => R.dropAbsent(r, p.uid)).catch(() => {}); }
@@ -1267,7 +1269,7 @@ function renderRoom(code) {
     backend.mutateRoom(code, (r) => R.heartbeat(r, user.uid)).catch(() => {});
     const now = Date.now();
     Object.values(latest.players).forEach((p) => {
-      if (p.uid !== user.uid && p.seen && now - p.seen > GONE_MS) {
+      if (p.uid !== user.uid && !R.isBot(p.uid) && p.seen && now - p.seen > GONE_MS) {
         backend.mutateRoom(code, (r) => R.dropIfGone(r, p.uid, GONE_MS)).catch(() => {});
       }
     });
@@ -1302,6 +1304,7 @@ function renderRoom(code) {
       });
     }
     recordIfFinished(room);
+    driveBots(room);
     setPresence({ state: room.status === 'playing' ? 'playing' : 'waiting', room: room.code, game: room.gameId });
     // 접속 신호(seen)만 바뀐 경우에는 화면을 다시 그리지 않아요 (입력 중 깜빡임 방지)
     // (방 채팅 room.chat만 빼요 — 게임 안 채팅 room.game.chat은 바뀌면 다시 그려야 해요)
@@ -1315,7 +1318,7 @@ function renderRoom(code) {
     drawRestartVote(room);
   });
 
-  return () => { closed = true; closeIntro(); closeVoice(); closeEndModal(); endModal.key = ''; closeRestartVote(); unsub(); secretUnsub?.(); roomSecret = null; if (presence) clearInterval(presence); if (rtdbCheck) clearInterval(rtdbCheck); rp?.close(); stopGameBgm(); vol(); };
+  return () => { closed = true; stopBots(); closeIntro(); closeVoice(); closeEndModal(); endModal.key = ''; closeRestartVote(); unsub(); secretUnsub?.(); roomSecret = null; if (presence) clearInterval(presence); if (rtdbCheck) clearInterval(rtdbCheck); rp?.close(); stopGameBgm(); vol(); };
 }
 
 // ───────── 방 채팅 (이 방에 들어온 사람끼리만) ─────────
@@ -1440,7 +1443,7 @@ function doRestart(code) {
 // 게임이 끝난 뒤 '한 번 더 하기' (누구나 요청, 모두 동의하면 같은 사람들로 바로 새 판)
 function requestAgain(room) {
   closeEndModal();
-  if (Object.keys(room.players).length <= 1) { if (room.hostId === user.uid) doRestart(room.code); return; }
+  if (R.humans(room).length <= 1) { if (room.hostId === user.uid) doRestart(room.code); return; }
   backend.mutateRoom(room.code, (r) => R.requestRestart(r, user.uid)).catch((e) => showAlert(e.message));
 }
 function closeRestartVote() { rv.$?.remove(); rv.$ = null; rv.at = 0; clearInterval(rv.tick); rv.tick = 0; }
@@ -1536,6 +1539,7 @@ function drawEndModal(room, game) {
       <h2 class="end-title">${head}</h2>
       ${winners.length && !r.draw && !coop && !game.solo ? `<div class="end-champs">${winners.map((u) => { const x = rows.find((y) => y.uid === u); return `<div class="end-champ"><span class="end-crown">👑</span>${avatar(x?.p || { uid: u }, 'lg')}<b>${esc(x?.name || '?')}</b></div>`; }).join('')}</div>` : ''}
       ${r.message ? `<p class="end-msg">${esc(r.message)}</p>` : ''}
+      ${r.practice ? '<p class="end-practice">🤖 AI와 함께한 연습 판이라 인장·전적은 기록되지 않아요</p>' : ''}
       <ol class="end-list">${rows.map((x) => `
         <li class="${x.uid === user.uid ? 'me' : ''} ${winners.includes(x.uid) ? 'win' : ''}">
           <span class="end-pl">${showPlace ? medal(Number(x.place) || 0) : team || coop ? (winners.includes(x.uid) ? 'WIN' : 'LOSE') : ''}</span>
@@ -1709,9 +1713,38 @@ function mountVolume() {
 }
 
 // 게임이 끝나면 내 전적에 한 번만 기록
+// ───────── AI 플레이어 ─────────
+// 방장의 화면이 AI 대신 생각하고 동작을 보내요. 한 번에 한 수씩, 생각하는 척 잠깐 기다렸다가.
+const bots = { timer: 0, busy: false, room: null, fails: 0, failKey: '' };
+function stopBots() { clearTimeout(bots.timer); bots.timer = 0; bots.room = null; }
+function driveBots(room) {
+  bots.room = room;
+  if (!room || room.status !== 'playing' || room.hostId !== user?.uid || !AI[room.gameId] || !R.hasBots(room)) return;
+  if (bots.timer || bots.busy) return;
+  const ai = AI[room.gameId];
+  const ids = Object.keys(room.players).filter(R.isBot);
+  const who = ids.find((b) => { try { return !!ai.think(room.game, b, room.players); } catch (e) { console.warn('AI 오류', e); return false; } });
+  if (!who) return;
+  const key = `${room.code}:${room.matchId}:${JSON.stringify(room.game).length}:${who}`;
+  if (bots.failKey === key && bots.fails >= 3) return; // 같은 상황에서 계속 실패하면 멈춰요 (사람 차례·시간 초과로 넘어가요)
+  bots.timer = setTimeout(() => {
+    bots.timer = 0; bots.busy = true;
+    const code = room.code;
+    backend.mutateRoom(code, (r) => {
+      if (!r || r.status !== 'playing' || r.hostId !== user.uid || !r.players[who]) throw new Error('__noop');
+      const mv = AI[r.gameId]?.think(r.game, who, r.players);
+      if (!mv) throw new Error('__noop');
+      return R.applyMove(r, getGame(r.gameId), who, mv);
+    }).then(() => { bots.fails = 0; bots.failKey = ''; })
+      .catch((e) => { if (e.message === '__noop') return; console.warn('AI 동작 실패', e.message); bots.fails = bots.failKey === key ? bots.fails + 1 : 1; bots.failKey = key; })
+      .finally(() => { bots.busy = false; if (bots.room && bots.room.code === code) driveBots(bots.room); });
+  }, thinkDelay(room.gameId));
+}
+
 function recordIfFinished(room) {
   if (room.status !== 'finished' || !room.result || room.result.aborted || !room.matchId) return;
   if (getGame(room.gameId)?.solo) return; // 혼자 하는 게임은 전적·인장 없음 (랭킹만)
+  if (room.result.practice || R.hasBots(room)) return; // AI와 한 판은 연습 판 (기록 없음)
   const key = `${room.code}:${room.matchId}`;
   if (recordedMatches.has(key)) return;
   recordedMatches.add(key);
@@ -1823,8 +1856,9 @@ window.addEventListener('keydown', (e) => {
 // 대기실: 원탁 둘레에 참가자 자리 (빈 자리 · 초대 자리 포함), 탁자 가운데에 게임 그림
 function roundTable(room, game, players, isHost, emptySeats) {
   const seats = players.map((p) => ({ p }));
-  for (let i = 0; i < emptySeats; i++) seats.push({ empty: true });
-  if (players.length >= game.minPlayers && players.length < game.maxPlayers) seats.push({ add: true });
+  const aiOk = isHost && hasAI(game.id) && room.status === 'waiting';
+  for (let i = 0; i < emptySeats; i++) seats.push(aiOk ? { bot: true } : { empty: true });
+  if (players.length >= game.minPlayers && players.length < game.maxPlayers) { seats.push({ add: true }); if (aiOk) seats.push({ bot: true }); }
   const n = seats.length;
   return `<section class="wtable" aria-label="참가자 ${players.length}/${game.maxPlayers}">
     <div class="wt-board"><div class="wt-art">${game.art}</div><div class="wt-name"><i></i>${esc(game.name)}<i></i></div>
@@ -1833,14 +1867,16 @@ function roundTable(room, game, players, isHost, emptySeats) {
       const a = (-90 + (i * 360) / n) * Math.PI / 180;
       const pos = `left:${(50 + 44 * Math.cos(a)).toFixed(1)}%;top:${(50 + 41 * Math.sin(a)).toFixed(1)}%`;
       if (s.empty) return `<div class="seat wseat empty" style="${pos}"><span class="seat-av"><span class="avatar">?</span></span><span class="seat-name">빈 자리</span></div>`;
+      if (s.bot) return `<div class="seat wseat add addbot" data-addbot role="button" tabindex="0" style="${pos}" title="AI 플레이어 넣기"><span class="seat-av"><span class="avatar">🤖</span></span><span class="seat-name">AI 추가</span></div>`;
       if (s.add) return `<div class="seat wseat add" data-invite-seat role="button" tabindex="0" style="${pos}"><span class="seat-av"><span class="avatar">+</span></span><span class="seat-name">초대하기</span></div>`;
       const p = s.p, host = p.uid === room.hostId;
-      const tag = host ? '방장' : (p.ready ? 'READY' : '대기');
-      return `<div class="seat wseat ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" data-uid="${esc(p.uid)}" style="${pos}" title="${esc(p.name)}">
+      const bot = R.isBot(p.uid);
+      const tag = host ? '방장' : bot ? 'AI' : (p.ready ? 'READY' : '대기');
+      return `<div class="seat wseat ${bot ? 'bot' : ''} ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" data-uid="${esc(p.uid)}" style="${pos}" title="${esc(p.name)}">
         <span class="seat-av">${avatar(p, 'lg')}${host ? '<span class="crown">👑</span>' : ''}</span>
         <span class="seat-name">${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
         <span class="seat-tag">${tag}</span>
-        ${isHost && p.uid !== user.uid ? `<button class="seat-kick" data-kick="${esc(p.uid)}" title="${esc(p.name)}님 내보내기" aria-label="${esc(p.name)}님 내보내기">✕</button>` : ''}
+        ${isHost && p.uid !== user.uid ? `<button class="seat-kick" ${bot ? 'data-unbot' : 'data-kick'}="${esc(p.uid)}" title="${esc(p.name)} ${bot ? '빼기' : '님 내보내기'}" aria-label="${esc(p.name)} 빼기">✕</button>` : ''}
       </div>`;
     }).join('')}
   </section>`;
@@ -1933,13 +1969,14 @@ function drawRoom($main, room, game) {
         <ul class="seats">
           ${players.map((p) => {
             const host = p.uid === room.hostId;
-            const tag = host ? '방장' : room.status === 'waiting' ? (p.ready ? 'READY' : '대기') : '';
-            return `<li class="seat ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && room.status === 'waiting' && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" title="${esc(p.name)}${p.uid === user.uid ? '' : ' · 우클릭(길게 누르기)으로 친구 요청'}" data-person="${esc(p.uid)}" data-pname="${esc(p.name)}" data-pphoto="${esc(p.photo || '')}">
+            const bot = R.isBot(p.uid);
+            const tag = host ? '방장' : bot ? 'AI' : room.status === 'waiting' ? (p.ready ? 'READY' : '대기') : '';
+            return `<li class="seat ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && room.status === 'waiting' && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" title="${esc(p.name)}${p.uid === user.uid ? '' : ' · 우클릭(길게 누르기)으로 친구 요청'}" ${bot ? '' : `data-person="${esc(p.uid)}"`} data-pname="${esc(p.name)}" data-pphoto="${esc(p.photo || '')}">
               ${gameChat ? `<span class="seat-bubble" data-bub="${esc(p.uid)}"></span>` : ''}
               <span class="seat-av">${avatar(p, gameChat ? 'lg' : '')}${host ? '<span class="crown">👑</span>' : ''}</span>
               <span class="seat-name">${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
               ${tag ? `<span class="seat-tag">${tag}</span>` : ''}
-              ${isHost && room.status !== 'playing' && p.uid !== user.uid ? `<button class="seat-kick" data-kick="${esc(p.uid)}" title="${esc(p.name)}님 내보내기" aria-label="${esc(p.name)}님 내보내기">✕</button>` : ''}
+              ${isHost && room.status !== 'playing' && p.uid !== user.uid ? `<button class="seat-kick" ${bot ? 'data-unbot' : 'data-kick'}="${esc(p.uid)}" title="${esc(p.name)}님 내보내기" aria-label="${esc(p.name)}님 내보내기">✕</button>` : ''}
             </li>`;
           }).join('')}
           ${'<li class="seat empty"><span class="seat-av"><span class="avatar">?</span></span><span class="seat-name">빈 자리</span></li>'.repeat(emptySeats)}
@@ -1979,10 +2016,12 @@ function drawRoom($main, room, game) {
     const p = room.players[b.dataset.kick];
     if (p && confirm(`${p.name}님을 방에서 내보낼까요? (이 방에는 다시 들어올 수 없어요)`)) act((r) => R.kick(r, user.uid, b.dataset.kick));
   }));
+  $main.querySelectorAll('[data-unbot]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); act((r) => R.removeBot(r, user.uid, b.dataset.unbot)); }));
+  $main.querySelectorAll('[data-addbot]').forEach((b) => b.addEventListener('click', () => act((r) => R.addBot(r, user.uid, game))));
   $main.querySelector('[data-start]')?.addEventListener('click', () => act((r) => R.beginIntro(r, game, user.uid)));
   $main.querySelector('[data-reset]')?.addEventListener('click', () => act((r) => R.reset(r, user.uid)));
   $main.querySelector('[data-restart]')?.addEventListener('click', () => {
-    if (Object.keys(room.players).length <= 1) { // 혼자면 바로
+    if (R.humans(room).length <= 1) { // 혼자면(AI만 있으면) 바로
       if (!confirm('처음부터 다시 시작할까요?')) return;
       return doRestart(room.code);
     }

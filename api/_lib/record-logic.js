@@ -45,6 +45,8 @@ function recordFor(room, prof, uid, now = Date.now(), srv = null) {
     people = new Set(Object.keys(room.players || {}));
     key = `${room.code}:${room.matchId}`;
   }
+  // AI 플레이어(bot_*)가 낀 판은 연습 판이라 기록하지 않아요
+  if ([...people].some((u) => typeof u === 'string' && u.startsWith('bot_'))) throw err(409, 'AI와 한 판은 기록하지 않아요');
   const ranking = Array.isArray(result.ranking) ? result.ranking : [];
   if (!people.has(uid)) throw err(403, '이 게임 참가자가 아니에요');
   if (people.size < meta.min) throw err(409, '인원이 모자란 게임은 기록하지 않아요');

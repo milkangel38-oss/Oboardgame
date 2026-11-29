@@ -16,6 +16,38 @@ function playerEntry(user, order) {
   return { uid: user.uid, name: user.name, photo: user.photo || '', garnets: Math.max(0, Math.floor(Number(user.garnets) || 0)), ready: false, order, joinedAt: Date.now() };
 }
 
+// ── AI 플레이어 ──
+// uid가 'bot_1'~'bot_9'인 참가자. 방장의 화면이 AI 대신 동작을 보내요.
+// AI가 낀 판은 연습 판이라 인장·전적을 주지 않아요.
+export const BOT_IDS = ['bot_1', 'bot_2', 'bot_3', 'bot_4', 'bot_5', 'bot_6', 'bot_7', 'bot_8', 'bot_9'];
+const BOT_NAMES = ['AI 알파', 'AI 베타', 'AI 감마', 'AI 델타', 'AI 시그마', 'AI 오메가', 'AI 제타', 'AI 카파', 'AI 람다'];
+const BOT_COLORS = ['#7a5a1e', '#2f5d8a', '#2f7a4e', '#8a2f3e', '#5a3a8a', '#1f6f6f', '#8a5a2f', '#4a4a5a', '#6a2f6a'];
+export const isBot = (uid) => typeof uid === 'string' && uid.startsWith('bot_');
+export const hasBots = (room) => Object.keys(room?.players || {}).some(isBot);
+export const humans = (room) => Object.keys(room?.players || {}).filter((u) => !isBot(u));
+
+export function addBot(room, hostUid, game) {
+  if (room.hostId !== hostUid) throw new Error('방장만 AI를 넣을 수 있어요');
+  if (room.status !== 'waiting') throw new Error('게임 중에는 AI를 넣을 수 없어요');
+  if (room.intro) throw new Error('곧 게임이 시작돼요');
+  const list = sortedPlayers(room);
+  if (list.length >= game.maxPlayers) throw new Error('방이 가득 찼어요');
+  const k = BOT_IDS.findIndex((id) => !room.players[id]);
+  if (k < 0) throw new Error('AI는 9명까지만 넣을 수 있어요');
+  const uid = BOT_IDS[k];
+  const order = list.length ? list[list.length - 1].order + 1 : 0;
+  room.players[uid] = { uid, name: BOT_NAMES[k], photo: `emoji:🤖:${BOT_COLORS[k]}`, garnets: 0, ready: true, order, joinedAt: Date.now(), bot: true };
+  return room;
+}
+export function removeBot(room, hostUid, uid) {
+  if (room.hostId !== hostUid) throw new Error('방장만 AI를 뺄 수 있어요');
+  if (room.status === 'playing') throw new Error('게임 중에는 뺄 수 없어요');
+  if (!isBot(uid) || !room.players[uid]) throw new Error('__noop');
+  delete room.players[uid];
+  if (room.intro) room.intro = null;
+  return room;
+}
+
 export function sortedPlayers(room) {
   return Object.values(room.players || {}).sort((a, b) => a.order - b.order);
 }
@@ -50,8 +82,8 @@ export function leave(room, uid, reason = 'leave') {
   const leaving = room.players[uid];
   if (!leaving) return room;
   delete room.players[uid];
-  const rest = sortedPlayers(room);
-  if (!rest.length) return null; // 마지막 사람이 나가면 방 삭제
+  const rest = sortedPlayers(room).filter((p) => !isBot(p.uid));
+  if (!rest.length) return null; // 마지막 사람이 나가면 방 삭제 (AI만 남아도 삭제)
   if (room.hostId === uid) room.hostId = rest[0].uid;
   if (room.intro) room.intro = null; // 영상 보는 중에 누가 나가면 대기실로 돌아가요
   if (room.status === 'playing') {
@@ -145,7 +177,7 @@ export function ackIntro(room, uid) {
 }
 export function introReady(room, now = Date.now()) {
   if (room.status !== 'waiting' || !room.intro) return false;
-  const ids = Object.keys(room.players);
+  const ids = humans(room);
   return ids.every((u) => room.intro.ack?.[u]) || now - room.intro.at > INTRO_MAX_MS;
 }
 
@@ -191,7 +223,7 @@ export function cancelRestart(room, why = 'timeout') {
 }
 export function restartReady(room) {
   const v = room.restartVote;
-  return !!v && Object.keys(room.players).every((u) => v.yes?.[u]);
+  return !!v && humans(room).every((u) => v.yes?.[u]);
 }
 
 // 방장 '다시하기': 같은 사람들로 처음부터 다시 (영상·준비 없이 바로)
@@ -228,9 +260,14 @@ export function applyMove(room, game, uid, move) {
   room.game = out.state;
   if (out.result) {
     room.status = 'finished';
-    room.result = out.result;
+    room.result = hasBots(room) ? practiceResult(out.result) : out.result;
   }
   return room;
+}
+
+// AI가 낀 판: 순위는 그대로, 인장은 0
+function practiceResult(r) {
+  return { ...r, practice: true, rewards: {}, ranking: (r.ranking || []).map((x) => ({ ...x, garnets: 0 })) };
 }
 
 // 방 채팅 (방에 들어온 사람끼리만)

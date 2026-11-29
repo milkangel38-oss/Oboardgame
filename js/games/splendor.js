@@ -211,7 +211,7 @@ export default {
         if (!(c in tokens) || v < 0 || tokens[c] < v) throw new Error('가진 보석만 반납할 수 있어요');
         tokens[c] -= v; bank[c] += v;
       }
-      return finishTurn({ ...state, ps: { ...state.ps, [tu]: { ...p, tokens } }, bank, phase: 'play', need: 0 }, uid, players);
+      return finishTurn({ ...state, ps: { ...state.ps, [uid]: { ...p, tokens } }, bank, phase: 'play', need: 0 }, uid, players);
     }
 
     if (move.type === 'noble') {
