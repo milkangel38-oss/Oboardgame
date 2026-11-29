@@ -3,6 +3,16 @@
 // GET /api/game — 서버 점검 (게임 규칙 파일을 불러올 수 있는지)
 const { uidFrom, transact, send, readJson, rtdbGet, getDoc } = require('./_lib/google');
 
+// AI 플레이어가 있는 게임 (js/ai/index.js와 맞춰 주세요)
+const AI_GAMES = {
+  omok: () => import('../js/games/omok.js'),
+  janggi: () => import('../js/games/janggi.js'),
+  parade: () => import('../js/games/parade.js'),
+  lexio: () => import('../js/games/lexio.js'),
+  skullking: () => import('../js/games/skullking.js'),
+  seedpoker: () => import('../js/games/seedpoker.js'),
+  splendor: () => import('../js/games/splendor.js'),
+};
 let engine = null;
 const load = async () => (engine ||= await import('../js/games/server-games.js'));
 
@@ -17,6 +27,22 @@ module.exports = async (req, res) => {
     const { code, move } = await readJson(req);
     if (!/^[A-Z0-9]{3,12}$/.test(String(code || ''))) return send(res, 400, { ok: false, error: '방 코드가 올바르지 않아요' });
     if (JSON.stringify(move || {}).length > 2000) return send(res, 400, { ok: false, error: '동작이 너무 커요' });
+    // AI 플레이어 넣기·빼기 (방장만, 대기 중에만) — 보안 규칙상 브라우저는 다른 자리를 못 만들어서 서버가 대신 해요
+    if (move?.type === 'addBot' || move?.type === 'removeBot') {
+      const R = await import('../js/room-logic.js');
+      await transact(async (read) => {
+        const room = await read('rooms', code);
+        if (!room) { const e = new Error('방을 찾을 수 없어요'); e.status = 404; throw e; }
+        const loadGame = AI_GAMES[room.gameId];
+        if (!loadGame) { const e = new Error('AI를 넣을 수 없는 게임이에요'); e.status = 400; throw e; }
+        const game = (await loadGame()).default;
+        let next;
+        try { next = move.type === 'addBot' ? R.addBot(structuredClone(room), uid, game) : R.removeBot(structuredClone(room), uid, String(move.uid || '')); }
+        catch (e) { e.status = e.message === '__noop' ? 200 : 400; throw e; }
+        return [{ col: 'rooms', id: code, data: next }];
+      });
+      return send(res, 200, { ok: true });
+    }
     const { serverApply, SERVER_GAMES } = await load();
     // 공격·시체발견처럼 거리가 중요한 동작은 실시간 위치를 읽어 확인해요 (못 읽으면 거부)
     let positions = null, strict = false;

@@ -435,22 +435,29 @@ const isHallHash = () => !location.hash || location.hash === '#' || location.has
 // 크롬(안드로이드)은 사용자가 화면을 누르지 않은 채 쌓은 기록을 뒤로가기 때 건너뛰어요.
 // 그래서 ① 휴대폰 뒤로가기를 직접 받는 CloseWatcher가 있으면 그걸 쓰고(기록을 전혀 쌓지 않아 '종료'로 창도 닫혀요),
 // ② 없으면 지킴이 기록을 화면을 누를 때마다(사용자 동작 안에서) 다시 쌓아요.
+// 휴대폰 뒤로가기 지키기 — 두 겹으로 막아요
+//  ① CloseWatcher(크롬 휴대폰): 뒤로가기를 가로채요
+//  ② 기록 지킴이(base 위에 guard 한 칸): ①이 안 먹는 기기에서 뒤로가기가 guard→base로 가면 알아채요
+// 크롬은 '사용자가 직접 누른 뒤(click/touchend)'에 만든 것만 믿어요. pointerdown은 터치에서 사용자 동작으로 안 쳐줘서
+// 예전엔 지킴이가 무시되고 앱이 바로 꺼졌어요 → 누를 때마다(click·touchend·keydown) 사용자 동작으로 다시 만들어요.
 const useCW = () => typeof window.CloseWatcher === 'function' && isPhone(); // PC에서는 Esc가 CloseWatcher를 닫아버려서 휴대폰만
-let cw = null, guardInit = false;
+let cw = null, cwAct = false, guardInit = false, guardAct = false;
 const inApp = () => !!user && !document.querySelector('.start') && !document.querySelector('.exit-ask');
+const activeNow = () => (navigator.userActivation ? navigator.userActivation.isActive : true);
 function armGuard() {
   if (!inApp()) return;
-  if (useCW()) {
-    if (cw) return;
-    try { cw = new CloseWatcher(); cw.onclose = () => { cw = null; onBack(); }; } catch { cw = null; }
-    return;
+  const act = activeNow();
+  if (useCW() && (!cw || (!cwAct && act))) {
+    try { cw?.destroy(); } catch { /* 무시 */ }
+    try { cw = new CloseWatcher(); cwAct = act; cw.onclose = () => { cw = null; onBack(); }; } catch { cw = null; }
   }
   const st = history.state?.og;
-  if (!guardInit) { guardInit = true; if (st !== 'guard') { history.replaceState({ og: 'base' }, ''); history.pushState({ og: 'guard' }, ''); } return; }
-  if (st === 'base') history.pushState({ og: 'guard' }, '', hereHash || '#/'); // 뒤로가기로 빠진 지킴이 다시
-  else if (st !== 'guard') history.replaceState({ og: 'guard' }, ''); // 주소 바꿔치기로 지워진 표시만 다시
+  if (!guardInit) { guardInit = true; guardAct = act; if (st !== 'guard') { history.replaceState({ og: 'base' }, ''); history.pushState({ og: 'guard' }, ''); } return; }
+  if (st === 'base') { history.pushState({ og: 'guard' }, '', hereHash || '#/'); guardAct = act; return; } // 뒤로가기로 빠진 지킴이 다시
+  if (st !== 'guard') { history.replaceState({ og: 'guard' }, ''); return; } // 주소 바꿔치기로 지워진 표시만 다시
+  if (!guardAct && act) { history.replaceState({ og: 'base' }, ''); history.pushState({ og: 'guard' }, '', hereHash || '#/'); guardAct = true; } // 사용자 동작으로 다시 쌓기
 }
-document.addEventListener('pointerdown', () => armGuard(), true); // 사용자 동작 안에서 다시 쌓기
+['click', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, () => armGuard(), true));
 document.addEventListener('click', (e) => { // 앱 안 링크(#/...)도 기록을 쌓지 않게
   const a = e.target.closest?.('a[href^="#"]');
   if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
@@ -490,8 +497,10 @@ function onBack() {
   else armGuard();
 }
 window.addEventListener('popstate', (e) => {
-  if (useCW() || e.state?.og !== 'base') return; // 주소 바꿔치기(#...)에도 popstate가 오는데, 그건 뒤로가기가 아니에요
+  if (e.state?.og !== 'base') return; // 주소 바꿔치기(#...)에도 popstate가 오는데, 그건 뒤로가기가 아니에요
   if (location.hash !== hereHash) history.replaceState({ og: 'base' }, '', hereHash || '#/'); // 옛 주소로 돌아가지 않게
+  const $ask = document.querySelector('.exit-ask');
+  if ($ask) { quitApp($ask.querySelector('.hint')); return; } // 종료를 묻는 중에 또 뒤로가기 = 종료 (지킴이를 다시 안 쌓아서 한 번 더 누르면 꺼져요)
   onBack();
 });
 
@@ -2016,8 +2025,11 @@ function drawRoom($main, room, game) {
     const p = room.players[b.dataset.kick];
     if (p && confirm(`${p.name}님을 방에서 내보낼까요? (이 방에는 다시 들어올 수 없어요)`)) act((r) => R.kick(r, user.uid, b.dataset.kick));
   }));
-  $main.querySelectorAll('[data-unbot]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); act((r) => R.removeBot(r, user.uid, b.dataset.unbot)); }));
-  $main.querySelectorAll('[data-addbot]').forEach((b) => b.addEventListener('click', () => act((r) => R.addBot(r, user.uid, game))));
+  // AI 넣기·빼기: 실제 서버에서는 /api/game이 대신 해요 (보안 규칙상 방장도 남의 자리를 만들 수 없어서)
+  const botOp = (move, local) => (backend.mode === 'mock' ? backend.mutateRoom(room.code, local) : backend.callApi('/api/game', { code: room.code, move }))
+    .catch((e) => { if (e.message !== '__noop') toast(e.message); });
+  $main.querySelectorAll('[data-unbot]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); botOp({ type: 'removeBot', uid: b.dataset.unbot }, (r) => R.removeBot(r, user.uid, b.dataset.unbot)); }));
+  $main.querySelectorAll('[data-addbot]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.busy) return; b.dataset.busy = '1'; botOp({ type: 'addBot' }, (r) => R.addBot(r, user.uid, game)); }));
   $main.querySelector('[data-start]')?.addEventListener('click', () => act((r) => R.beginIntro(r, game, user.uid)));
   $main.querySelector('[data-reset]')?.addEventListener('click', () => act((r) => R.reset(r, user.uid)));
   $main.querySelector('[data-restart]')?.addEventListener('click', () => {

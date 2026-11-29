@@ -46,15 +46,6 @@ service cloud.firestore {
           && request.resource.data.players.keys().hasOnly(resource.data.players.keys())
           && serverGameOk())
         ||
-        // 방장: 대기 중에 AI 플레이어(bot_1~bot_9)를 넣을 수 있어요
-        (me() == resource.data.hostId
-          && resource.data.status == 'waiting'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'intro'])
-          && request.resource.data.players.keys().hasAll(resource.data.players.keys())
-          && request.resource.data.players.diff(resource.data.players).affectedKeys()
-               .hasOnly(['bot_1', 'bot_2', 'bot_3', 'bot_4', 'bot_5', 'bot_6', 'bot_7', 'bot_8', 'bot_9'])
-          && request.resource.data.players.size() <= 10)
-        ||
         // 새로 들어오는 사람: 대기 중인 방에 '나'만 추가할 수 있어요
         (!(me() in resource.data.players)
           && resource.data.status == 'waiting'
