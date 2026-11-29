@@ -37,6 +37,8 @@ function doorSound() {
 const LEG = { 1: [0.55, 0.43], 2: [0.64, 0.613], 3: [0.75, 0.476], 4: [0.56, 0.5], 5: [0.51, 0.511], 6: [0.75, 0.488], 7: [0.54, 0.508], 8: [0.62, 0.541] };
 // 배경 그림(1376×768)에서 안쪽 벽 바닥선과 안쪽 벽 가로 범위
 const BG = { w: 1376, h: 768, floor: 530, x0: 370, x1: 1010, posY: 0.62 };
+// 진짜 걷는 동작(영상에서 뽑은 연속 그림)이 있는 캐릭터 — 없으면 다리 벌리기로 대신해요
+export const SPRITES = { 8: { n: 16, w: 146, h: 300 } };
 const TALK = ['…', '흠', '?', '!', '저 문?', '글쎄…', '쉿', '정말?'];
 
 // $root 안에 장면을 그려요. opts: { doors:[{id,name}], walker, myName, onDoor(id), onMe() }
@@ -97,7 +99,10 @@ export function mountHall($root, opts) {
     const org = `${cx * 100}% ${hip * 100}%`;
     el.innerHTML = `<div class="hb"><img class="st" src="${walkerImg(id)}" alt="" draggable="false">`
       + `<img class="wu" src="${walkerImg(id, 'w')}" alt="" draggable="false" style="transform-origin:${org};clip-path:inset(0 0 ${(1 - hip) * 100 - 1}% 0)">`
-      + `<img class="wl" src="${walkerImg(id, 'w')}" alt="" draggable="false" style="transform-origin:${org};clip-path:inset(${hip * 100}% 0 0 0)"></div>${extra}`;
+      + `<img class="wl" src="${walkerImg(id, 'w')}" alt="" draggable="false" style="transform-origin:${org};clip-path:inset(${hip * 100}% 0 0 0)">`
+      + (SPRITES[id] ? `<span class="wsp" style="background-image:url(/img/hall/ch/c${id}walk.webp);aspect-ratio:${SPRITES[id].w}/${SPRITES[id].h};background-size:${SPRITES[id].n * 100}% 100%"></span>` : '')
+      + `</div>${extra}`;
+    if (SPRITES[id]) el.classList.add('has-sp');
     $floor.appendChild(el);
     return el;
   };
@@ -147,7 +152,15 @@ export function mountHall($root, opts) {
     const k = (p.y - band[0]) / Math.max(1, band[1] - band[0]);
     const sc = (0.72 + 0.28 * k) * (p.scale ?? 1);
     let bob = 0, tilt = 0;
-    if (p.walk) {
+    const spr = SPRITES[p.id];
+    if (p.walk && spr) {
+      // 실제 움직인 거리만큼 걸음이 넘어가요 (발이 미끄러지지 않게): 한 사이클(두 걸음) ≈ 키의 0.8배
+      const moved = Math.hypot(p.x - (p.lx ?? p.x), p.y - (p.ly ?? p.y));
+      p.cyc = ((p.cyc || 0) + moved / Math.max(1, 0.8 * CH * sc)) % 1;
+      const $s = p.el.querySelector('.wsp');
+      $s.style.backgroundPositionX = `${Math.floor(p.cyc * spr.n) / (spr.n - 1) * 100}%`;
+      $s.style.transform = `scaleX(${p.dir})`;
+    } else if (p.walk) {
       p.ph += dt * Math.PI / 0.6; // 한 걸음 0.6초
       bob = -Math.abs(Math.sin(p.ph)) * CH * 0.02;
       tilt = Math.sin(p.ph) * 1.2;
@@ -162,6 +175,7 @@ export function mountHall($root, opts) {
     p.el.firstChild.style.transform = `rotate(${tilt}deg)`;
     p.el.style.zIndex = String(Math.round(p.y));
     if (p.fade != null) p.el.style.opacity = String(p.fade);
+    p.lx = p.x; p.ly = p.y;
   }
 
   let busy = false, raf = 0, last = performance.now(), dead = false;

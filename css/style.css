@@ -3941,6 +3941,10 @@ html.gfull .vdock .vbtn { height: 32px; font-size: 13px; padding: 0 10px; }
 .hb .wu, .hb .wl { display: none; }
 .hp.walking .hb .st { display: none; }
 .hp.walking .hb .wu, .hp.walking .hb .wl { display: block; }
+.hb .wsp { position: absolute; left: 0; bottom: 0; height: var(--ch); translate: -50% 0; display: none; background-repeat: no-repeat; background-position: 0 0; filter: drop-shadow(0 0 1.5px rgba(255, 225, 180, .45)) brightness(1.3); }
+.hp.has-sp.walking .hb .wu, .hp.has-sp.walking .hb .wl { display: none; }
+.hp.has-sp.walking .hb .wsp { display: block; }
+.hp.me .hb .wsp { filter: drop-shadow(0 0 1.5px rgba(255, 210, 120, .95)) brightness(1.4); }
 .hp.face-l .hb .st { transform: scaleX(-.94); } .hp.face-r .hb .st { transform: scaleX(.94); }
 .hp::before { content: ''; position: absolute; left: 0; top: -6px; width: calc(var(--ch) * .34); height: 12px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent); }
 .hp.me { pointer-events: auto; cursor: pointer; }
