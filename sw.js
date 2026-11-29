@@ -5,7 +5,7 @@ const OFFLINE = `<!doctype html><meta charset="utf-8"><meta name="viewport" cont
 <title>O게임</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#140d2b;color:#fff;font-family:sans-serif;text-align:center">
 <div><img src="/img/app/icon-192.png" width="96" height="96" style="border-radius:22px"><h2>인터넷 연결이 없어요</h2>
 <p style="opacity:.75">연결된 뒤 다시 시도해 주세요.</p><button onclick="location.reload()" style="padding:10px 22px;border-radius:99px;border:0;background:#ff4fa0;color:#fff;font-size:16px;font-weight:700">다시 시도</button></div>`;
-self.addEventListener('install', (e) => { e.waitUntil(caches.open('og-v1').then((c) => c.add('/img/app/icon-192.png')).catch(() => {})); self.skipWaiting(); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open('og-v2').then((c) => c.add('/img/app/icon-192.png')).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   if (e.request.mode !== 'navigate') {

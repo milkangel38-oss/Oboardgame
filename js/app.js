@@ -144,7 +144,7 @@ function route() {
   if (!authReady) return;
   setGameFull(false);
   setPhonePlay(false);
-  exitOurFull();
+  if (!isPhone()) exitOurFull(); // 휴대폰은 앱 전체를 가로 전체 화면으로 유지
   cleanup?.();
   cleanup = null;
   profileListeners.clear();
@@ -293,6 +293,7 @@ function renderLogin(invited, loggedIn = false) {
 
   // 시작하기
   $app.querySelector('[data-start-btn]').onclick = () => {
+    if (isPhone()) enterBrowserFull(); // 휴대폰: 시작하기와 함께 가로 전체 화면
     playBgm();
     markStarted();
     $start.classList.add('go');
@@ -1657,12 +1658,15 @@ function setPhonePlay(on) {
   phonePlay = on;
   if (on) lockLandscape(); // 홈 화면 앱으로 실행 중이면 전체 화면 요청 없이도 바로 가로로 돌아가요
   if (!on) {
-    fsManualOff = false; rotSkip = false; document.querySelector('.rot-hint')?.remove();
-    exitOurFull();
+    rotSkip = false; document.querySelector('.rot-hint')?.remove();
+    if (!isPhone()) { fsManualOff = false; exitOurFull(); }
   }
   rotHint();
 }
-const autoFull = () => { if (phonePlay && isPhone() && !fsManualOff && !document.querySelector('.gmenu')) enterBrowserFull(); };
+// 휴대폰은 앱 전체를 가로 + 전체 화면으로: 화면을 누를 때마다 (사용자가 직접 끄지 않았다면) 다시 맞춰요
+const autoFull = () => { if (isPhone() && !fsManualOff && !document.querySelector('.gmenu') && (!document.fullscreenElement || screen.orientation?.type?.startsWith('portrait'))) enterBrowserFull(); };
+// 홈 화면 앱으로 실행하면 누르기 전에도 바로 가로로
+setTimeout(() => { if (isPhone() && isInstalled()) lockLandscape(); }, 0);
 document.addEventListener('click', autoFull, true);
 document.addEventListener('touchend', autoFull, true);
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsByUs) { fsByUs = false; fsManualOff = true; } });
