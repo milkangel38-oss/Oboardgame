@@ -12,6 +12,7 @@ import { primeSounds, startThemeBgm, stopGameBgm, getVolume, isMuted, setVolume,
 import { createVoice } from './voice.js';
 import { bindPreview, hidePreview, justPreviewed } from './preview.js';
 import { emblem, titleHtml, smoke, loadingOverlay } from './start.js';
+import { mountHall, WALKERS, walkerImg, DOOR_ORDER } from './hall.js';
 
 const $app = document.getElementById('app');
 let user = null;      // 로그인 정보 (구글/네이버)
@@ -323,48 +324,113 @@ function bindHeader() {
 // ───────── 로비 (게임 선택) ─────────
 const COLLAPSE_KEY = 'og:profileCollapsed';
 
+// 내 캐릭터(참가자 실루엣): 프로필에 저장, 없으면 uid로 정해요
+function myWalker() {
+  const v = Number(profile?.walker);
+  if (v >= 1 && v <= WALKERS.length) return v;
+  let h = 0; for (const ch of String(user?.uid || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return (h % WALKERS.length) + 1;
+}
+
 function renderLobby() {
-  $app.innerHTML = `${header()}
-    <main class="wrap lobby">
-      <section class="profile" id="profile"></section>
-      <section class="panel friends" id="friends"></section>
-
-      <nav class="cat-banners" aria-label="게임 분류">
-        ${CATEGORIES.map((c) => {
-          const n = GAMES.filter((g) => g.category === c.id && !g.comingSoon).length;
-          return `<a class="cat-banner cat-${c.id}" href="#/cat/${c.id}">
-            <div class="cat-art">${c.art}</div>
-            <div class="cat-text">
-              <span class="cat-name">${esc(c.name)}</span>
-              <span class="cat-desc">${esc(c.desc)}</span>
-              <span class="cat-count">${n ? `게임 ${n}개 ▶` : '준비중'}</span>
-            </div>
-          </a>`;
-        }).join('')}
-      </nav>
-
-      <section class="panel join-box">
-        <h2 class="section-title sm">초대 코드로 입장</h2>
-        <form class="join">
-          <input name="code" maxlength="6" placeholder="예: K7PQ2D" autocomplete="off" autocapitalize="characters">
-          <button class="btn primary">입장</button>
-        </form>
-      </section>
+  const my = me();
+  const s = summarize(profile);
+  const doors = DOOR_ORDER.map((id) => {
+    const c = getCategory(id);
+    return { id, name: esc(c?.name || id), count: GAMES.filter((g) => g.category === id && !g.comingSoon).length };
+  });
+  $app.innerHTML = `
+    <main class="hall" aria-label="게임장 홀">
+      <div class="hall-hud hh-top">
+        <button class="hh-seal" data-sheet="profile" aria-label="O의 인장 ${s.garnets}개, 내 기록 보기">${GARNET}<b data-seal>${s.garnets}</b></button>
+        <button class="hh-menu" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div class="hall-hud hh-bot">
+        <button class="hh-me" data-sheet="profile">
+          <span class="hh-av">${avatar(my, 'sm')}</span>
+          <span class="hh-who"><small data-tier>${s.tier.icon} ${esc(s.tier.name)}</small><b>${esc(my.name)}</b></span>
+        </button>
+        <span class="hh-sp"></span>
+        <button class="hh-btn" data-sheet="friends">친구<span class="fr-badge" data-frbadge hidden></span></button>
+        <button class="hh-btn gold" data-code>초대 코드 입장</button>
+      </div>
+      <div class="hmenu" hidden>
+        <button data-sheet="profile">📜 내 기록 · 프로필</button>
+        <button data-sheet="friends">👥 친구</button>
+        <button data-pickme>🎭 내 캐릭터 바꾸기</button>
+        <button data-install hidden>📲 앱 설치</button>
+        <button data-logout>🚪 로그아웃</button>
+      </div>
+      <div class="hsheet" data-s="profile" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="profile" id="profile"></section></div></div>
+      <div class="hsheet" data-s="friends" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="panel friends" id="friends"></section></div></div>
     </main>`;
+  const $h = $app.querySelector('.hall');
   bindHeader();
   drawProfile();
   drawFriends();
   friendListeners.add(drawFriends);
   const tick = setInterval(drawFriends, 20000); // 접속 끊김 반영
-  profileListeners.add(() => { drawProfile(); refreshGameRecords(); });
+  const onProf = () => {
+    const t = summarize(profile);
+    const $s = $h.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets;
+    const $t = $h.querySelector('[data-tier]'); if ($t) $t.textContent = `${t.tier.icon} ${t.tier.name}`;
+  };
+  profileListeners.add(onProf);
 
-  $app.querySelector('form.join').onsubmit = (e) => {
+  const stopHall = mountHall($h, {
+    doors, walker: myWalker(), myName: esc(my.name),
+    onDoor: (id) => { location.hash = `#/cat/${id}`; },
+    onMe: () => pickWalker(),
+  });
+
+  // 메뉴 · 시트
+  const $menu = $h.querySelector('.hmenu');
+  $h.querySelector('[data-hmenu]').onclick = (e) => { e.stopPropagation(); $menu.hidden = !$menu.hidden; };
+  $h.addEventListener('click', (e) => { if (!e.target.closest('.hmenu, [data-hmenu]')) $menu.hidden = true; });
+  $h.querySelectorAll('[data-sheet]').forEach((b) => { b.onclick = () => { $menu.hidden = true; $h.querySelector(`.hsheet[data-s="${b.dataset.sheet}"]`).hidden = false; }; });
+  $h.querySelectorAll('.hsheet').forEach(($s) => { $s.onclick = (e) => { if (e.target === $s || e.target.closest('[data-close]')) $s.hidden = true; }; });
+  $h.querySelector('[data-pickme]').onclick = () => { $menu.hidden = true; pickWalker(); };
+  $h.querySelector('[data-code]').onclick = () => joinByCode();
+  return () => { stopHall(); clearInterval(tick); friendListeners.delete(drawFriends); profileListeners.delete(onProf); };
+}
+
+function joinByCode() {
+  const $m = document.createElement('div'); $m.className = 'gmenu';
+  $m.innerHTML = `<form class="gm-box"><div class="gm-t">초대 코드 입장</div>
+    <p class="hint">친구에게 받은 6자리 방 코드를 입력해 주세요</p>
+    <input name="code" maxlength="6" placeholder="예: K7PQ2D" autocomplete="off" autocapitalize="characters" class="code-in">
+    <div class="gm-btns row"><button type="button" class="btn block" data-x>취소</button><button class="btn primary block">입장</button></div></form>`;
+  $m.onclick = (e) => { if (e.target === $m || e.target.closest('[data-x]')) $m.remove(); };
+  $m.querySelector('form').onsubmit = (e) => {
     e.preventDefault();
     const code = e.target.code.value.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) return toast('6자리 코드를 입력해 주세요');
-    location.hash = `#/room/${code}`;
+    $m.remove(); location.hash = `#/room/${code}`;
   };
-  return () => { clearInterval(tick); friendListeners.delete(drawFriends); };
+  document.body.appendChild($m);
+  setTimeout(() => $m.querySelector('input').focus(), 50);
+}
+
+function pickWalker() {
+  const cur = myWalker();
+  const $m = document.createElement('div'); $m.className = 'gmenu';
+  $m.innerHTML = `<div class="gm-box wide"><div class="gm-t">내 캐릭터 고르기</div>
+    <div class="wk-grid">${WALKERS.map((w) => `<button class="wk ${w.id === cur ? 'on' : ''}" data-w="${w.id}" aria-label="${w.name}"><img src="${walkerImg(w.id)}" alt=""><small>${w.name}</small></button>`).join('')}</div>
+    <div class="gm-btns"><button class="btn block" data-x>닫기</button></div></div>`;
+  $m.onclick = async (e) => {
+    const b = e.target.closest('[data-w]');
+    if (b) {
+      const v = Number(b.dataset.w);
+      $m.remove();
+      if (v === cur) return;
+      try { await backend.saveProfile(user.uid, { walker: v }); } catch { /* 저장 실패해도 이번엔 바꿔 보여줘요 */ }
+      if (profile) profile.walker = v;
+      route();
+      return;
+    }
+    if (e.target === $m || e.target.closest('[data-x]')) $m.remove();
+  };
+  document.body.appendChild($m);
 }
 
 // ───────── 친구 (요청 → 수락) ─────────
