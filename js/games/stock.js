@@ -16,9 +16,9 @@ const arrow = (v) => (v > 0 ? '▲' : v < 0 ? '▼' : '−');
 const short = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(1)}만` : Math.round(n).toLocaleString('ko-KR'));
 
 const logo = (co, sz = 26) => `<span class="ax-logo" style="--cc:${co.color};width:${sz}px;height:${sz}px;font-size:${sz * 0.56}px">${co.emoji}</span>`;
-// PDA · 두루마리 아이콘 (그림을 받으면 이미지로 바꿔요)
-const PDA_SVG = '<svg viewBox="0 0 40 52" aria-hidden="true"><rect x="5" y="2" width="30" height="48" rx="6" fill="#1d2430" stroke="#c9a24a" stroke-width="2.4"/><rect x="9" y="7" width="22" height="26" rx="2" fill="#3ddcb0"/><path d="M11 27l5-6 4 3 5-8 4 5" fill="none" stroke="#0b3b2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="41" r="3" fill="#c9a24a"/><circle cx="26" cy="41" r="3" fill="#c9a24a"/></svg>';
-const SCROLL_SVG = '<svg viewBox="0 0 44 52" aria-hidden="true"><rect x="9" y="6" width="26" height="40" fill="#f1dfb0" stroke="#8a6a32" stroke-width="2"/><rect x="5" y="2" width="34" height="8" rx="4" fill="#b98a3c" stroke="#6a4a18" stroke-width="2"/><rect x="5" y="42" width="34" height="8" rx="4" fill="#b98a3c" stroke="#6a4a18" stroke-width="2"/><path d="M14 17h16M14 23h16M14 29h12M14 35h14" stroke="#8a6a32" stroke-width="2" stroke-linecap="round"/></svg>';
+// PDA · 두루마리 아이콘 (img/stock/pda.webp · scroll.webp)
+const PDA_SVG = '<img src="/img/stock/pda.webp" alt="" draggable="false">';
+const SCROLL_SVG = '<img src="/img/stock/scroll.webp" alt="" draggable="false">';
 
 function view(pub, sec, me) {
   const s = { ...pub };
