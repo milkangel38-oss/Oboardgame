@@ -41,7 +41,7 @@ function spark(h, color) {
   return `<svg class="ax-spark" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none"><polygon points="0,${hh} ${xy.join(' ')} ${w},${hh}" fill="${color}" fill-opacity=".14"/><polyline points="${xy.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-const ui = { key: '', draft: [], pda: false, rules: false, timer: 0, tickTimer: 0, flashed: '' };
+const ui = { key: '', draft: [], pda: false, rules: false, timer: 0, tickTimer: 0, flashed: '', $pop: null };
 
 function draw(el, ctx) {
   const { state: s, me, players, sendMove, finished } = ctx;
@@ -134,25 +134,27 @@ function draw(el, ctx) {
   // ── 규칙 창: 가린 낱말은 글자 수만큼 네모칸 ──
   const ruleRow = (c) => {
     const wds = s.ruleView[c], open = wds.every((w) => typeof w === 'string');
-    const isNext = !done && !open && s.nextReveal === c;
+    const nx = new Set(!done && s.nextOpen ? s.nextOpen[c] || [] : []); // 다음 공개 때 열릴 낱말 = 노란 칸
     const lv = s.ruleLv?.[c] || 1;
-    return `<div class="ax-rr ${open ? 'open' : ''} ${isNext ? 'next' : ''}" style="--cc:${cos[c].color}">
+    return `<div class="ax-rr ${open ? 'open' : ''}" style="--cc:${cos[c].color}">
       <span class="ax-rr-n">${logo(cos[c], 30)}<b>${esc(cos[c].name)}</b><i class="ax-lv">${'★'.repeat(lv)}${'☆'.repeat(4 - lv)}</i></span>
-      <span class="ax-rr-t">${wds.map((w) => (typeof w === 'string' ? `<span class="w">${esc(w)}</span>` : `<span class="hid">${'<i></i>'.repeat(w)}</span>`)).join(' ')}</span>
-      ${isNext ? `<span class="ax-next">🔜 ${nextRound}라운드 후 공개</span>` : ''}
+      <span class="ax-rr-t">${wds.map((w, i) => (typeof w === 'string' ? `<span class="w">${esc(w)}</span>` : `<span class="hid ${nx.has(i) ? 'nx' : ''}">${'<i></i>'.repeat(w)}</span>`)).join(' ')}</span>
     </div>`;
   };
   const rulesWin = ui.rules ? `<div class="ax-pop" data-close>
     <div class="ax-win rules-win" role="dialog" aria-label="규칙">
-      <div class="ax-win-h">📜 회사별 주가 규칙 <small>${allOpen ? '모두 공개됐어요' : `${revealRounds(s.rounds).join('·')}라운드 후 하나씩 · ${allRevealRound(s.rounds)}라운드 후 전부 공개`}</small><button class="ax-x" data-close aria-label="닫기">✕</button></div>
+      <div class="ax-win-h">📜 회사별 주가 규칙 <small>${allOpen ? '모두 공개됐어요' : `${revealRounds(s.rounds).join('·')}라운드 후 조금씩 · ${allRevealRound(s.rounds)}라운드 후 전부 공개 · 다음 공개: ${nextRound}라운드 후`}</small><button class="ax-x" data-close aria-label="닫기">✕</button></div>
       <div class="ax-rlist">${cos.map((_, c) => ruleRow(c)).join('')}</div>
-      <div class="ax-rnote">★ 난이도(섞인 요소 수) · 네모칸 = 아직 가려진 낱말(글자 수만큼) · 🔜 = 다음에 공개될 규칙</div>
+      <div class="ax-rnote">★ 난이도(섞인 요소 수) · 네모칸 = 아직 가려진 낱말(글자 수만큼) · <span class="hid nx"><i></i><i></i></span> 노란 칸 = ${nextRound}라운드가 끝나면 열릴 낱말</div>
     </div></div>` : '';
 
-  morph(el, `<div class="ax ${done ? 'done' : ''}">${main}${usersRow}${pda}${rulesWin}</div>`);
+  morph(el, `<div class="ax ${done ? 'done' : ''}">${main}${usersRow}</div>`);
+  // PDA·규칙 창은 body에 바로 붙여요 (게임판 칸의 흐림 효과 때문에 화면 기준으로 못 띄우고 잘리던 문제)
+  if (!ui.$pop || !ui.$pop.isConnected) { ui.$pop = document.createElement('div'); ui.$pop.className = 'ax-portal'; document.body.appendChild(ui.$pop); }
+  morph(ui.$pop, `<div class="ax ax-portal-in">${pda}${rulesWin}</div>`);
   document.documentElement.classList.toggle('ax-modal', !!(ui.pda || ui.rules)); // 창이 열리면 위쪽 버튼들을 잠깐 숨겨요
 
-  el.onclick = (e) => {
+  ui.$pop.onclick = el.onclick = (e) => {
     const b = e.target.closest('button, .ax-pop');
     if (!b || b.disabled) return;
     if (b.classList.contains('ax-pop')) { if (e.target !== b) return; ui.pda = false; ui.rules = false; sfxClick(); draw(el, ctx); return; } // 창 바깥을 누르면 닫기
@@ -177,6 +179,7 @@ function draw(el, ctx) {
   clearInterval(ui.timer); clearTimeout(ui.tickTimer);
   if (!done && !finished) {
     const paint = () => {
+      if (!el.isConnected) { clearInterval(ui.timer); ui.$pop?.remove(); ui.$pop = null; document.documentElement.classList.remove('ax-modal'); return; }
       const left = Math.max(0, s.deadline - Date.now()), sec = Math.ceil(left / 1000);
       const $t = el.querySelector('[data-time]'), $bar = el.querySelector('.ax-timer i');
       if ($t) $t.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -191,7 +194,7 @@ function draw(el, ctx) {
   if (ui.flashed && ui.flashed !== fk && s.round > 1) {
     const last = s.log?.[s.log.length - 1];
     sfxFlip();
-    if (last && last.r === (done ? s.rounds : s.round - 1)) bigFlash(`🔓 규칙 공개!<small>${last.c != null ? esc(cos[last.c].name) : '모든 규칙'}</small>`, 2200, 'sx-note');
+    if (last && last.r === (done ? s.rounds : s.round - 1)) bigFlash(`🔓 규칙 공개!<small>${last.all ? '모든 규칙이 열렸어요' : '회사마다 낱말이 조금씩 열렸어요'}</small>`, 2200, 'sx-note');
     else if (!done) bigFlash(`📈 ${s.round}라운드<small>새 주가가 발표됐어요</small>`, 1400, 'sx-note');
   }
   ui.flashed = fk;
@@ -204,7 +207,7 @@ const RULES_TEXT = [
   '판 주식의 돈으로 같은 라운드에 다른 주식을 살 수 있어요. 주가는 100원 아래로 내려가지 않아요.',
   '라운드가 끝나면 회사마다 보유총량·매수·매도와, 모두의 자산 순위가 전광판에 떠요. 다른 사람의 현금·주식은 비공개예요.',
   '내 <b>규칙</b>(두루마리)을 누르면 규칙 목록이 보여요. 처음엔 낱말 일부만 보이고 나머지는 네모칸으로 가려져 있어요.',
-  '15라운드는 4·8·12라운드, 24라운드는 5·10·15·20라운드가 끝날 때 규칙이 하나씩 통째로 공개되고, 마지막 라운드 전 라운드가 끝나면 모든 규칙이 공개돼요. 다음에 공개될 규칙은 🔜 표시!',
+  '15라운드는 4·8·12라운드, 24라운드는 5·10·15·20라운드가 끝날 때 모든 회사의 규칙이 낱말 몇 개씩 열리고, 마지막 라운드 전 라운드가 끝나면 모든 규칙이 공개돼요. 다음에 열릴 낱말은 <b>노란 칸</b>으로 미리 보여요!',
   '마지막 라운드가 끝나면 현금 + 주식 평가액이 가장 많은 사람이 1위!',
 ];
 
@@ -231,7 +234,7 @@ export default {
   move() { throw new Error('알쏭달쏭 거래소는 서버가 진행해요'); },
   render(el, ctx0) {
     document.documentElement.classList.remove('ax-modal');
-    if (ctx0.state.phase === 'deal') { clearInterval(ui.timer); clearTimeout(ui.tickTimer); dealing(el, ctx0, '📈 거래소를 여는 중…'); return; }
+    if (ctx0.state.phase === 'deal') { ui.$pop?.remove(); ui.$pop = null; clearInterval(ui.timer); clearTimeout(ui.tickTimer); dealing(el, ctx0, '📈 거래소를 여는 중…'); return; }
     draw(el, { ...ctx0, state: view(ctx0.state, ctx0.secret, ctx0.me) });
   },
 };

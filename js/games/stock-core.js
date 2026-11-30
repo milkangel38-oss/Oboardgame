@@ -132,6 +132,17 @@ export function makeMask(text) {
 }
 // 화면에 보낼 모양: 보이는 낱말은 글자 그대로, 가린 낱말은 글자 수(숫자)
 export const masked = (text, mask) => words(text).map((wd, i) => (mask[i] ? wd : [...wd].length));
+// 남은 공개 횟수(마지막 '전부 공개' 포함): 라운드 r이 끝난 뒤 기준
+export const revealsLeft = (R, r) => revealRounds(R).filter((x) => x > r).length + 1;
+// 다음 공개 때 열릴 낱말: 회사마다 가려진 낱말을 남은 공개 횟수로 나눈 만큼 무작위로
+export function pickNext(masks, left) {
+  return masks.map((m) => {
+    const hid = m.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+    if (!hid.length) return [];
+    const k = Math.max(1, Math.round(hid.length / left));
+    return shuffle(hid).slice(0, Math.min(k, hid.length)).sort((a, b) => a - b);
+  });
+}
 
 // ── 한 라운드 정산: 주문 체결(현재 주가) → 규칙대로 새 주가 ──
 export function nextPrices(rules, prices, hist, r, B, S, held) {
@@ -172,19 +183,17 @@ function resolve(s, now, players) {
   const r = s.round;
   const prices = nextPrices(s.rules, s.prices, s.hist, r, B, S, held);
   const hist = s.hist.map((h, c) => [...h, prices[c]]);
-  // 규칙 공개
-  let masks = s.masks.map((m) => [...m]), log = [...s.log], nextReveal = s.nextReveal;
-  const fullOpen = (c) => masks[c].every(Boolean);
+  // 규칙 공개: 정해진 라운드마다 회사마다 가려진 낱말을 조금씩(nextOpen에 미리 정해 둔 칸) 열어요
+  let masks = s.masks.map((m) => [...m]), log = [...s.log], nextOpen = s.nextOpen;
   if (r >= allRevealRound(s.rounds)) {
-    if (masks.some((m) => m.some((v) => !v))) log.push({ r, text: `🔓 ${r}라운드가 끝나 모든 규칙이 공개됐어요` });
-    masks = masks.map((m) => m.map(() => true)); nextReveal = null;
-  } else if (revealRounds(s.rounds).includes(r) && nextReveal != null) {
-    masks[nextReveal] = masks[nextReveal].map(() => true);
-    log.push({ r, c: nextReveal, text: `🔓 ${r}라운드 공개 · ${s.cos[nextReveal].name}의 규칙` });
-    const left = s.cos.map((_, i) => i).filter((i) => !fullOpen(i));
-    nextReveal = left.length ? pick(left) : null;
+    if (masks.some((m) => m.some((v) => !v))) log.push({ r, all: true, text: `🔓 ${r}라운드가 끝나 모든 규칙이 공개됐어요` });
+    masks = masks.map((m) => m.map(() => true)); nextOpen = null;
+  } else if (revealRounds(s.rounds).includes(r) && nextOpen) {
+    nextOpen.forEach((idx, c) => idx.forEach((i) => { masks[c][i] = true; }));
+    log.push({ r, part: true, text: `🔓 ${r}라운드 공개 · 모든 회사의 규칙이 조금씩 열렸어요` });
+    nextOpen = pickNext(masks, revealsLeft(s.rounds, r));
   }
-  const base = { ...s, cash, hold, prices, hist, masks, log, nextReveal, last: { r, buy: B, sell: S, held } };
+  const base = { ...s, cash, hold, prices, hist, masks, log, nextOpen, last: { r, buy: B, sell: S, held } };
   const assets = Object.fromEntries(s.order.map((u) => [u, totalOf(base, u)]));
   if (r >= s.rounds) {
     const end = { ...base, assets, phase: 'done', orders: {}, ready: {} };
@@ -244,10 +253,11 @@ export function deal(room) {
   const cos = makeCompanies();
   const rules = makeRules(cos, rounds);
   const n = cos.length;
+  const masks = rules.map((r) => makeMask(r.text));
   const start = Object.fromEntries(order.map((u) => [u, START_CASH]));
   return {
     order, rounds, round: 1, phase: 'trade', deadline: Date.now() + ROUND_MS,
-    cos, rules, masks: rules.map((r) => makeMask(r.text)), nextReveal: Math.floor(Math.random() * n), log: [],
+    cos, rules, masks, nextOpen: pickNext(masks, revealsLeft(rounds, 0)), log: [],
     prices: Array(n).fill(START_PRICE), hist: Array.from({ length: n }, () => [START_PRICE]),
     cash: { ...start }, hold: Object.fromEntries(order.map((u) => [u, Array(n).fill(0)])),
     orders: {}, ready: {}, assets: { ...start }, last: null,

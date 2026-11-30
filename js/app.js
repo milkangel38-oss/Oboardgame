@@ -496,10 +496,11 @@ function exitAsk() {
 }
 // 뒤로가기 한 번에 할 일: 열린 창 닫기 → 방→게임장 → 게임장→홀 → 홀→종료 묻기
 function onBack() {
-  const $pop = document.querySelector('.exit-ask, .og-confirm, .gmenu, .hsheet:not([hidden]), .rot-hint, .hmenu:not([hidden])');
+  const $pop = document.querySelector('.exit-ask, .og-confirm, .ax-pop, .gmenu, .hsheet:not([hidden]), .rot-hint, .hmenu:not([hidden])');
   if ($pop && !$pop.classList.contains('exit-ask')) {
     if ($pop.matches('.hsheet, .hmenu')) $pop.hidden = true;
     else if ($pop.matches('.og-confirm')) $pop.querySelector('[data-no]')?.click();
+    else if ($pop.matches('.ax-pop')) $pop.querySelector('.ax-x')?.click();
     else $pop.remove();
     armGuard(); return;
   }
@@ -1674,8 +1675,10 @@ let bubRaf = 0;
 const bubVisible = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 6 && r.height > 6 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
 // 게임 화면의 그 사람 얼굴: 화면 안에 보이는 것 먼저, 없으면 스크롤 밖에 있는 것이라도 (말풍선은 화면 끝에 붙여서 보여요)
 const gameEl = (uid, attr) => {
-  const a = document.querySelector('.game-area'); if (!a) return null;
-  const all = [...a.querySelectorAll(`[${attr}="${CSS.escape(uid)}"]`)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 6 && r.height > 6; });
+  const a = document.querySelector('.game-area');
+  // 대기실(원탁)에서는 자리의 프로필 사진 위에 띄워요
+  const all = (a ? [...a.querySelectorAll(`[${attr}="${CSS.escape(uid)}"]`)] : [...document.querySelectorAll(`.wtable .wseat[data-uid="${CSS.escape(uid)}"] .seat-av`)])
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 6 && r.height > 6; });
   return all.find(bubVisible) || all[0] || null;
 };
 function drawBubbles(room) {
@@ -1704,7 +1707,7 @@ function drawBubbles(room) {
   });
   if (!bubRaf && Object.keys(bubFloats).length) bubRaf = requestAnimationFrame(moveBubbles);
   // 게임 화면이 조금 늦게 그려지는 경우를 위해, 말풍선이 떠 있는 동안 잠깐씩 다시 확인해요
-  if (Object.keys(last).length && !bubRetry) bubRetry = setTimeout(() => { bubRetry = 0; if (document.querySelector('.game-area, [data-bub]')) drawBubbles(room); }, 400);
+  if (Object.keys(last).length && !bubRetry) bubRetry = setTimeout(() => { bubRetry = 0; if (document.querySelector('.game-area, [data-bub], .wtable')) drawBubbles(room); }, 400);
 }
 let bubRetry = 0;
 function moveBubbles() {

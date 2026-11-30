@@ -4392,3 +4392,41 @@ html.ax-modal .ghud, html.ax-modal .vdock { visibility: hidden; }
 .ax-tool img { width: 30px; height: 30px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
 @media (orientation: landscape) and (max-height: 520px) { .ax-tool img { width: 22px; height: 22px; } }
 .ax-logo.img { background: none; box-shadow: 0 2px 4px rgba(0, 0, 0, .55); border-radius: 50%; object-fit: cover; }
+/* 알쏭달쏭 거래소: 다음에 열릴 낱말 = 노란 칸 */
+.ax-rr-t .hid.nx, .ax-rnote .hid.nx { outline: 2.5px solid #ffd400; outline-offset: 3px; border-radius: 3px; box-shadow: 0 0 10px rgba(255, 212, 0, .45); }
+.ax-rr-t .hid.nx i, .ax-rnote .hid.nx i { border-color: #ffe25a; }
+.ax-rnote .hid { display: inline-flex; gap: 2px; vertical-align: middle; margin: 0 4px; } .ax-rnote .hid i { width: 9px; height: 9px; border: 2px solid #f3ead6; border-radius: 2px; display: block; }
+/* 창은 body에 붙어요: 화면 가운데, 위가 잘리지 않게 */
+.ax-portal-in { display: contents; }
+.ax-pop { place-items: safe center; overflow: auto; }
+/* 넓은 화면(웹): 남는 공간까지 넓고 크게 */
+.wrap:has(.game-area .ax), html.gfull .wrap:has(.game-area .ax) { max-width: min(1800px, 100%); }
+@media (min-width: 1200px) and (min-height: 640px) {
+  .ax { gap: 14px; }
+  .ax-main { gap: 10px; padding: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(200px, 250px); }
+  .ax-seal { width: 76px; height: 76px; } .ax-title { gap: 8px; } .ax-title > b { font-size: 24px; }
+  .ax-round { font-size: 16px; } .ax-round em { font-size: 34px; }
+  .ax-timer { height: 24px; } .ax-timer b { font-size: 13px; line-height: 24px; } .ax-readyn { font-size: 14px; }
+  .ax-co { padding: 10px 12px; gap: 6px; border-radius: 14px; }
+  .ax-co-h { gap: 8px; } .ax-co-h b { font-size: 18px; } .ax-prk { font-size: 12.5px; padding: 1px 8px; }
+  .ax-co-h .ax-logo { width: 38px !important; height: 38px !important; }
+  .ax-spark { height: clamp(56px, 13vh, 130px); }
+  .ax-co-p strong { font-size: 26px; } .ax-co-p span { font-size: 14px; }
+  .ax-co-v { font-size: 13.5px; padding: 5px 8px; }
+  .ax-rank { gap: 5px; padding: 6px 10px; } .ax-rank-t { font-size: 17px; margin-bottom: 4px; }
+  .ax-rk { font-size: 15px; padding: 4px 6px; } .ax-rk em { width: 38px; } .ax-rk strong { font-size: 14.5px; }
+  .ax-users { gap: 12px; }
+  .ax-user { width: 140px; padding: 8px 4px; gap: 5px; border-radius: 14px; }
+  .ax-face .pf { width: 54px; height: 54px; font-size: 24px; } .ax-ok { width: 20px; height: 20px; font-size: 12px; }
+  .ax-uname { font-size: 14px; max-width: 132px; }
+  .ax-tools { gap: 6px; } .ax-tool { width: 58px; padding: 4px 0 3px; } .ax-tool img { width: 44px; height: 44px; } .ax-tool small { font-size: 12px; }
+  .ax-win { width: min(1160px, 100%); }
+  .ax-win-h { font-size: 18px; padding: 12px 16px; } .ax-win-h small { font-size: 13px; }
+  .ax-rr { grid-template-columns: 200px minmax(0, 1fr); padding: 12px 6px; } .ax-rr-n b { font-size: 17px; } .ax-lv { font-size: 12px; padding-left: 35px; }
+  .ax-rr-t { font-size: 18px; gap: 6px 9px; } .ax-rr-t .hid i { width: 14px; height: 14px; }
+  .ax-rnote { font-size: 13px; }
+  .ax-pda { grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; padding: 14px; }
+  .ax-pr { padding: 8px 10px; } .ax-pr-n b { font-size: 16px; } .ax-pr-p { font-size: 17px; } .ax-pr-h { font-size: 13px; }
+  .ax-wl { font-size: 15px; } .ax-wl-t { font-size: 16px; }
+}
+@media (min-width: 1200px) and (min-height: 640px) { .ax-step button { width: 40px; height: 36px; font-size: 21px; } .ax-step em { font-size: 19px; min-width: 40px; } .ax-quick button { font-size: 12.5px; padding: 6px 8px; } }
