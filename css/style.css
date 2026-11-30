@@ -4496,3 +4496,7 @@ html.ax-modal .ghud, html.ax-modal .vdock { visibility: hidden; }
   .ax-me .ax-uname { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ax-me .ax-tools { gap: 3px; } .ax-me .ax-tool { min-width: 0; padding: 2px 0 1px; }
 }
+/* 시크릿 버튼: 그림 대신 SECRET 글자 */
+.ax-sec-ic { display: grid; place-items: center; height: 30px; padding: 0 3px; font-family: Georgia, serif; font-weight: 900; font-size: 8.5px; letter-spacing: .08em; color: #c9a6ff; text-shadow: 0 0 6px rgba(185, 140, 255, .7); border: 1.5px solid rgba(185, 140, 255, .7); border-radius: 4px; background: repeating-linear-gradient(135deg, rgba(60, 40, 90, .7) 0 4px, rgba(30, 20, 46, .7) 4px 8px); align-self: center; margin: 0 auto; }
+@media (orientation: landscape) and (max-height: 520px) { .ax-sec-ic { height: 22px; font-size: 7.5px; } }
+@media (min-width: 1200px) and (min-height: 640px) { .ax-sec-ic { height: 44px; font-size: 12px; padding: 0 5px; } }

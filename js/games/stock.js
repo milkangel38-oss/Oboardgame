@@ -21,7 +21,7 @@ const logo = (co, sz = 26) => (co.img
 // PDA · 두루마리 아이콘 (img/stock/pda.webp · scroll.webp)
 const PDA_SVG = '<img src="/img/stock/pda.webp" alt="" draggable="false">';
 const SCROLL_SVG = '<img src="/img/stock/scroll.webp" alt="" draggable="false">';
-const SECRET_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="axsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a52"/><stop offset="1" stop-color="#16101f"/></linearGradient></defs><rect x="5" y="9" width="30" height="24" rx="3" fill="url(#axsg)" stroke="#b98cff" stroke-width="2"/><path d="M5 11l15 11 15-11" fill="none" stroke="#b98cff" stroke-width="2"/><circle cx="20" cy="24" r="6" fill="#b3121f" stroke="#ffcf6b" stroke-width="1.5"/><text x="20" y="27.5" text-anchor="middle" font-size="9" font-weight="900" fill="#ffcf6b">S</text></svg>';
+const SECRET_SVG = '<span class="ax-sec-ic">SECRET</span>';
 const LOCK = '<i class="ax-lock" aria-label="비공개">🔒</i>';
 // 규칙 메모: 내 기기에만 저장 (판마다 따로)
 const memoKey = (ctx, cos) => `axmemo:${ctx.room?.code || ''}:${cos.map((c) => c.name).join('')}`;
