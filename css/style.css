@@ -4284,3 +4284,4 @@ html.gfull .room-body > .players { z-index: 40; overflow: visible !important; }
 .exit-ask .hint.quit-now { display: grid; gap: 6px; padding: 12px 10px; border-radius: 12px; background: rgba(241, 207, 134, .12); border: 1.5px solid rgba(241, 207, 134, .7); animation: quitPulse 1.4s ease-in-out infinite; }
 .exit-ask .hint.quit-now b { font-size: 17px; color: #f1cf86; } .exit-ask .hint.quit-now small { font-size: 12px; opacity: .8; }
 @keyframes quitPulse { 50% { box-shadow: 0 0 18px rgba(241, 207, 134, .55); } }
+.hp.walking .hp-card { opacity: 0; transition: opacity .3s; } /* 걸을 땐 카드를 넣어요 */

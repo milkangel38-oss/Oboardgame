@@ -132,7 +132,9 @@ export function mountHall($root, opts) {
     $floor.appendChild(el);
     return el;
   };
-  const P = (o) => { o.ph = Math.random() * 6; o.dir ??= 1; people.push(o); return o; };
+  // 모든 사람이 '제자리 행동(대화·생각·카드 보기) ↔ 걷기'를 번갈아 해요 (제자리 행동이 있는 사람은 좀 더 오래 머물러요)
+  const linger = (role) => (role === 'walk' ? 1500 + Math.random() * 4000 : 6000 + Math.random() * 8000);
+  const P = (o) => { o.ph = Math.random() * 6; o.dir ??= 1; if (!o.me && o.role !== 'lean') { o.sp ??= 0.02 + Math.random() * 0.016; o.walk ??= false; o.until ??= performance.now() + (o.role === 'walk' ? 500 + Math.random() * 3000 : linger(o.role)); } people.push(o); return o; };
   const others = WALKERS.map((w) => w.id).filter((id) => id !== opts.walker).sort(() => Math.random() - 0.5);
   const at = (fx, fy) => ({ x: fx * W, y: band[0] + (band[1] - band[0]) * fy });
   const narrow = W < 560;
@@ -211,15 +213,16 @@ export function mountHall($root, opts) {
           if (d <= v) { p.x = p.go.x; p.y = p.go.y; const cb = p.go.cb; p.go = null; p.walk = false; cb?.(); }
           else { p.x += dx / d * v; p.y += dy / d * v; p.walk = true; if (Math.abs(dx) > 1) p.dir = dx < 0 ? -1 : 1; }
         }
-      } else if (p.role === 'walk') {
+      } else if (p.sp) {
         if (p.walk) {
           const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), v = W * p.sp * dt;
-          if (d <= v) { p.walk = false; p.until = now + 1500 + Math.random() * 4000; }
+          if (d <= v) { p.walk = false; p.until = now + linger(p.role); }
           else { p.x += dx / d * v; p.y += dy / d * v; }
         } else if (now > p.until && !busy) {
           p.tx = (0.16 + Math.random() * 0.68) * W; p.ty = band[0] + Math.random() * (band[1] - band[0]);
           if (Math.abs(p.tx - meP.x) < W * 0.08) p.tx += W * 0.16 * (p.tx < meP.x ? -1 : 1);
           p.dir = p.tx < p.x ? -1 : 1; p.walk = true;
+          p.el.classList.remove('face-l', 'face-r'); // 대화하던 사람도 걸어갈 땐 가는 방향을 봐요
         }
       }
       draw(p, now, dt);
