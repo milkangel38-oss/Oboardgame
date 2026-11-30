@@ -15,7 +15,9 @@ const sign = (v) => (v > 0 ? 'up' : v < 0 ? 'dn' : 'eq');
 const arrow = (v) => (v > 0 ? '▲' : v < 0 ? '▼' : '−');
 const short = (n) => (Math.abs(n) >= 10000 ? `${(n / 10000).toFixed(1)}만` : Math.round(n).toLocaleString('ko-KR'));
 
-const logo = (co, sz = 26) => `<span class="ax-logo" style="--cc:${co.color};width:${sz}px;height:${sz}px;font-size:${sz * 0.56}px">${co.emoji}</span>`;
+const logo = (co, sz = 26) => (co.img
+  ? `<img class="ax-logo img" src="/img/stock/co/${co.img}.webp" alt="" style="width:${sz}px;height:${sz}px" draggable="false">`
+  : `<span class="ax-logo" style="--cc:${co.color};width:${sz}px;height:${sz}px;font-size:${sz * 0.56}px">${co.emoji}</span>`);
 // PDA · 두루마리 아이콘 (img/stock/pda.webp · scroll.webp)
 const PDA_SVG = '<img src="/img/stock/pda.webp" alt="" draggable="false">';
 const SCROLL_SVG = '<img src="/img/stock/scroll.webp" alt="" draggable="false">';
@@ -64,7 +66,7 @@ function draw(el, ctx) {
     const co = cos[c], h = s.hist[c], p = s.prices[c], prev = h.length > 1 ? h[h.length - 2] : p, ch = pct(p, prev);
     const L = s.last;
     return `<div class="ax-co" style="--cc:${co.color}">
-      <div class="ax-co-h">${logo(co, 20)}<b>${esc(co.name)}</b><i class="ax-prk">${priceRank.indexOf(c) + 1}위</i></div>
+      <div class="ax-co-h">${logo(co, 24)}<b>${esc(co.name)}</b><i class="ax-prk">${priceRank.indexOf(c) + 1}위</i></div>
       ${spark(h, co.color)}
       <div class="ax-co-p"><strong>${p.toLocaleString('ko-KR')}</strong><span class="${sign(ch)}">${arrow(ch)}${Math.abs(ch).toFixed(1)}%</span></div>
       <div class="ax-co-v">${L ? `보유총량 <b>${L.held[c]}</b>주<br>매수 <b>${L.buy[c]}</b> · 매도 <b>${L.sell[c]}</b>` : '보유총량 0주<br>거래 기록 없음'}</div>
@@ -103,7 +105,7 @@ function draw(el, ctx) {
     const q = draft[c], mine = s.hold[me][c];
     const maxBuy = Math.max(0, Math.floor((cashAfter + Math.max(q, 0) * p) / p));
     return `<div class="ax-pr">
-      <span class="ax-pr-n">${logo(co, 22)}<b>${esc(co.name)}</b></span>
+      <span class="ax-pr-n">${logo(co, 30)}<b>${esc(co.name)}</b></span>
       <span class="ax-pr-p">${p.toLocaleString('ko-KR')}<i class="${sign(ch)}">${arrow(ch)}${Math.abs(ch).toFixed(1)}%</i></span>
       <span class="ax-pr-h">보유 <b>${mine}</b></span>
       ${done ? '' : `<span class="ax-step ${q > 0 ? 'buy' : q < 0 ? 'sell' : ''}">
@@ -135,7 +137,7 @@ function draw(el, ctx) {
     const isNext = !done && !open && s.nextReveal === c;
     const lv = s.ruleLv?.[c] || 1;
     return `<div class="ax-rr ${open ? 'open' : ''} ${isNext ? 'next' : ''}" style="--cc:${cos[c].color}">
-      <span class="ax-rr-n">${logo(cos[c], 22)}<b>${esc(cos[c].name)}</b><i class="ax-lv">${'★'.repeat(lv)}${'☆'.repeat(4 - lv)}</i></span>
+      <span class="ax-rr-n">${logo(cos[c], 30)}<b>${esc(cos[c].name)}</b><i class="ax-lv">${'★'.repeat(lv)}${'☆'.repeat(4 - lv)}</i></span>
       <span class="ax-rr-t">${wds.map((w) => (typeof w === 'string' ? `<span class="w">${esc(w)}</span>` : `<span class="hid">${'<i></i>'.repeat(w)}</span>`)).join(' ')}</span>
       ${isNext ? `<span class="ax-next">🔜 ${nextRound}라운드 후 공개</span>` : ''}
     </div>`;

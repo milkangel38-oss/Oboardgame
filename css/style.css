@@ -4391,3 +4391,4 @@ html.ax-modal .ghud, html.ax-modal .vdock { visibility: hidden; }
 .ax-co { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 16%, rgba(22, 16, 10, .88)), rgba(12, 9, 6, .9)); backdrop-filter: blur(1px); }
 .ax-tool img { width: 30px; height: 30px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
 @media (orientation: landscape) and (max-height: 520px) { .ax-tool img { width: 22px; height: 22px; } }
+.ax-logo.img { background: none; box-shadow: 0 2px 4px rgba(0, 0, 0, .55); border-radius: 50%; object-fit: cover; }

@@ -33,6 +33,8 @@ const PREFIX = ['한빛', '푸른', '금빛', '새솔', '다온', '별빛', '누
 // 대신 업종끼리 은근한 연관이 있어서, 다른 회사를 보고 움직이는 규칙은 연관 업종 회사를 우선으로 골라요
 // (예: 철강이 오르면 조선이 오른다, 은행이 내리면 건설이 내린다)
 const INDS = ['테크', '전자', '해운', '조선', '제과', '식품', '건설', '철강', '제약', '생명', '게임', '엔터', '은행', '증권'];
+// 업종 로고 그림 (img/stock/co/*.webp)
+export const LOGO = { 테크: 'tech', 전자: 'elec', 해운: 'ship', 조선: 'yard', 제과: 'snack', 식품: 'food', 건설: 'build', 철강: 'steel', 제약: 'pharma', 생명: 'bio', 게임: 'game', 엔터: 'ent', 은행: 'bank', 증권: 'sec' };
 export const RELATED = {
   테크: ['전자', '게임', '증권'], 전자: ['테크', '게임', '조선'], 해운: ['조선', '식품', '철강'], 조선: ['철강', '해운', '전자'],
   제과: ['식품', '엔터'], 식품: ['제과', '해운', '생명'], 건설: ['철강', '은행'], 철강: ['조선', '건설', '해운'],
@@ -46,7 +48,7 @@ export const INDUSTRY = {
 };
 export function makeCompanies() {
   const pre = shuffle(PREFIX);
-  return shuffle(INDS).slice(0, 7).map((ind, i) => ({ name: pre[i] + ind, ind, emoji: INDUSTRY[ind][0], color: INDUSTRY[ind][1] }));
+  return shuffle(INDS).slice(0, 7).map((ind, i) => ({ name: pre[i] + ind, ind, emoji: INDUSTRY[ind][0], color: INDUSTRY[ind][1], img: LOGO[ind] }));
 }
 
 // ── 주가 규칙 틀 21가지 ──
