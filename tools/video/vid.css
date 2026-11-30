@@ -205,3 +205,14 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#140c2c}
 .sxv-tl b{color:#f1cf86;margin-right:6px}.sxv-tl span{min-width:52px;text-align:center;padding:4px 10px;border-radius:99px;background:#5ae0d6;color:#05211f}.sxv-tl span.all{background:#ff4f6e;color:#fff}
 .sxv-pod{width:150px;display:grid;justify-items:center;gap:6px;padding:14px 8px;border-radius:18px;background:rgba(10,6,4,.85);border:3px solid var(--pc);color:#fff}
 .sxv-pod .f{font-size:60px}.sxv-pod b{font-size:28px;color:var(--pc)}.sxv-pod span{display:flex;align-items:center;gap:4px;font-size:28px;font-weight:900}.sxv-pod img{width:40px;height:40px}
+.sxv-memo{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:rgba(30,60,90,.85);border:2px solid #8fd3ff;color:#fff;font-size:24px;font-weight:800}
+.sxv-memo .ed{color:#8fd3ff}.sxv-memo .in{display:flex;align-items:center;min-width:220px;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.55);border:2px solid #8fd3ff}
+.sxv-memo .in i{width:3px;height:26px;margin-left:3px;background:#8fd3ff}.sxv-memo .ok{padding:6px 16px;border-radius:10px;background:linear-gradient(180deg,#f1cf86,#c99a3a);color:#1a1208}
+.sxv-memo-tag{padding:0 4px;border:2.5px dashed #8fd3ff;border-radius:6px;background:#14100a;color:#8fd3ff;font-size:23px;font-weight:900;font-style:italic;line-height:30px}
+.sxv-secbtn{display:grid;justify-items:center;gap:8px;padding:16px 22px;border-radius:18px;border:3px solid #b98cff;background:rgba(0,0,0,.6);box-shadow:0 0 24px rgba(185,140,255,.45)}
+.sxv-secbtn span{padding:10px 14px;border:3px solid #b98cff;border-radius:8px;font-family:Georgia,serif;font-weight:900;font-size:30px;letter-spacing:.12em;color:#c9a6ff;text-shadow:0 0 10px rgba(185,140,255,.8);background:repeating-linear-gradient(135deg,rgba(60,40,90,.8) 0 8px,rgba(30,20,46,.8) 8px 16px)}
+.sxv-secbtn small{font-size:24px;font-weight:900;color:#c9a6ff}
+.sxv-secret{border-color:#b98cff;background:repeating-linear-gradient(135deg,rgba(60,40,90,.75) 0 12px,rgba(30,20,46,.75) 12px 24px),#120c1a}
+.sxv-secret .sstamp{height:56px;display:grid;place-items:center;border-radius:8px;background:rgba(0,0,0,.45);font-family:Georgia,serif;font-weight:900;font-size:34px;letter-spacing:.25em;color:#c9a6ff;text-shadow:0 0 12px rgba(185,140,255,.8)}
+.sxv-secret strong{color:#c9a6ff;font-size:24px;letter-spacing:.1em}
+.sxv-tl span.use{background:#f1cf86;color:#2a1d08}.sxv-tl span.sec{background:#7a4fd1;color:#fff}
