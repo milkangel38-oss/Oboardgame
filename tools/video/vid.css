@@ -177,3 +177,31 @@ html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#140c2c}
 .jgv.sm{width:46px;height:46px}.jgv.sm .jg-p b{font-size:22px}
 .jgv-dot{width:22px;height:22px;border-radius:50%;background:rgba(61,220,132,.85);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 0 12px #3ddc84}
 .jgv-dot.red{background:rgba(255,79,110,.9);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 0 12px #ff4f6e}
+/* 알쏭달쏭 거래소 */
+.scene.stock{background:url(/img/stock/hall.webp) center/cover}
+.scene.stock::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(8,5,2,.45),rgba(8,5,2,.8))}
+.sxv-co{width:270px;display:grid;gap:4px;padding:12px 14px;border-radius:16px;color:#f3ead6;background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 22%,#16100a),#0f0b07);border:2px solid color-mix(in srgb,var(--cc) 60%,transparent);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.sxv-co .h{display:flex;align-items:center;gap:10px}.sxv-co .h b{font-size:24px}
+.sxv-co strong{font-size:34px;letter-spacing:-.02em}.sxv-co span{font-size:20px;font-weight:900}
+.sxv-co .up,.sxv-pda .up{color:#ff5a6e}.sxv-co .dn,.sxv-pda .dn{color:#4fa3ff}.sxv-co .eq{opacity:.6}
+.sxv-co .v{font-size:18px;line-height:1.4;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.35)}.sxv-co .v b{color:#f1cf86}
+.sxv-face{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:46px;box-shadow:0 0 0 3px #f1cf86,0 6px 14px rgba(0,0,0,.5)}
+.sxv-q{font-size:80px;font-weight:900;color:#f1cf86;text-shadow:0 0 18px #000,0 0 6px #000}
+.sxv-ex{display:flex;align-items:center;gap:12px;font-size:28px}
+.sxv-pda{width:560px;display:grid;gap:10px;padding:16px;border-radius:18px;background:linear-gradient(180deg,#1d150c,#0e0a06);border:3px solid #c9a24a;box-shadow:0 14px 30px rgba(0,0,0,.6)}
+.sxv-pda .r{display:grid;grid-template-columns:40px 1fr 100px 60px 44px 44px;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);color:#f3ead6;font-size:22px}
+.sxv-pda em{font-style:normal;font-size:28px;font-weight:900;text-align:center}
+.sxv-pda i{font-style:normal;height:38px;border-radius:9px;display:grid;place-items:center;font-size:26px;font-weight:900;color:#1a1208;background:linear-gradient(180deg,#f1cf86,#c99a3a);box-shadow:0 3px 0 #6a4a18}
+.sxv-btn{padding:16px 36px;border-radius:16px;font-size:30px;font-weight:900;color:#fff;background:linear-gradient(180deg,#2f7a4e,#1d5233);box-shadow:0 0 0 3px #3ddc84,0 10px 22px rgba(0,0,0,.5)}
+.sxv-rank{width:250px;display:grid;gap:8px;padding:16px;border-radius:16px;background:rgba(10,6,4,.85);border:2px solid rgba(241,207,134,.5);color:#f3ead6;font-size:22px}
+.sxv-rank b{color:#f1cf86;font-size:24px}.sxv-rank div{display:flex;gap:8px}.sxv-rank em{font-style:normal;color:#f1cf86;font-weight:900}.sxv-rank span{margin-left:auto;font-weight:800}
+.sxv-rules{width:1040px;display:grid;padding:8px 18px;border-radius:18px;background:linear-gradient(180deg,#1d150c,#0e0a06);border:3px solid #c9a24a;box-shadow:0 14px 30px rgba(0,0,0,.6)}
+.sxv-rr{display:grid;grid-template-columns:220px 1fr;align-items:center;gap:14px;padding:16px 4px;border-bottom:2px solid rgba(241,207,134,.25);color:#f3ead6}.sxv-rr:last-child{border-bottom:0}
+.sxv-rr .n{display:flex;align-items:center;gap:10px;border-right:3px solid rgba(241,207,134,.5);font-size:24px}
+.sxv-rr .t{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:28px;font-weight:800}
+.sxv-hid{display:inline-flex;gap:3px;vertical-align:middle}.sxv-hid i{width:20px;height:20px;border:3px solid #f3ead6;border-radius:3px;display:block}
+.sxv-hid.nx{outline:4px solid #ffd400;outline-offset:4px;border-radius:4px;box-shadow:0 0 16px rgba(255,212,0,.6)}.sxv-hid.nx i{border-color:#ffe25a}
+.sxv-tl{display:flex;align-items:center;gap:12px;padding:10px 18px;border-radius:99px;background:rgba(10,6,4,.85);border:2px solid rgba(241,207,134,.5);color:#f3ead6;font-size:24px;font-weight:900}
+.sxv-tl b{color:#f1cf86;margin-right:6px}.sxv-tl span{min-width:52px;text-align:center;padding:4px 10px;border-radius:99px;background:#5ae0d6;color:#05211f}.sxv-tl span.all{background:#ff4f6e;color:#fff}
+.sxv-pod{width:150px;display:grid;justify-items:center;gap:6px;padding:14px 8px;border-radius:18px;background:rgba(10,6,4,.85);border:3px solid var(--pc);color:#fff}
+.sxv-pod .f{font-size:60px}.sxv-pod b{font-size:28px;color:var(--pc)}.sxv-pod span{display:flex;align-items:center;gap:4px;font-size:28px;font-weight:900}.sxv-pod img{width:40px;height:40px}
