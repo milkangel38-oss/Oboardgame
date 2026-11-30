@@ -591,3 +591,12 @@ export function sfxForMove(gameId, move) {
   if (gameId === 'omok' || gameId === 'janggi') return; // 돌·말은 놓을 때 자기 소리가 있어요
   sfxFlip();
 }
+// 딸깍딸깍 — 버튼 누를 때 (짧은 플라스틱 클릭 두 번)
+export function sfxClick() {
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.003, p = 0.95 + Math.random() * 0.1;
+  burst(t, 0.012, 'bandpass', 3800 * p, 3, 0.22);
+  tone(t, 2100 * p, 0.018, 'square', 0.035, sfxBus, 0.001);
+  burst(t + 0.055, 0.01, 'bandpass', 2900 * p, 3, 0.16);
+  tone(t + 0.055, 1600 * p, 0.015, 'square', 0.025, sfxBus, 0.001);
+}

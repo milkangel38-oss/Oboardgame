@@ -1863,7 +1863,7 @@ function recordIfFinished(room) {
 let fsByUs = false;
 function setGameFull(on) {
   document.documentElement.classList.toggle('gfull', !!on);
-  if (!on) document.querySelector('.gmenu')?.remove();
+  if (!on) { document.querySelector('.gmenu')?.remove(); document.documentElement.classList.remove('ax-modal'); }
 }
 function exitOurFull() {
   try { screen.orientation?.unlock?.(); } catch { /* 지원 안 함 */ }
@@ -2164,7 +2164,7 @@ function drawRoom($main, room, game) {
 
 // 고를 때 '톡' 소리: 게임 화면 안의 버튼·카드·토큰을 누르면 (실시간 조작 게임은 빼요)
 let latestGameId = '';
-const NO_TAP_GAMES = new Set(['merge', 'kkumtle', 'assassin', 'typing']);
+const NO_TAP_GAMES = new Set(['merge', 'kkumtle', 'assassin', 'typing', 'stock']); // stock(알쏭달쏭 거래소)은 자기 딸깍 소리를 내요
 const QUIET_MOVES = /^(tick|deal|chat|say|ping|pos|move_pos|heartbeat|next)$/;
 document.addEventListener('pointerdown', (e) => {
   const $a = e.target.closest?.('.game-area');

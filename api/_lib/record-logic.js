@@ -14,7 +14,7 @@ const GAMES = {
   memorypoker: { min: 2, max: 3, server: true },
   numbers: { min: 4, max: 3 },
   seedpoker: { min: 6, max: 3 },
-  stock: { min: 3, max: 5, server: true }, // 미스터리 거래소
+  stock: { min: 4, max: 8, server: true }, // 알쏭달쏭 거래소 (1위 = 인원수)
   typing: { min: 6, max: 2 },
   underdog: { min: 2, max: 3 },
 };
