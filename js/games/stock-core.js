@@ -29,20 +29,25 @@ const jo = (w, k) => w + J[k][batchim(w) ? 0 : 1];
 
 // ── 회사 이름: 앞 2글자 + 업종 2글자 ──
 const PREFIX = ['한빛', '푸른', '금빛', '새솔', '다온', '별빛', '누리', '하늘', '바다', '은하', '다솜', '가람', '마루', '아라', '해솔', '한결', '온새', '미르'];
-const PAIRS = [['테크', '전자'], ['해운', '조선'], ['제과', '식품'], ['건설', '철강'], ['제약', '생명'], ['항공', '여행'], ['게임', '엔터'], ['화학', '정유'], ['은행', '증권'], ['통신', '방송'], ['의류', '패션'], ['유통', '마트']];
+// 업종 14개 = 관련 업종 7쌍. 판마다 14개 중 7개를 뽑아요.
+// 같은 쌍 두 업종이 함께 뽑히면 앞글자를 같게(예: 한빛테크·한빛전자) → 판마다 짝이 0~3쌍으로 달라져요
+const PAIRS = [['테크', '전자'], ['해운', '조선'], ['제과', '식품'], ['건설', '철강'], ['제약', '생명'], ['게임', '엔터'], ['은행', '증권']];
 export const INDUSTRY = {
   테크: ['💻', '#8b7bff'], 전자: ['📱', '#6b9bff'], 해운: ['🚢', '#3d8bff'], 조선: ['⚓', '#4fb3d9'], 제과: ['🍪', '#d4a04a'], 식품: ['🥫', '#e07a4a'],
-  건설: ['🏗️', '#f0a030'], 철강: ['🔩', '#9aa4b2'], 제약: ['💊', '#ff6b8a'], 생명: ['🧬', '#3ddc84'], 항공: ['✈️', '#5ac8fa'], 여행: ['🧳', '#ffb84d'],
-  게임: ['🎮', '#c77dff'], 엔터: ['🎤', '#ff5ac8'], 화학: ['⚗️', '#7ff3a6'], 정유: ['🛢️', '#c9a227'], 은행: ['🏦', '#4aa3ff'], 증권: ['📊', '#ff6b4a'],
-  통신: ['📡', '#5ae0d6'], 방송: ['📺', '#b2a4ff'], 의류: ['👕', '#ff8fb1'], 패션: ['👗', '#ff6bd6'], 유통: ['📦', '#d9a066'], 마트: ['🛒', '#7fd36b'],
+  건설: ['🏗️', '#f0a030'], 철강: ['🔩', '#9aa4b2'], 제약: ['💊', '#ff6b8a'], 생명: ['🧬', '#3ddc84'], 게임: ['🎮', '#c77dff'], 엔터: ['🎤', '#ff5ac8'],
+  은행: ['🏦', '#4aa3ff'], 증권: ['📊', '#ff6b4a'],
 };
 export function makeCompanies() {
-  const pre = shuffle(PREFIX), pairs = shuffle(PAIRS);
-  const cos = [];
-  for (let k = 0; k < 3; k++) pairs[k].forEach((ind) => cos.push({ name: pre[k] + ind, ind, fam: k }));
-  const ind = pick(pairs[3]);
-  cos.push({ name: pre[3] + ind, ind, fam: 3 });
-  return shuffle(cos).map((c) => ({ ...c, emoji: INDUSTRY[c.ind][0], color: INDUSTRY[c.ind][1] }));
+  const pre = shuffle(PREFIX);
+  const picked = shuffle(PAIRS.flatMap((pair, k) => pair.map((ind) => ({ ind, pair: k })))).slice(0, 7);
+  const prefixOf = {};
+  const cos = picked.map(({ ind, pair }, i) => {
+    const together = picked.filter((x) => x.pair === pair).length === 2;
+    const key = together ? `p${pair}` : ind;
+    prefixOf[key] ??= pre[Object.keys(prefixOf).length];
+    return { name: prefixOf[key] + ind, ind, fam: together ? pair : 100 + i }; // fam이 같으면 짝 회사
+  });
+  return cos.map((c) => ({ ...c, emoji: INDUSTRY[c.ind][0], color: INDUSTRY[c.ind][1] }));
 }
 
 // ── 주가 규칙 틀 21가지 ──
