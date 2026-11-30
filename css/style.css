@@ -4430,3 +4430,69 @@ html.ax-modal .ghud, html.ax-modal .vdock { visibility: hidden; }
   .ax-wl { font-size: 15px; } .ax-wl-t { font-size: 16px; }
 }
 @media (min-width: 1200px) and (min-height: 640px) { .ax-step button { width: 40px; height: 36px; font-size: 21px; } .ax-step em { font-size: 19px; min-width: 40px; } .ax-quick button { font-size: 12.5px; padding: 6px 8px; } }
+/* 알쏭달쏭 거래소: 오른쪽 칸 = 자산 순위 + 내 프로필 + PDA·규칙·시크릿 */
+.ax-side { grid-column: 5; grid-row: 1 / span 2; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid rgba(241, 207, 134, .25); }
+.ax-side .ax-rank { grid-column: auto; grid-row: auto; border-left: 0; flex: 1; min-height: 0; overflow-y: auto; }
+.ax-rank-t small { font-size: .8em; color: #c9a6ff; }
+.ax-rk.rdy b::after { content: ' ✓'; color: #3ddc84; font-weight: 900; }
+.ax-lock { font-style: normal; font-size: .95em; }
+.ax-me { display: grid; justify-items: center; gap: 3px; padding: 6px 4px 4px; border-top: 2px solid rgba(241, 207, 134, .55); }
+.ax-me .ax-face .pf { width: 40px; height: 40px; font-size: 19px; box-shadow: 0 0 0 2.5px #f1cf86; }
+.ax-me.rdy .ax-face .pf { box-shadow: 0 0 0 2.5px #3ddc84; }
+.ax-me .ax-uname { max-width: 100%; }
+.ax-me .ax-tools { display: flex; justify-content: center; gap: 4px; }
+.ax-tool.secret { border-color: rgba(185, 140, 255, .75); } .ax-tool.secret small { color: #c9a6ff; }
+.ax-tool svg { width: 30px; height: 30px; } .ax-tool.secret.used { opacity: .45; filter: grayscale(.7); }
+/* SECRET 칸 */
+.ax-co.secret { border-color: rgba(185, 140, 255, .7); background: repeating-linear-gradient(135deg, rgba(60, 40, 90, .55) 0 8px, rgba(30, 20, 46, .55) 8px 16px), #120c1a; }
+.ax-secret { height: 28px; display: grid; place-items: center; border-radius: 5px; background: rgba(0, 0, 0, .45); font-family: Georgia, serif; font-weight: 900; letter-spacing: .25em; color: #c9a6ff; text-shadow: 0 0 8px rgba(185, 140, 255, .6); font-size: 13px; }
+.ax-co.secret .ax-co-p strong { color: #c9a6ff; letter-spacing: .08em; font-size: .9em; }
+.ax-pr.secret { border-color: rgba(185, 140, 255, .55); background: rgba(80, 50, 120, .18); }
+.ax-sec-t { font-family: Georgia, serif; font-weight: 900; letter-spacing: .12em; color: #c9a6ff; }
+.ax-wl-n { font-size: 11px; color: #c9a6ff; line-height: 1.4; }
+/* 시크릿 창 */
+.sec-win { width: min(620px, 100%); }
+.ax-sec { display: grid; gap: 10px; padding: 12px 14px 14px; }
+.ax-sec p { margin: 0; font-size: 13px; line-height: 1.55; opacity: .9; } .ax-sec p b { color: #f1cf86; }
+.ax-sec-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.ax-sec-co { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--cc) 55%, transparent); background: rgba(0, 0, 0, .35); color: #f3ead6; font-weight: 800; font-size: 13px; }
+.ax-sec-co.on { border-color: #c9a6ff; background: rgba(120, 80, 190, .35); box-shadow: 0 0 0 2px #c9a6ff; }
+.ax-sec-used { padding: 10px; border-radius: 10px; background: rgba(120, 80, 190, .2); border: 1px solid rgba(185, 140, 255, .5); font-size: 13px; } .ax-sec-used b { color: #f1cf86; }
+/* 규칙 메모 */
+.ax-rr-t button.hid { all: unset; display: inline-flex; gap: 2px; align-items: center; cursor: pointer; padding: 2px 1px; border-radius: 3px; }
+.ax-rr-t button.hid i { width: 11px; height: 11px; border: 2px solid #f3ead6; border-radius: 2px; display: block; }
+.ax-rr-t button.hid:hover i, .ax-rr-t button.hid.at i { border-color: #8fd3ff; }
+.ax-rr-t button.hid.nx { outline: 2.5px solid #ffd400; outline-offset: 3px; box-shadow: 0 0 10px rgba(255, 212, 0, .45); }
+.ax-rr-t button.hid.nx i { border-color: #ffe25a; }
+.ax-rr-t button.hid.memo span { padding: 0 6px; border: 1.5px dashed #8fd3ff; border-radius: 5px; color: #8fd3ff; font-weight: 800; font-style: italic; }
+.ax-rr-t button.hid.at { box-shadow: 0 0 0 2px #8fd3ff; }
+.ax-memo-ed { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; background: rgba(60, 120, 170, .18); border: 1px solid rgba(143, 211, 255, .5); }
+.ax-memo-ed span { font-size: 12px; font-weight: 800; color: #8fd3ff; }
+.ax-memo-ed input { flex: 1; min-width: 110px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(143, 211, 255, .6); background: rgba(0, 0, 0, .5); color: #fff; font-size: 14px; }
+.ax-memo-ed button { padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(241, 207, 134, .5); background: rgba(0, 0, 0, .4); color: #f3ead6; font-weight: 800; font-size: 12.5px; }
+.ax-memo-ed button.ok { background: linear-gradient(180deg, #f1cf86, #c99a3a); color: #1a1208; border: 0; }
+@media (orientation: portrait) {
+  .ax-side { grid-column: 1 / -1; grid-row: auto; border-left: 0; border-top: 1px solid rgba(241, 207, 134, .25); }
+  .ax-memo-ed { grid-column: 1; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .ax-me { grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: 5px; padding: 3px 2px 2px; }
+  .ax-me .ax-face .pf { width: 26px; height: 26px; font-size: 13px; } .ax-me .ax-uname { font-size: 10.5px; }
+  .ax-me .ax-tools { grid-column: 1 / -1; justify-self: stretch; } .ax-me .ax-tool { width: auto; flex: 1; }
+  .ax-tool svg { width: 22px; height: 22px; }
+  .ax-secret { height: 20px; font-size: 11px; }
+  .ax-main { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(126px, 150px); }
+}
+@media (min-width: 1200px) and (min-height: 640px) {
+  .ax-side .ax-rank { padding: 6px 10px; }
+  .ax-me { gap: 6px; padding: 10px 6px 6px; } .ax-me .ax-face .pf { width: 64px; height: 64px; font-size: 28px; }
+  .ax-me .ax-uname { font-size: 15px; } .ax-me .ax-tool { width: 66px; } .ax-tool svg { width: 44px; height: 44px; }
+  .ax-secret { height: clamp(56px, 13vh, 130px); font-size: 26px; }
+  .ax-rr-t button.hid i { width: 14px; height: 14px; } .ax-memo-ed input { font-size: 16px; }
+  .ax-sec p { font-size: 15px; } .ax-sec-co { font-size: 15px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .ax-me { grid-template-areas: 'face name' 'tools tools'; grid-template-columns: auto minmax(0, 1fr); }
+  .ax-me .ax-uname { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ax-me .ax-tools { gap: 3px; } .ax-me .ax-tool { min-width: 0; padding: 2px 0 1px; }
+}

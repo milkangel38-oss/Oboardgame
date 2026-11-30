@@ -15,6 +15,9 @@ export const rewardsFor = (n) => Array.from({ length: n }, (_, i) => n - i);
 // 규칙 하나가 통째로 공개되는 라운드 (그 라운드가 끝나면) + 마지막 라운드 전 라운드가 끝나면 전부 공개
 export const revealRounds = (R) => (R >= 24 ? [5, 10, 15, 20] : [4, 8, 12]);
 export const allRevealRound = (R) => R - 1;
+export const SECRET_LEN = 2; // 시크릿: 쓴 다음 라운드부터 2라운드 동안 그 회사 정보 비공개
+// 지금 라운드에 가려진 회사들 (게임이 끝나면 모두 공개)
+export const hiddenCos = (s) => (s.phase === 'done' ? [] : [...new Set((s.secrets || []).filter((x) => s.round >= x.from && s.round <= x.to).map((x) => x.c))]);
 
 export const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -193,7 +196,10 @@ function resolve(s, now, players) {
     log.push({ r, part: true, text: `🔓 ${r}라운드 공개 · 모든 회사의 규칙이 조금씩 열렸어요` });
     nextOpen = pickNext(masks, revealsLeft(s.rounds, r));
   }
-  const base = { ...s, cash, hold, prices, hist, masks, log, nextOpen, last: { r, buy: B, sell: S, held } };
+  // 시크릿: 이번 라운드에 쓴 시크릿이 다음 라운드부터 효과 (같은 회사·같은 때 겹쳐도 효과는 하나)
+  const secrets = [...(s.secrets || [])];
+  Object.values(s.secretReq || {}).forEach((c) => { if (!secrets.some((x) => x.c === c && x.from === r + 1)) secrets.push({ c, from: r + 1, to: r + SECRET_LEN }); });
+  const base = { ...s, cash, hold, prices, hist, masks, log, nextOpen, secrets, secretReq: {}, last: { r, buy: B, sell: S, held } };
   const assets = Object.fromEntries(s.order.map((u) => [u, totalOf(base, u)]));
   if (r >= s.rounds) {
     const end = { ...base, assets, phase: 'done', orders: {}, ready: {} };
@@ -232,10 +238,18 @@ export function applyMove(state, move, uid, players) {
     const q = Array.isArray(move.orders) ? move.orders.slice(0, n).map((v) => Math.trunc(Number(v) || 0)) : [];
     while (q.length < n) q.push(0);
     q.forEach((k, c) => { if (k < -s.hold[uid][c]) throw new Error(`${s.cos[c].name} 주식이 그만큼 없어요`); if (Math.abs(k) > 100000) throw new Error('__noop'); });
-    if (orderCost(q, s.prices) > s.cash[uid]) throw new Error('현금이 부족해요');
+    const hid = new Set(hiddenCos(s)); // 가격이 가려진 회사는 살 수 있는 만큼만 체결돼요
+    if (orderCost(q.map((k, c) => (hid.has(c) && k > 0 ? 0 : k)), s.prices) > s.cash[uid]) throw new Error('현금이 부족해요');
     const next = { ...s, orders: { ...s.orders, [uid]: q }, ready: { ...s.ready, [uid]: true } };
     if (next.order.every((u) => next.ready[u])) return resolve(next, now, players);
     return { state: next };
+  }
+  if (t === 'secret') {
+    const c = Number(move.c);
+    if (!Number.isInteger(c) || c < 0 || c >= n) throw new Error('회사를 골라 주세요');
+    if (s.secretUsed?.[uid]) throw new Error('시크릿은 한 번만 쓸 수 있어요');
+    if (s.round >= s.rounds) throw new Error('마지막 라운드에는 시크릿을 쓸 수 없어요');
+    return { state: { ...s, secretUsed: { ...(s.secretUsed || {}), [uid]: { c, r: s.round } }, secretReq: { ...(s.secretReq || {}), [uid]: c } } };
   }
   if (t === 'unready') {
     if (!s.ready[uid]) throw new Error('__noop');
@@ -261,14 +275,25 @@ export function deal(room) {
     prices: Array(n).fill(START_PRICE), hist: Array.from({ length: n }, () => [START_PRICE]),
     cash: { ...start }, hold: Object.fromEntries(order.map((u) => [u, Array(n).fill(0)])),
     orders: {}, ready: {}, assets: { ...start }, last: null,
+    secrets: [], secretUsed: {}, secretReq: {},
   };
 }
 export function split(full) {
-  const { rules, masks, cash, hold, orders, ...pub } = full;
+  const { rules, masks, cash, hold, orders, secretUsed, secretReq, ...pub } = full;
   const done = full.phase === 'done';
   pub.ruleView = rules.map((r, i) => masked(r.text, done ? masks[i].map(() => true) : masks[i])); // 가린 낱말은 글자 수만
   pub.ruleLv = rules.map((r) => TEMPLATES[r.t].lv);
+  // 시크릿이 걸린 회사: 주가·그래프·매매 현황·보유총량을 안 보내요. 걸린 동안은 자산 금액도 숨기고 순위만
+  const hid = hiddenCos(full);
+  pub.hidden = hid;
+  if (hid.length) {
+    pub.prices = full.prices.map((p, c) => (hid.includes(c) ? null : p));
+    pub.hist = full.hist.map((h, c) => { if (!hid.includes(c)) return h; const from = Math.min(...full.secrets.filter((x) => x.c === c && full.round >= x.from && full.round <= x.to).map((x) => x.from)); return h.slice(0, from - 1); });
+    if (full.last) pub.last = { ...full.last, buy: full.last.buy.map((v, c) => (hid.includes(c) ? null : v)), sell: full.last.sell.map((v, c) => (hid.includes(c) ? null : v)), held: full.last.held.map((v, c) => (hid.includes(c) ? null : v)) };
+    pub.rankOrder = [...full.order].sort((a, b) => (full.assets[b] || 0) - (full.assets[a] || 0));
+    pub.assets = null;
+  }
   if (done) { pub.hold = hold; pub.cash = cash; }
-  const mine = Object.fromEntries(full.order.map((u) => [u, { cash: cash[u], hold: hold[u], order: orders[u] || null, round: full.round }]));
+  const mine = Object.fromEntries(full.order.map((u) => [u, { cash: cash[u], hold: hold[u], order: orders[u] || null, round: full.round, secret: secretUsed?.[u] || null }]));
   return { pub, mine };
 }
