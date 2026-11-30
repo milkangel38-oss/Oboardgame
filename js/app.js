@@ -1337,7 +1337,7 @@ function renderRoom(code) {
     drawRestartVote(room);
   });
 
-  return () => { closed = true; stopBots(); closeIntro(); closeVoice(); closeEndModal(); endModal.key = ''; closeRestartVote(); unsub(); secretUnsub?.(); roomSecret = null; if (presence) clearInterval(presence); if (rtdbCheck) clearInterval(rtdbCheck); rp?.close(); stopGameBgm(); vol(); };
+  return () => { closed = true; stopBots(); clearBubbleFloats(); closeIntro(); closeVoice(); closeEndModal(); endModal.key = ''; closeRestartVote(); unsub(); secretUnsub?.(); roomSecret = null; if (presence) clearInterval(presence); if (rtdbCheck) clearInterval(rtdbCheck); rp?.close(); stopGameBgm(); vol(); };
 }
 
 // ───────── 방 채팅 (이 방에 들어온 사람끼리만) ─────────
@@ -1668,18 +1668,90 @@ function drawIntro(room, game) {
 // ───────── 게임 중 채팅: 초상화 위 말풍선 ─────────
 const BUBBLE_MS = 6000;
 const gchat = { draft: '', focus: false };
+// 말풍선은 게임 화면 속 내 캐릭터(얼굴) 위에 떠요. 게임 화면에 얼굴이 없으면 왼쪽 프로필 칸에.
+const bubFloats = {}; // uid → { el, t }
+let bubRaf = 0;
+const bubVisible = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 6 && r.height > 6 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+// 게임 화면의 그 사람 얼굴: 화면 안에 보이는 것 먼저, 없으면 스크롤 밖에 있는 것이라도 (말풍선은 화면 끝에 붙여서 보여요)
+const gameEl = (uid, attr) => {
+  const a = document.querySelector('.game-area'); if (!a) return null;
+  const all = [...a.querySelectorAll(`[${attr}="${CSS.escape(uid)}"]`)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 6 && r.height > 6; });
+  return all.find(bubVisible) || all[0] || null;
+};
 function drawBubbles(room) {
   const now = Date.now();
   const last = {};
   (room.chat || []).forEach((m) => { if (now - m.t < BUBBLE_MS && (!room.startedAt || m.t >= room.startedAt - 1000)) last[m.uid] = m; });
   document.querySelectorAll('[data-bub]').forEach(($b) => {
-    const m = last[$b.dataset.bub];
+    const uid = $b.dataset.bub;
+    let m = last[uid];
+    // 게임 화면 안의 자리는 화면이 자주 다시 그려져서 말풍선이 금방 사라져요 → 게임 화면은 얼굴(data-pf)을 따라다니는 말풍선으로
+    if ($b.closest('.game-area') || (m && gameEl(uid, 'data-pf'))) m = null; // 게임 화면에 띄우면 왼쪽 칸에는 안 띄워요
     const key = m ? String(m.t) : '';
     if ($b.dataset.key === key) return; // 같은 말풍선이면 그대로 (애니메이션 유지)
     $b.dataset.key = key;
     $b.innerHTML = m ? `<span class="bub" style="animation-delay:-${now - m.t}ms">${esc(m.text)}</span>` : '';
   });
+  // 게임 화면의 얼굴 위 말풍선 (화면이 다시 그려져도 따라가요)
+  Object.keys(bubFloats).forEach((uid) => { if (!last[uid] || last[uid].t !== bubFloats[uid].t) { bubFloats[uid].el.remove(); delete bubFloats[uid]; } });
+  Object.values(last).forEach((m) => {
+    if (bubFloats[m.uid] || !gameEl(m.uid, 'data-pf')) return;
+    const el = document.createElement('div');
+    el.className = 'bub-float';
+    el.innerHTML = `<span class="bub" style="animation-delay:-${now - m.t}ms">${esc(m.text)}</span>`;
+    document.body.appendChild(el);
+    bubFloats[m.uid] = { el, t: m.t };
+  });
+  if (!bubRaf && Object.keys(bubFloats).length) bubRaf = requestAnimationFrame(moveBubbles);
+  // 게임 화면이 조금 늦게 그려지는 경우를 위해, 말풍선이 떠 있는 동안 잠깐씩 다시 확인해요
+  if (Object.keys(last).length && !bubRetry) bubRetry = setTimeout(() => { bubRetry = 0; if (document.querySelector('.game-area, [data-bub]')) drawBubbles(room); }, 400);
 }
+let bubRetry = 0;
+function moveBubbles() {
+  bubRaf = 0;
+  const now = Date.now();
+  for (const [uid, f] of Object.entries(bubFloats)) {
+    const $t = now - f.t < BUBBLE_MS ? gameEl(uid, 'data-pf') : null;
+    if (now - f.t >= BUBBLE_MS) { f.el.remove(); delete bubFloats[uid]; continue; }
+    if (!$t) { f.el.style.visibility = 'hidden'; continue; }
+    const r = $t.getBoundingClientRect(), w = f.el.offsetWidth;
+    const x = Math.max(w / 2 + 4, Math.min(innerWidth - w / 2 - 4, r.left + r.width / 2));
+    const h = f.el.offsetHeight;
+    const below = r.top < h + 10; // 화면 위쪽 끝이면 얼굴 아래로
+    let y = below ? r.bottom + 6 : r.top - 6 - h;
+    y = Math.max(4, Math.min(innerHeight - h - 6, y)); // 얼굴이 화면 밖(스크롤 아래)이면 화면 끝에 붙여요
+    f.el.classList.toggle('below', below);
+    f.el.classList.toggle('edge', r.top > innerHeight || r.bottom < 0);
+    f.el.style.visibility = '';
+    f.el.style.transform = `translate(${x}px, ${y}px) translateX(-50%)`;
+  }
+  if (Object.keys(bubFloats).length) bubRaf = requestAnimationFrame(moveBubbles);
+}
+// 위쪽 💬 버튼: 왼쪽 칸의 채팅 입력이 보이면 거기로, 안 보이면(넓은 게임판) 화면 아래에 입력창을 띄워요
+function openChatBar(room) {
+  const $in = [...document.querySelectorAll('.gchat input')].find(bubVisible);
+  if ($in) { $in.focus(); return; }
+  document.querySelector('.gchat-bar')?.remove();
+  const $f = document.createElement('form');
+  $f.className = 'gchat-bar';
+  $f.innerHTML = '<input maxlength="60" placeholder="💬 말풍선으로 띄울 말" autocomplete="off" enterkeyhint="send"><button class="btn sm primary">보내기</button><button type="button" class="btn sm" data-x aria-label="닫기">✕</button>';
+  document.body.appendChild($f);
+  const $i = $f.querySelector('input');
+  const close = () => $f.remove();
+  $f.querySelector('[data-x]').onclick = close;
+  $i.onblur = () => setTimeout(() => { if (!$f.contains(document.activeElement)) close(); }, 150);
+  $f.onsubmit = (e) => {
+    e.preventDefault();
+    const text = $i.value.trim();
+    if (!text) return close();
+    const block = room.status === 'playing' && room.game ? getGame(room.gameId)?.chatBlock?.(room.game, user.uid) : '';
+    if (block) { toast(block); return close(); }
+    close();
+    backend.mutateRoom(room.code, (r) => R.chat(r, user.uid, text)).catch((err) => toast(err.message));
+  };
+  $i.focus();
+}
+function clearBubbleFloats() { document.querySelector('.gchat-bar')?.remove(); Object.values(bubFloats).forEach((f) => f.el.remove()); for (const k in bubFloats) delete bubFloats[k]; }
 function bindGameChat($main, room) {
   const $f = $main.querySelector('.gchat');
   if (!$f) return;
@@ -1981,6 +2053,7 @@ function drawRoom($main, room, game) {
       <button class="ghud-b exit" data-gexit title="나가기 (Esc)">⏏<span> 나가기</span></button>
       <span class="ghud-t">${game.emoji} <b>${esc(game.name)}</b> <i>${esc(room.code)}</i></span>
       ${document.fullscreenEnabled ? (() => { const fs = !!document.fullscreenElement; const lab = isPhone() && !game.portrait ? (fs ? '세로모드' : '가로모드') : (fs ? '창 모드' : '전체화면'); return `<button class="ghud-b ghud-lb" data-gfs title="${lab}">${fs ? GFS_OUT : GFS_IN}<small>${lab}</small></button>`; })() : ''}
+      ${gameChat ? '<button class="ghud-b ghud-lb" data-gchatbtn title="채팅 (말풍선으로 떠요)">💬<small>채팅</small></button>' : ''}
       ${isHost ? '<button class="ghud-b ghud-lb" data-grestart title="같은 사람들로 처음부터 다시 시작 (모두 동의 필요)">🔄<small>다시하기</small></button>' : ''}
     </div>` : ''}
     <div class="room-head">
@@ -2030,6 +2103,7 @@ function drawRoom($main, room, game) {
     $main.querySelector('[data-gexit]').onclick = () => gameMenu(true);
     $main.querySelector('[data-gfs]')?.addEventListener('click', () => toggleBrowserFull());
     $main.querySelector('[data-grestart]')?.addEventListener('click', () => $main.querySelector('[data-restart]')?.click());
+    $main.querySelector('[data-gchatbtn]')?.addEventListener('click', () => openChatBar(room));
   }
   $main.querySelector('[data-invite]').onclick = () => invite(room, game);
   const $seatInvite = $main.querySelector('[data-invite-seat]');

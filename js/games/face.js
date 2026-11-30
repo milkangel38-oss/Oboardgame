@@ -4,16 +4,18 @@ import { charSvg as avatarSvg } from '../avatars.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BG = ['#ff4f9a', '#ffb02e', '#3ddc84', '#3d7bff', '#9b5cff', '#ff6b4a', '#14c7c7'];
 
+// data-pf="uid": 게임 화면의 이 얼굴 위로 채팅 말풍선이 떠요
 export function faceHtml(p) {
   const photo = p?.photo || '';
-  if (photo.startsWith('char:')) { const svg = avatarSvg(photo.slice(5)); if (svg) return `<span class="pf char">${svg}</span>`; }
+  const pf = p?.uid ? ` data-pf="${esc(p.uid)}"` : '';
+  if (photo.startsWith('char:')) { const svg = avatarSvg(photo.slice(5)); if (svg) return `<span class="pf char"${pf}>${svg}</span>`; }
   if (photo.startsWith('emoji:')) {
     const [, emo, color] = photo.split(':');
-    return `<span class="pf emoji" style="background:${/^#[0-9a-f]{6}$/i.test(color) ? color : '#555'}">${esc(emo)}</span>`;
+    return `<span class="pf emoji"${pf} style="background:${/^#[0-9a-f]{6}$/i.test(color) ? color : '#555'}">${esc(emo)}</span>`;
   }
-  if (/^(https:|data:image\/)/.test(photo)) return `<img class="pf" src="${esc(photo)}" alt="" referrerpolicy="no-referrer" draggable="false">`;
+  if (/^(https:|data:image\/)/.test(photo)) return `<img class="pf"${pf} src="${esc(photo)}" alt="" referrerpolicy="no-referrer" draggable="false">`;
   const hash = [...(p?.uid || p?.name || '')].reduce((a, c) => a + c.charCodeAt(0), 0);
-  return `<span class="pf init" style="background:${BG[hash % BG.length]}">${esc((p?.name || '?')[0])}</span>`;
+  return `<span class="pf init"${pf} style="background:${BG[hash % BG.length]}">${esc((p?.name || '?')[0])}</span>`;
 }
 
 // 몸통(플레이어 색) + 얼굴(프로필 사진)
