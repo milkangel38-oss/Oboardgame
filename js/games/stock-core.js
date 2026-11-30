@@ -1,5 +1,5 @@
 // 알쏭달쏭 거래소 규칙 (순수 함수) — 서버(/api/game)와 테스트 모드가 함께 써요. 화면 코드는 stock.js.
-// · 회사 7곳: 판마다 이름이 새로 정해져요 (4글자, 같은 앞글자 + 관련 업종 짝 3쌍 + 1곳)
+// · 회사 7곳: 판마다 이름이 새로 정해져요 (4글자, 앞글자는 모두 다르고 업종 14개 중 7개)
 // · 회사마다 숨은 주가 규칙: 21가지 틀 중 7가지를 뽑고 숫자·짝 회사도 판마다 새로
 // · 규칙 문장은 낱말(띄어쓰기) 단위로 가려져 있다가 정해진 라운드에 하나씩 공개돼요
 // 서버만 아는 것: 규칙 전체, 모두의 현금·주식·주문. 각자는 자기 지갑·주문만 받아요.
@@ -29,9 +29,16 @@ const jo = (w, k) => w + J[k][batchim(w) ? 0 : 1];
 
 // ── 회사 이름: 앞 2글자 + 업종 2글자 ──
 const PREFIX = ['한빛', '푸른', '금빛', '새솔', '다온', '별빛', '누리', '하늘', '바다', '은하', '다솜', '가람', '마루', '아라', '해솔', '한결', '온새', '미르'];
-// 업종 14개 = 관련 업종 7쌍. 판마다 14개 중 7개를 뽑아요.
-// 같은 쌍 두 업종이 함께 뽑히면 앞글자를 같게(예: 한빛테크·한빛전자) → 판마다 짝이 0~3쌍으로 달라져요
-const PAIRS = [['테크', '전자'], ['해운', '조선'], ['제과', '식품'], ['건설', '철강'], ['제약', '생명'], ['게임', '엔터'], ['은행', '증권']];
+// 업종 14개 중 판마다 7개를 뽑고, 회사마다 앞글자는 모두 달라요 (이름만 봐서는 관계를 알 수 없게)
+// 대신 업종끼리 은근한 연관이 있어서, 다른 회사를 보고 움직이는 규칙은 연관 업종 회사를 우선으로 골라요
+// (예: 철강이 오르면 조선이 오른다, 은행이 내리면 건설이 내린다)
+const INDS = ['테크', '전자', '해운', '조선', '제과', '식품', '건설', '철강', '제약', '생명', '게임', '엔터', '은행', '증권'];
+export const RELATED = {
+  테크: ['전자', '게임', '증권'], 전자: ['테크', '게임', '조선'], 해운: ['조선', '식품', '철강'], 조선: ['철강', '해운', '전자'],
+  제과: ['식품', '엔터'], 식품: ['제과', '해운', '생명'], 건설: ['철강', '은행'], 철강: ['조선', '건설', '해운'],
+  제약: ['생명', '식품'], 생명: ['제약', '식품'], 게임: ['엔터', '테크', '전자'], 엔터: ['게임', '제과'],
+  은행: ['증권', '건설'], 증권: ['은행', '테크'],
+};
 export const INDUSTRY = {
   테크: ['💻', '#8b7bff'], 전자: ['📱', '#6b9bff'], 해운: ['🚢', '#3d8bff'], 조선: ['⚓', '#4fb3d9'], 제과: ['🍪', '#d4a04a'], 식품: ['🥫', '#e07a4a'],
   건설: ['🏗️', '#f0a030'], 철강: ['🔩', '#9aa4b2'], 제약: ['💊', '#ff6b8a'], 생명: ['🧬', '#3ddc84'], 게임: ['🎮', '#c77dff'], 엔터: ['🎤', '#ff5ac8'],
@@ -39,15 +46,7 @@ export const INDUSTRY = {
 };
 export function makeCompanies() {
   const pre = shuffle(PREFIX);
-  const picked = shuffle(PAIRS.flatMap((pair, k) => pair.map((ind) => ({ ind, pair: k })))).slice(0, 7);
-  const prefixOf = {};
-  const cos = picked.map(({ ind, pair }, i) => {
-    const together = picked.filter((x) => x.pair === pair).length === 2;
-    const key = together ? `p${pair}` : ind;
-    prefixOf[key] ??= pre[Object.keys(prefixOf).length];
-    return { name: prefixOf[key] + ind, ind, fam: together ? pair : 100 + i }; // fam이 같으면 짝 회사
-  });
-  return cos.map((c) => ({ ...c, emoji: INDUSTRY[c.ind][0], color: INDUSTRY[c.ind][1] }));
+  return shuffle(INDS).slice(0, 7).map((ind, i) => ({ name: pre[i] + ind, ind, emoji: INDUSTRY[ind][0], color: INDUSTRY[ind][1] }));
 }
 
 // ── 주가 규칙 틀 21가지 ──
@@ -110,13 +109,13 @@ export function makeRules(cos, R) {
   if (lates.length > 2) chosen = chosen.map((t) => (t === lates[2] ? byLv(TEMPLATES[t].lv).find((u) => !TEMPLATES[u].late && !chosen.includes(u)) || 'grow' : t));
   chosen = shuffle(chosen);
   const rules = chosen.map((t) => ({ t, ...TEMPLATES[t].make(R) }));
-  // 짝 회사 정하기: 같은 앞글자 짝이 있으면 그 회사, late 규칙의 짝은 스스로 움직이는(late 아닌) 회사
+  // 짝 회사 정하기: 연관 업종 회사 우선, late 규칙의 짝은 스스로 움직이는(late 아닌) 회사
   const selfIdx = rules.map((r, i) => (TEMPLATES[r.t].late ? -1 : i)).filter((i) => i >= 0);
   rules.forEach((r, i) => {
     if (!NEEDS_X.has(r.t)) return;
-    const sib = cos.findIndex((c, j) => j !== i && c.fam === cos[i].fam);
-    const okSib = sib >= 0 && (!TEMPLATES[r.t].late || selfIdx.includes(sib));
-    r.x = okSib ? sib : pick((TEMPLATES[r.t].late ? selfIdx : cos.map((_, j) => j)).filter((j) => j !== i));
+    const pool = (TEMPLATES[r.t].late ? selfIdx : cos.map((_, j) => j)).filter((j) => j !== i);
+    const rel = pool.filter((j) => RELATED[cos[i].ind]?.includes(cos[j].ind)); // 연관 업종 회사가 있으면 그쪽으로
+    r.x = pick(rel.length ? rel : pool);
   });
   return rules.map((r, i) => ({ ...r, text: TEMPLATES[r.t].text(r, cos[i].name, r.x != null ? cos[r.x].name : '') }));
 }
