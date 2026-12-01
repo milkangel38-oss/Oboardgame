@@ -27,6 +27,7 @@ import assassin from './assassin.js';
 import dongsang from './dongsang.js';
 import drawrelay from './drawrelay.js';
 import stock from './stock.js';
+import hiddenword from './hiddenword.js';
 import rummikub from './rummikub.js';
 import avalon from './avalon.js';
 import merge from './merge.js';
@@ -51,6 +52,7 @@ export const GAMES = [
   seedpoker,
   memorypoker,
   stock,
+  hiddenword,
   typing,
   assassin,
   dongsang,

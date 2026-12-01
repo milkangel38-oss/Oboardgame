@@ -355,6 +355,8 @@ export const BGM_THEMES = {
   memorypoker: { bpm: 80, key: 65, swing: 0.2, ch: '0M7 4m7 9m7 7D7', mel: '11 . . 9 7 . . . | 7 . 11 . 14 . . . | 12 . . 9 7 . 4 . | 5 . . 7 . . . .', lead: 'vibe', pad: 'sine', bass: 'long', drum: 'brush', echo: 0.4 },
   // 폭풍의 증권시장: 긴박하게 달리는 시장
   stock: { bpm: 132, key: 57, ch: '0m 0m 8M 7M', mel: '12 . 12 15 . 12 10 . | 12 . 7 . 8 . 7 . | 12 . 12 15 . 17 15 . | 14 . 11 . 7 . . .', lead: 'saw', pad: 'saw', padCut: 800, bass: 'pulse', drum: 'drive' },
+  // 히든 워드: 단어를 숨기고 찾는 조용한 추리 (신비로운 벨 + 똑딱)
+  hiddenword: { bpm: 88, key: 62, ch: '0m7 5m7 10M7 7D7', mel: '14 . 12 . 10 . . 9 | 10 . . . 7 . . . | 14 . 17 . 15 14 12 . | 11 . . . 14 . . .', lead: 'bell', pad: 'sine', bass: 'long', drum: 'tick', echo: 0.4 },
   // 타이핑 퀴즈: 경쾌한 퀴즈쇼
   typing: { bpm: 144, key: 60, ch: '0M 9m 5M 7M', mel: '12 . 16 . 19 . 16 . | 16 . 12 . 9 . 12 . | 17 . 21 . 19 17 16 . | 14 . 11 . 7 . . .', lead: 'square', pad: null, bass: 'bounce', drum: 'pop' },
   // 자객 마피아: 어둠 속 긴장감
