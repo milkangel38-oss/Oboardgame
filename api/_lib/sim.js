@@ -9,7 +9,7 @@ const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest
 let lastGood = null;
 async function callModel(model, prompt) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 7000);
+  const timer = setTimeout(() => ctrl.abort(), 4500);
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
@@ -30,7 +30,9 @@ async function gemini(prompt) {
   const list = MODELS();
   if (lastGood && list.includes(lastGood)) list.unshift(...list.splice(list.indexOf(lastGood), 1));
   const errs = [];
+  const t0 = Date.now();
   for (const m of list) {
+    if (Date.now() - t0 > 8000) break; // 서버 시간 제한 안에서 끝내요
     try { const out = await callModel(m, prompt); lastGood = m; gemini.used = m; return out; }
     catch (e) { errs.push(e.message.slice(0, 120)); if (e.status === 400 || e.status === 401 || e.status === 403) break; }
   }
