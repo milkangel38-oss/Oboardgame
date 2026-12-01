@@ -4,10 +4,12 @@
 const HANGUL = /^[가-힣]{1,8}$/;
 const cache = new Map(); // 같은 단어 쌍은 같은 점수 (서버가 켜져 있는 동안)
 
-async function gemini(prompt) {
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+// 모델이 붐비거나(503) 한도(429)·이름 오류(404)면 다음 모델로 넘어가요
+const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-4-hydrogen', 'gemini-flash-lite-latest', 'gemini-2.5-flash'].filter(Boolean))];
+let lastGood = null;
+async function callModel(model, prompt) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
+  const timer = setTimeout(() => ctrl.abort(), 7000);
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
@@ -19,10 +21,20 @@ async function gemini(prompt) {
       }),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(`Gemini ${r.status}: ${j.error?.message || ''}`);
+    if (!r.ok) { const e = new Error(`${model} ${r.status}: ${j.error?.message || ''}`); e.status = r.status; throw e; }
     const text = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
     return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
   } finally { clearTimeout(timer); }
+}
+async function gemini(prompt) {
+  const list = MODELS();
+  if (lastGood && list.includes(lastGood)) list.unshift(...list.splice(list.indexOf(lastGood), 1));
+  const errs = [];
+  for (const m of list) {
+    try { const out = await callModel(m, prompt); lastGood = m; gemini.used = m; return out; }
+    catch (e) { errs.push(e.message.slice(0, 120)); if (e.status === 400 || e.status === 401 || e.status === 403) break; }
+  }
+  throw new Error(errs.join(' / '));
 }
 
 const SCORE_PROMPT = (word, hint) => `너는 단어 추리 게임 '히든 워드'의 유사도 심판이다.
@@ -85,7 +97,7 @@ async function check() {
   try {
     const t = Date.now();
     const j = await gemini(SCORE_PROMPT('사과', '바나나'));
-    return { ok: true, key: `있음 ✅ (${key.length}자)`, model, test: '사과 ↔ 바나나', answer: j, ms: Date.now() - t };
+    return { ok: true, key: `있음 ✅ (${key.length}자)`, model: gemini.used, test: '사과 ↔ 바나나', answer: j, ms: Date.now() - t };
   } catch (e) { return { ok: false, key: `있음 ✅ (${key.length}자)`, model, error: String(e.message || e).slice(0, 300) }; }
 }
 
