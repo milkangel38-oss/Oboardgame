@@ -6,14 +6,22 @@ import { morph } from './morph.js';
 import { dealing } from './server-deal.js';
 import { faceHtml } from './face.js';
 import { bigFlash } from './turn-alert.js';
-import { sfxClick, sfxFlip } from '../sound.js';
-import { MIN_P, MAX_P, MAX_HINTS, STOP_SCORE, STAGES, ENVELOPES, ENV_MS, PICK_MS, HINT_MS, GUESS_MS, REVEAL_MS, rewardsFor, finalResult } from './hiddenword-core.js';
+import { sfxClick, sfxFlip, sfxSubmit, sfxHint, sfxGuessTime, sfxCorrect, sfxWrong, sfxRevealWord } from '../sound.js';
+import { MIN_P, MAX_P, MAX_HINTS, STOP_SCORE, STAGES, ENVELOPES, ENV_MS, PICK_MS, HINT_MS, GUESS_MS, REVEAL_MS, RESULT_MS, rewardsFor, finalResult } from './hiddenword-core.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ENV_COLORS = [['빨강', '#e8453c'], ['주황', '#f28c28'], ['노랑', '#f2c230'], ['초록', '#3daa5c'], ['파랑', '#3b7be0'], ['남색', '#34459e'], ['보라', '#8a4fd1'], ['분홍', '#e86aa6']];
-const ui = { timer: 0, tickTimer: 0, flashed: '', seen: new Set(), envSel: null, wordSel: null, $pop: null };
-const PHASE_MS = { env: ENV_MS, pick: PICK_MS, hint: HINT_MS, guess: GUESS_MS, reveal: REVEAL_MS };
+const ui = { timer: 0, tickTimer: 0, flashed: '', seen: new Set(), turnSeen: '', envSel: null, wordSel: null, $pop: null };
+const PHASE_MS = { env: ENV_MS, pick: PICK_MS, hint: HINT_MS, guess: GUESS_MS, reveal: REVEAL_MS, result: RESULT_MS };
 const fmt = (v) => Number(v).toFixed(1);
+// 힌트가 나오면 화면 가운데에 크게 떴다가 사라져요 (출제자 말고 다른 사람 화면)
+function hintPop(h) {
+  const $p = document.createElement('div');
+  $p.className = `hw-hpop ${h.s >= STOP_SCORE ? 'top' : h.s >= 80 ? 'hot' : h.s >= 50 ? 'warm' : 'cold'} ${h.near ? 'near' : ''}`;
+  $p.innerHTML = `${h.near ? '<small>🤖 AI가 공개한 단어</small>' : '<small>💡 새 힌트</small>'}<b>${esc(h.w)}</b><em>${fmt(h.s)}</em>`;
+  document.body.appendChild($p);
+  setTimeout(() => $p.remove(), 2000);
+}
 const envSvg = (color) => `<svg viewBox="0 0 64 46" aria-hidden="true"><rect x="2" y="2" width="60" height="42" rx="5" fill="${color}" stroke="rgba(0,0,0,.35)" stroke-width="2"/><path d="M3 5l29 22L61 5" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.5"/><path d="M3 43l21-19M61 43L40 24" stroke="rgba(0,0,0,.22)" stroke-width="2"/></svg>`;
 
 function draw(el, ctx) {
@@ -24,11 +32,14 @@ function draw(el, ctx) {
   const faceNo = (u) => face(u).replace(/ data-pf="[^"]*"/, ''); // 말풍선 안 뜨는 작은 얼굴
   const done = s.phase === 'done';
   const setter = s.turnOrder?.[s.ti];
-  const playing = !done && (s.phase === 'hint' || s.phase === 'guess' || s.phase === 'reveal');
+  const playing = !done && ['hint', 'guess', 'result', 'reveal'].includes(s.phase);
   const iAmSetter = playing && setter === me;
   const hints = s.hints || [];
   const stageCount = (st) => hints.filter((h) => h.stage === st && !h.near).length;
   const turnKey = `${s.round}:${s.ti}`;
+  const firstLook = ui.turnSeen !== turnKey; // 이 차례를 처음 그릴 때(새로고침 등)는 이미 나온 힌트를 띄우지 않아요
+  ui.turnSeen = turnKey;
+  const freshHints = [];
 
   // ── 위: 출제자 + 라운드 + 차 + 시간 ──
   const top = `<div class="hw-top">
@@ -41,7 +52,7 @@ function draw(el, ctx) {
   // ── 힌트판: 1·2·3차 × (95.0~99.9 / 0.0~94.9) ──
   const chip = (h, idx) => {
     const k = `${turnKey}:${idx}`, fresh = !ui.seen.has(k);
-    if (fresh) ui.seen.add(k);
+    if (fresh) { ui.seen.add(k); if (!firstLook) freshHints.push(h); }
     return `<span class="hw-chip ${h.s >= STOP_SCORE ? 'top' : h.s >= 80 ? 'hot' : h.s >= 50 ? 'warm' : 'cold'} ${h.near ? 'near' : ''} ${fresh ? 'new' : ''}">
       <b>${esc(h.w)}</b><em>${fmt(h.s)}</em>${h.near ? '<i class="ai">🤖 AI</i>' : ''}${h.test ? '<i class="tst">테스트</i>' : ''}</span>`;
   };
@@ -66,6 +77,7 @@ function draw(el, ctx) {
   } else if (iAmSetter) ctl = `<div class="hw-ctl msg"><span class="lbl red">제시어</span><span class="hw-word">${esc(sec?.hidden || '')}</span><span>${s.phase === 'guess' ? '🤔 다른 사람들이 정답을 고르는 중…' : ''}</span></div>`;
   else if (s.phase === 'hint') ctl = `<div class="hw-ctl msg">💡 <b>${nm(setter)}</b>님이 힌트를 내는 중… 힌트와 유사도를 보고 제시어를 추리하세요</div>`;
   else if (s.phase === 'guess') ctl = `<div class="hw-ctl msg">${sec?.guess ? `✅ 내 답 <b>${esc(sec.guess)}</b> · 다른 사람을 기다리는 중…` : '🎯 정답 입력 창에 답을 적어 주세요'}</div>`;
+  else if (s.phase === 'result' && s.last) ctl = `<div class="hw-ctl rv wrong">❌ 오답! 아무도 못 맞혔어요 · 출제자 +${s.last.setterPts}점 <small>곧 ${s.stage + 1}차 힌트가 시작돼요</small></div>`;
   else if (s.phase === 'reveal' && s.last) {
     const L = s.last;
     ctl = `<div class="hw-ctl rv"><span>제시어 <b class="hw-word big">${esc(L.word || '')}</b></span><span>${L.right.length ? `🎉 ${L.right.map(nm).join(', ')} 정답! +${L.pts}점` : `😶 아무도 못 맞혔어요 · 출제자 +${L.setterPts}점`}</span></div>`;
@@ -75,10 +87,10 @@ function draw(el, ctx) {
   } else ctl = `<div class="hw-ctl msg">✉️ ${s.phase === 'env' ? '봉투를 고르는 중…' : '제시어를 고르는 중…'}</div>`;
 
   // ── 참가자 프로필 (말풍선이 여기서 떠요) ──
-  const answers = s.phase === 'reveal' ? s.last?.answers || {} : null;
+  const answers = s.phase === 'reveal' || s.phase === 'result' ? s.last?.answers || {} : null;
   const people = `<div class="hw-people">${s.turnOrder.map((u) => `<div class="hw-pp ${u === setter && playing ? 'setter' : ''} ${u === me ? 'me' : ''}">
       <span class="hw-ppf">${face(u)}${s.phase === 'guess' && u !== setter && s.guessed?.[u] ? '<i class="ok">✓</i>' : ''}</span>
-      <b>${nm(u)}</b>${u === setter && playing ? '<small class="tag">출제자</small>' : answers && u in answers ? `<small class="ans ${answers[u] && answers[u] === s.last.word ? 'ok' : ''}">${answers[u] ? esc(answers[u]) : '안 냄'}</small>` : ''}
+      <b>${nm(u)}</b>${u === setter && playing ? '<small class="tag">출제자</small>' : answers && u in answers ? `<span class="hw-ansbig ${answers[u] && s.last.right.includes(u) ? 'ok' : 'no'}">${answers[u] ? esc(answers[u]) : '안 냄'}<i>${s.last.right.includes(u) ? '⭕' : '❌'}</i></span>` : ''}
     </div>`).join('')}</div>`;
   const chat = `<form class="hw-chat" data-chat><span class="lbl">채팅</span><input maxlength="60" autocomplete="off" placeholder="말하면 내 프로필에 말풍선이 떠요" enterkeyhint="send"><button class="btn sm">보내기</button></form>`;
 
@@ -95,7 +107,12 @@ function draw(el, ctx) {
     <div class="hw-left">${myWords.length ? myWords.map((w) => `<span class="${w === sec?.used && s.round === 2 ? 'used' : ''} ${w === sec?.pick ? 'now' : ''}">${esc(w)}</span>`).join('') : '<small>봉투를 고르면 보여요</small>'}</div>
   </div>`;
 
-  morph(el, `<div class="hw"><div class="hw-l">${top}${board}${ctl}${people}${chat}</div><div class="hw-r">${rankBox}${meBox}</div></div>`);
+  const wrongs = s.wrongs || [];
+  const wrongBox = `<div class="hw-wrong"><div class="hw-rt">❌ 오답 리스트 <small>${playing ? `${nm(setter)}의 제시어` : ''}</small></div>
+    ${wrongs.length ? Array.from({ length: STAGES }, (_, i) => i + 1).filter((st) => wrongs.some((w) => w.stage === st)).map((st) => `<div class="hw-wl"><em>${st}차</em>${wrongs.filter((w) => w.stage === st).map((w) => `<span><b>${esc(w.w)}</b><small>${nm(w.u)}</small></span>`).join('')}</div>`).join('') : '<small class="hw-none">아직 오답이 없어요</small>'}</div>`;
+  morph(el, `<div class="hw"><div class="hw-l">${top}${board}${ctl}${people}${chat}</div><div class="hw-r">${rankBox}${meBox}${wrongBox}</div></div>`);
+  // 새 힌트: 소리 + (출제자 말고) 화면 가운데 크게
+  freshHints.forEach((h, k) => setTimeout(() => { sfxHint(h.s); if (!iAmSetter) hintPop(h); }, k * 700));
 
   // ── 새 창 (body에 붙여요: 게임판의 흐림 효과 때문에 화면 기준으로 못 띄우는 문제) ──
   let pop = '';
@@ -134,9 +151,9 @@ function draw(el, ctx) {
   ui.$pop.onclick = el.onclick = (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.env != null) { sfxClick(); ui.envSel = Number(b.dataset.env); draw(el, ctx); return; }
-    if (b.matches('[data-envok]')) { sfxClick(); const i = ui.envSel; ui.envSel = null; sendMove({ type: 'env', i }); return; }
+    if (b.matches('[data-envok]')) { sfxFlip(); const i = ui.envSel; ui.envSel = null; sendMove({ type: 'env', i }); return; }
     if (b.dataset.word != null) { sfxClick(); ui.wordSel = b.dataset.word; draw(el, ctx); return; }
-    if (b.matches('[data-wordok]')) { sfxClick(); const w = ui.wordSel; ui.wordSel = null; sendMove({ type: 'pick', w }); return; }
+    if (b.matches('[data-wordok]')) { sfxSubmit(); const w = ui.wordSel; ui.wordSel = null; sendMove({ type: 'pick', w }); return; }
     if (b.matches('[data-stop]')) { sfxClick(); sendMove({ type: 'stop' }); }
   };
   [...el.querySelectorAll('form[data-form]'), ...ui.$pop.querySelectorAll('form[data-form]')].forEach((f) => {
@@ -144,7 +161,7 @@ function draw(el, ctx) {
       e.preventDefault();
       const inp = f.querySelector('input'), w = inp.value.trim();
       if (!w) return;
-      sfxClick(); inp.value = '';
+      sfxSubmit(); inp.value = '';
       sendMove({ type: f.dataset.form, w }, { onError: () => { inp.value = w; } });
     };
   });
@@ -171,10 +188,14 @@ function draw(el, ctx) {
   const key = `${s.round}:${s.ti}:${s.stage}:${s.phase}`;
   if (key !== ui.flashed) {
     ui.flashed = key;
-    if (s.phase === 'hint' && s.stage > 1 && s.last && !s.last.end) bigFlash(`😶 아무도 못 맞혔어요<small>출제자 +${s.last.setterPts}점 · ${s.stage}차 힌트로!</small>`, 2000, 'sx-note');
+    if (s.phase === 'result') { sfxWrong(); bigFlash(`❌ 오답!<small>아무도 못 맞혔어요 · 출제자 +${s.last?.setterPts || 0}점 · 곧 ${s.stage + 1}차 힌트</small>`, 2200, 'sx-note'); }
+    else if (s.phase === 'hint' && s.stage > 1) bigFlash(`💡 ${s.stage}차 힌트<small>${iAmSetter ? '새 힌트를 내 주세요' : '새 힌트를 기다려요'}</small>`, 1400, 'sx-note');
     else if (s.phase === 'hint' && s.stage === 1) bigFlash(`🔍 ${nm(setter)} 출제${iAmSetter ? ' (나)' : ''}<small>${iAmSetter ? '내 제시어를 숨기면서 힌트를 내요' : '힌트로 제시어를 추리해요'}</small>`, 1600, 'sx-note');
-    else if (s.phase === 'guess') { sfxFlip(); bigFlash(`🎯 정답 시간!<small>${iAmSetter ? '다른 사람들이 답을 내요' : '정답 입력 창에 답을 적어요'}</small>`, 1300, 'sx-note'); }
-    else if (s.phase === 'reveal' && s.last?.word) bigFlash(`제시어: ${esc(s.last.word)}<small>${s.last.right.length ? '정답자가 나왔어요!' : '아무도 못 맞혔어요'}</small>`, 2200, 'sx-note');
+    else if (s.phase === 'guess') { sfxGuessTime(); bigFlash(`🎯 정답 시간!<small>${iAmSetter ? '다른 사람들이 답을 내요' : '정답 입력 창에 답을 적어요'}</small>`, 1300, 'sx-note'); }
+    else if (s.phase === 'reveal' && s.last?.word) {
+      if (s.last.right.length) sfxCorrect(); else { sfxWrong(); setTimeout(sfxRevealWord, 700); }
+      bigFlash(`${s.last.right.length ? '⭕ 정답!' : '❌ 오답!'} 제시어: ${esc(s.last.word)}<small>${s.last.right.length ? `${s.last.right.map(nm).join(', ')} 정답 +${s.last.pts}점` : `아무도 못 맞혔어요 · 출제자 +${s.last.setterPts}점`}</small>`, 2400, 'sx-note');
+    }
     else if (s.phase === 'pick' && s.round === 2) bigFlash('2라운드!<small>점수 2배 · 남은 단어 중 제시어를 골라요</small>', 1800, 'sx-note');
   }
 }

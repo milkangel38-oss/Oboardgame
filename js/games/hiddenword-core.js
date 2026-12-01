@@ -16,7 +16,7 @@ export const ENVELOPES = 8;
 export const MAX_HINTS = 10;
 export const STOP_SCORE = 95;
 export const STAGES = 3;
-export const ENV_MS = 25000, PICK_MS = 40000, HINT_MS = 180000, GUESS_MS = 60000, REVEAL_MS = 7000;
+export const ENV_MS = 25000, PICK_MS = 40000, HINT_MS = 180000, GUESS_MS = 60000, REVEAL_MS = 7000, RESULT_MS = 5000;
 export const rewardsFor = (n) => Array.from({ length: n }, (_, i) => n - i);
 export const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const norm = (w) => String(w || '').replace(/\s+/g, '').trim();
@@ -92,7 +92,7 @@ function takeEnv(s, uid, i, now) {
 }
 const freeEnvs = (s) => Array.from({ length: ENVELOPES }, (_, i) => i).filter((i) => !Object.values(s.envOf).includes(i));
 
-const startTurn = (s, now) => ({ ...s, phase: 'hint', stage: 1, hints: [], guesses: {}, deadline: now + HINT_MS });
+const startTurn = (s, now) => ({ ...s, phase: 'hint', stage: 1, hints: [], guesses: {}, wrongs: [], deadline: now + HINT_MS });
 
 function startRound(s, now) {
   // 2라운드 출제 순서: 점수가 낮은 사람부터
@@ -135,8 +135,11 @@ function resolveGuess(s, now) {
     last = { r: s.round, setter, stage: s.stage, word: s.stage >= STAGES ? word : null, right: [], setterPts: s.stage * mult, answers, miss, end: s.stage >= STAGES };
   }
   const log = [...s.log, last.end ? { r: s.round, setter, word, hints: s.hints, right, stage: s.stage } : null].filter(Boolean);
-  if (!last.end) next = { ...s, scores, log, last, phase: 'hint', stage: s.stage + 1, guesses: {}, deadline: now + HINT_MS };
-  else next = { ...s, scores, log, last, phase: 'reveal', guesses: s.guesses, deadline: now + REVEAL_MS };
+  // 오답 목록 (이번 출제자 차례 동안 모아요)
+  const wrongs = [...(s.wrongs || []), ...guessers.filter((u) => s.guesses[u] && !right.includes(u)).map((u) => ({ stage: s.stage, u, w: s.guesses[u] }))];
+  // 아무도 못 맞혔으면 결과(오답)를 잠깐 보여 준 뒤 다음 차 힌트로
+  if (!last.end) next = { ...s, scores, log, last, wrongs, phase: 'result', deadline: now + RESULT_MS };
+  else next = { ...s, scores, log, last, wrongs, phase: 'reveal', guesses: s.guesses, deadline: now + REVEAL_MS };
   return next;
 }
 
@@ -174,6 +177,7 @@ export function applyMove(state, move, uid, players, env = {}) {
     if (s.phase === 'pick') return withResult(finishPick(s, now), players);
     if (s.phase === 'hint') return withResult(endHints(s, env.ai || localAI(aiNeeds(s, move, uid, now) || { word: s.hidden[setterOf(s)] }), now), players);
     if (s.phase === 'guess') return withResult(resolveGuess(s, now), players);
+    if (s.phase === 'result') return { state: { ...s, phase: 'hint', stage: s.stage + 1, guesses: {}, deadline: now + HINT_MS } };
     if (s.phase === 'reveal') return withResult(nextTurn(s, now), players);
     throw new Error('__noop');
   }

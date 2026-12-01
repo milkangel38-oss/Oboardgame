@@ -602,3 +602,47 @@ export function sfxClick() {
   burst(t + 0.055, 0.01, 'bandpass', 2900 * p, 3, 0.16);
   tone(t + 0.055, 1600 * p, 0.015, 'square', 0.025, sfxBus, 0.001);
 }
+
+// ── 히든 워드 효과음 ──
+// 힌트 등장: 유사도가 높을수록 높고 밝게 '슈웅-띵', 95 이상은 반짝이 꼬리
+export function sfxHint(score = 50) {
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.01, v = Math.max(0, Math.min(100, score));
+  burst(t, 0.18, 'bandpass', 900 + v * 25, 1.2, 0.12, 3000 + v * 40); // 슈웅
+  const base = 60 + Math.round(v / 8);
+  tone(t + 0.14, f(base), 0.35, 'triangle', 0.16, sfxBus, 0.004);
+  tone(t + 0.14, f(base + (v >= 50 ? 7 : 3)), 0.3, 'sine', 0.08, sfxBus, 0.004);
+  if (v >= 80) tone(t + 0.22, f(base + 12), 0.4, 'sine', 0.1, sfxBus, 0.004);
+  if (v >= 95) for (let k = 0; k < 7; k++) tone(t + 0.3 + k * 0.05, f(base + 19 + (k % 3) * 5), 0.18, 'sine', 0.06, sfxBus, 0.003);
+}
+// 정답 시간 시작: 똑딱 두 번 + 올라가는 음
+export function sfxGuessTime() {
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.01;
+  [0, 0.16].forEach((d) => burst(t + d, 0.03, 'bandpass', 2600, 4, 0.25));
+  [67, 71, 74].forEach((m, k) => tone(t + 0.3 + k * 0.08, f(m), 0.2, 'square', 0.05, sfxBus, 0.003));
+}
+// 정답!: 팡파레
+export function sfxCorrect() {
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.01;
+  [[72, 0], [76, 0.1], [79, 0.2], [84, 0.32]].forEach(([m, d]) => { tone(t + d, f(m), d > 0.3 ? 0.7 : 0.18, 'square', 0.07, sfxBus, 0.004); tone(t + d, f(m - 12), 0.25, 'triangle', 0.1, sfxBus, 0.004); });
+  for (let k = 0; k < 8; k++) tone(t + 0.45 + k * 0.04, f(88 + (k % 4) * 3), 0.15, 'sine', 0.05, sfxBus, 0.003);
+}
+// 오답: 뿌우- 내려가는 소리
+export function sfxWrong() {
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.01;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.55);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 0.02); g.gain.setValueAtTime(0.13, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200;
+  o.connect(lp); lp.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.62);
+}
+// 제시어 공개: 두근 + 짠
+export function sfxRevealWord() {
+  if (!ensure()) return; resume();
+  const t = ctx.currentTime + 0.01;
+  [0, 0.22].forEach((d) => tone(t + d, 70, 0.18, 'sine', 0.3, sfxBus, 0.005));
+  [72, 79, 84].forEach((m) => tone(t + 0.5, f(m), 0.6, 'triangle', 0.09, sfxBus, 0.005));
+}
