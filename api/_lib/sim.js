@@ -1,11 +1,11 @@
 // 히든 워드 유사도 심판 (Gemini). 키는 Vercel 환경변수 GEMINI_API_KEY 에만 넣어요 (GitHub·채팅에 붙여 넣지 말기).
-// 모델은 GEMINI_MODEL 로 바꿀 수 있어요 (기본: gemini-flash-latest).
+// 모델은 GEMINI_MODEL 로 바꿀 수 있어요 (기본: gemini-flash-lite-latest, 붐비면 다음 모델).
 // 키가 없으면 localAI(흉내 점수)를 써요 → 화면에 '테스트 점수'로 표시돼요.
 const HANGUL = /^[가-힣]{1,8}$/;
 const cache = new Map(); // 같은 단어 쌍은 같은 점수 (서버가 켜져 있는 동안)
 
 // 모델이 붐비거나(503) 한도(429)·이름 오류(404)면 다음 모델로 넘어가요
-const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-4-hydrogen', 'gemini-flash-lite-latest', 'gemini-2.5-flash'].filter(Boolean))];
+const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-4-hydrogen', 'gemini-2.5-flash'].filter(Boolean))];
 let lastGood = null;
 async function callModel(model, prompt) {
   const ctrl = new AbortController();
@@ -94,7 +94,7 @@ async function askAI(req, localAI) {
 // 점검용: 키가 있는지, 실제로 AI가 답하는지 (키 값은 절대 내보내지 않아요)
 async function check() {
   const key = process.env.GEMINI_API_KEY || '';
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
   if (!key) return { ok: false, key: '없음 ❌ (Vercel에 GEMINI_API_KEY가 없거나 Redeploy 전이에요)', model };
   try {
     const t = Date.now();
