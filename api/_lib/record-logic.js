@@ -15,7 +15,7 @@ const GAMES = {
   numbers: { min: 4, max: 3 },
   seedpoker: { min: 6, max: 3 },
   stock: { min: 4, max: 8, server: true }, // 알쏭달쏭 거래소 (1위 = 인원수)
-  hiddenword: { min: 3, max: 7, server: true }, // 히든 워드 (1위 = 인원수)
+  hiddenword: { min: 2, max: 8, server: true }, // 히든 워드 (1위 = 인원수)
   typing: { min: 6, max: 2 },
   underdog: { min: 2, max: 3 },
 };

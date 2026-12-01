@@ -1747,12 +1747,18 @@ function openChatBar(room) {
     e.preventDefault();
     const text = $i.value.trim();
     if (!text) return close();
-    const block = room.status === 'playing' && room.game ? getGame(room.gameId)?.chatBlock?.(room.game, user.uid) : '';
-    if (block) { toast(block); return close(); }
     close();
-    backend.mutateRoom(room.code, (r) => R.chat(r, user.uid, text)).catch((err) => toast(err.message));
+    sendRoomChat(room, text);
   };
   $i.focus();
+}
+// 게임 화면 안의 채팅칸에서도 쓰는 방 채팅 보내기 (말풍선이 프로필에 떠요)
+function sendRoomChat(room, text) {
+  text = String(text || '').trim().slice(0, 60);
+  if (!text) return;
+  const block = room.status === 'playing' && room.game ? getGame(room.gameId)?.chatBlock?.(room.game, user.uid) : '';
+  if (block) { toast(block); return; }
+  backend.mutateRoom(room.code, (r) => R.chat(r, user.uid, text)).catch((err) => toast(err.message));
 }
 function clearBubbleFloats() { document.querySelector('.gchat-bar')?.remove(); Object.values(bubFloats).forEach((f) => f.el.remove()); for (const k in bubFloats) delete bubFloats[k]; }
 function bindGameChat($main, room) {
@@ -2157,6 +2163,7 @@ function drawRoom($main, room, game) {
       players: room.players,
       finished: room.status === 'finished',
       room,
+      chat: (text) => sendRoomChat(room, text),
       secret: roomSecret && roomSecret.match === room.matchId && roomSecret.nonce && roomSecret.nonce === room.game?.nonce ? roomSecret : null,
       sendMove: ((send) => (move, opts) => { if (!opts?.silent && move && !QUIET_MOVES.test(move.type || '') && !NO_TAP_GAMES.has(game.id)) sfxForMove(game.id, move); return send(move && typeof move.text === 'string' && /chat|say/.test(move.type || '') ? { ...move, text: censor(move.text) } : move, opts); })(game.serverMoves
         ? (move, opts) => backend.serverMove(room.code, move).catch((e) => { if (e.message === '__noop') return; opts?.onError?.(e); if (opts?.silent) return; showAlert(e.message); })

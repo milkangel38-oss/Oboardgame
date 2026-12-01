@@ -39,26 +39,27 @@ async function gemini(prompt) {
   throw new Error(errs.join(' / '));
 }
 
-const SCORE_PROMPT = (word, hint) => `너는 단어 추리 게임 '히든 워드'의 유사도 심판이다.
-정답 단어와 힌트 단어가 얼마나 가까운지 0~100 사이 정수로 매겨라.
-기준: 의미가 가까운 정도 40%, 같은 상황·문장에서 함께 쓰이는 정도 30%, 관계(동의어·상위어·하위어·부분·재료·용도 등) 30%.
-- 같은 뜻의 말이나 같은 대상을 가리키는 말: 95~100
-- 아주 밀접한 연관: 80~94 / 분명히 관련 있음: 50~79 / 약한 관련: 20~49 / 거의 무관: 0~19
+const SCORE_PROMPT = (word, hint) => `너는 단어 추리 게임 '히든 워드'의 유사도 심판 AI다.
+제시어와 힌트 단어의 유사도를 아래 세 가지를 종합해 0.0~100.0 사이 수치로 매겨라 (소수 첫째 자리까지).
+1. 의미적 거리: 두 단어의 사전적 정의와 개념적 특징이 얼마나 겹치는가
+2. 문맥적 공생: 두 단어가 한 문장이나 비슷한 맥락 안에서 얼마나 자주 함께 등장하는가
+3. 관계적 구조: 두 단어가 서로 어떤 관계(동의어·상위어·하위어·부분과 전체·재료·도구·용도·원인과 결과 등)로 연결되어 있는가
+참고 범위: 같은 뜻이거나 같은 대상을 가리키는 말 95.0 이상 / 아주 밀접 80~94.9 / 분명히 관련 50~79.9 / 약한 관련 20~49.9 / 거의 무관 0~19.9
 또 힌트가 한국어 명사(고유명사 포함)인지 판정하라.
-정답: "${word}"
+제시어: "${word}"
 힌트: "${hint}"
-JSON만 출력: {"score": 정수, "noun": true 또는 false}`;
+JSON만 출력: {"score": 수치, "noun": true 또는 false}`;
 
-const NEAR_PROMPT = (word, avoid) => `너는 단어 추리 게임 '히든 워드'의 진행자다.
-정답 단어 "${word}"와 아주 가깝지만(유사도 90~94 정도) 정답 자체나 완전한 동의어는 아닌 한국어 명사 하나를 골라라.
-정답의 글자를 그대로 포함하면 안 되고, 다음 단어도 쓰면 안 된다: ${avoid.map((w) => `"${w}"`).join(', ') || '없음'}
+const NEAR_PROMPT = (word, avoid) => `너는 단어 추리 게임 '히든 워드'의 진행 AI다.
+제시어 "${word}"와 의미적 거리·문맥적 공생·관계적 구조를 종합했을 때 가장 가까운 한국어 명사 하나를 골라라. 유사도가 95.0 이상일 만큼 가까워야 한다 (동의어, 같은 대상을 가리키는 다른 말 등).
+단, 제시어 자체는 안 되고, 제시어의 글자를 그대로 포함해도 안 되며, 다음 단어도 쓰면 안 된다: ${avoid.map((w) => `"${w}"`).join(', ') || '없음'}
 JSON만 출력: {"word": "단어"}`;
 
 async function score(word, hint) {
   const k = `${word}|${hint}`;
   if (cache.has(k)) return cache.get(k);
   const j = await gemini(SCORE_PROMPT(word, hint));
-  const out = { score: Math.max(0, Math.min(100, Math.round(Number(j.score) || 0))), noun: j.noun !== false };
+  const out = { score: Math.max(0, Math.min(100, Math.round((Number(j.score) || 0) * 10) / 10)), noun: j.noun !== false };
   cache.set(k, out);
   return out;
 }
@@ -70,7 +71,7 @@ async function near(word, avoid) {
     const w = String(j.word || '').replace(/\s+/g, '');
     if (!HANGUL.test(w) || bad.has(w) || w.includes(word) || word.includes(w)) { bad.add(w); continue; }
     const s = (await score(word, w)).score;
-    return { w, s: Math.min(94, Math.max(s, 85)) };
+    return { w, s: Math.min(99.9, Math.max(s, 95)) }; // 공개 단어는 95 이상으로
   }
   return null;
 }
