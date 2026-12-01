@@ -4603,3 +4603,5 @@ html.ax-modal .ghud, html.ax-modal .vdock { visibility: hidden; }
   .hw-board { grid-template-rows: auto minmax(56px, auto) minmax(210px, auto); } .hw-chip { font-size: 15px; } .hw-colh { font-size: 15px; } .hw-ppf .pf { width: 64px; height: 64px; }
 }
 .hw-chip { max-width: 100%; flex-wrap: wrap; } .hw-chip b, .hw-chip em, .hw-chip .ai, .hw-chip .tst { white-space: nowrap; }
+.ver-bar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3000; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 16px); padding: 8px 10px 8px 14px; border-radius: 99px; background: #1d2450; border: 2px solid #ffe08a; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.hw-ctl.msg { display: block; text-align: center; line-height: 1.5; }

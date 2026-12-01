@@ -113,6 +113,27 @@ export const ART = {
 </svg>`,
 
 
+  // 히든 워드: 색깔 봉투들 + 가려진 단어 카드 + 돋보기 + 유사도 막대
+  hiddenword: `
+<svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="hwBg" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#2a3474"/><stop offset="1" stop-color="#0b0e26"/></radialGradient>
+    <linearGradient id="hwCard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#f1e2bd"/></linearGradient>
+  </defs>
+  <rect width="300" height="420" fill="url(#hwBg)"/>
+  ${[[18, 34, '#e8453c', -14], [212, 26, '#3b7be0', 12], [240, 300, '#8a4fd1', -10], [14, 286, '#3daa5c', 9]].map(([x, y, c, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect width="64" height="44" rx="5" fill="${c}"/><path d="M2 3l30 21L62 3" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3"/></g>`).join('')}
+  <g transform="translate(150 150) rotate(-4)">
+    <rect x="-90" y="-46" width="180" height="92" rx="14" fill="url(#hwCard)" stroke="#c9a24a" stroke-width="4"/>
+    <text x="0" y="16" text-anchor="middle" font-family="'Black Han Sans', sans-serif" font-size="50" fill="#3a2a10" letter-spacing="6">???</text>
+  </g>
+  <g transform="translate(205 205) rotate(-30)">
+    <circle r="44" fill="rgba(160,200,255,.22)" stroke="#ffe08a" stroke-width="9"/>
+    <rect x="-8" y="44" width="16" height="62" rx="7" fill="#ffe08a"/>
+  </g>
+  ${[[96.4, '#ffe08a'], [81.7, '#ffb340'], [55.2, '#3ddc84'], [23.8, '#4f9dff']].map(([v, c], i) => `<g transform="translate(40 ${262 + i * 28})"><rect width="160" height="14" rx="7" fill="rgba(255,255,255,.12)"/><rect width="${v * 1.6}" height="14" rx="7" fill="${c}"/><text x="210" y="13" text-anchor="end" font-family="'Black Han Sans', sans-serif" font-size="16" fill="${c}">${v}</text></g>`).join('')}
+  <text x="150" y="400" text-anchor="middle" font-family="'Black Han Sans', sans-serif" font-size="26" fill="#ffe08a">HIDDEN WORD</text>
+</svg>`,
+
   // 폭풍의 증권시장: 번개 치는 밤하늘 아래 오르내리는 주가 그래프 + 거래소 건물
   stock: `
 <svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">

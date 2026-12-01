@@ -2210,3 +2210,21 @@ async function shareInviteLink(room, game) {
     toast(url);
   }
 }
+
+// ── 새 버전 알림: 배포 전에 열어 둔 탭은 옛날 코드로 돌아가요 (새 게임 화면이 안 나오는 원인) ──
+// 2분마다·화면으로 돌아올 때 서버의 버전을 확인해서 다르면 위쪽에 "새로고침" 띠를 띄워요.
+async function checkVersion() {
+  try {
+    const r = await fetch(`/js/config.js?vc=${Date.now()}`, { cache: 'no-store' });
+    const v = (await r.text()).match(/APP_VERSION\s*=\s*'([^']+)'/)?.[1];
+    if (!v || v === APP_VERSION || document.querySelector('.ver-bar')) return;
+    const $b = document.createElement('div');
+    $b.className = 'ver-bar';
+    $b.innerHTML = `<span>🔄 새 버전(${v})이 나왔어요. 새로고침해야 게임이 제대로 보여요</span><button class="btn sm primary">새로고침</button>`;
+    $b.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild($b);
+  } catch {}
+}
+setTimeout(checkVersion, 15000);
+setInterval(checkVersion, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
