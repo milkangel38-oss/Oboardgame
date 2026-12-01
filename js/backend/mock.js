@@ -3,7 +3,7 @@
 // - 방 데이터: localStorage에 저장 → 같은 브라우저의 다른 탭과 실시간 공유.
 //   초대 링크를 새 탭에 붙여넣으면 "친구"로 입장해 볼 수 있어요.
 import { randomCode } from './code.js';
-import { serverApply } from '../games/server-games.js';
+import { serverApply, SERVER_GAMES } from '../games/server-games.js';
 
 const ROOMS_KEY = 'mbg:rooms';
 const PROFILE_PREFIX = 'mbg:profile:'; // 사람마다 따로 저장 (여러 탭이 동시에 저장해도 덮어쓰지 않게)
@@ -92,12 +92,27 @@ export function createBackend() {
     // 서버가 진행하는 게임 (테스트 모드: 서버 대신 같은 함수를 브라우저에서 실행, 비밀은 localStorage)
     async serverMove(code, move) {
       const me = readUser()?.uid;
-      const rooms = loadRooms();
+      let rooms = loadRooms();
       if (!rooms[code]) throw new Error('방을 찾을 수 없어요');
       const sk = (id) => `og-secret:${code}:${id}`;
       let srv = null; try { srv = JSON.parse(localStorage.getItem(sk('SERVER'))); } catch {}
       let out;
-      try { out = serverApply({ ...rooms[code], code }, srv, me, move); }
+      // 히든 워드: 테스트 모드에서도 서버에 AI 점수만 물어봐요 (안 되면 흉내 점수)
+      let env = {};
+      const core = SERVER_GAMES[rooms[code].gameId];
+      const req = core?.aiNeeds && srv?.full ? core.aiNeeds(srv.full, move, me) : null;
+      if (req) {
+        try {
+          const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 12000);
+          const r = await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ aiTest: req }), signal: ctrl.signal });
+          clearTimeout(t);
+          const j = await r.json();
+          if (j.ok && j.ai) env = { ai: j.ai }; else if (j.error) console.warn('테스트 AI 점수:', j.error);
+        } catch (e) { console.warn('테스트 AI 점수 실패 → 흉내 점수', e.message); }
+        rooms = loadRooms(); if (!rooms[code]) throw new Error('방을 찾을 수 없어요');
+        try { srv = JSON.parse(localStorage.getItem(sk('SERVER'))); } catch {}
+      }
+      try { out = serverApply({ ...rooms[code], code }, srv, me, move, env); }
       catch (e) { if (e.server) localStorage.setItem(sk('SERVER'), JSON.stringify(e.server)); if (e.message === '__noop') return; throw e; }
       localStorage.setItem(sk('SERVER'), JSON.stringify(out.server));
       out.changedMine.forEach((u) => localStorage.setItem(sk(u), JSON.stringify({ ...out.mine[u], match: rooms[code].matchId })));

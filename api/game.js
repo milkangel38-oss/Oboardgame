@@ -15,6 +15,21 @@ const AI_GAMES = {
   splendor: () => import('../js/games/splendor.js'),
 };
 let engine = null;
+const HANGUL = /^[가-힣]{1,8}$/;
+const hits = new Map();
+async function aiTest(req, q) {
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'ip';
+  const now = Date.now(), list = (hits.get(ip) || []).filter((t) => now - t < 600000);
+  if (list.length >= 40) return { ok: false, error: '테스트 AI 점수는 10분에 40번까지예요' };
+  list.push(now); hits.set(ip, list);
+  const word = String(q?.word || ''), hint = q?.hint == null ? null : String(q.hint);
+  const avoid = Array.isArray(q?.near?.avoid) ? q.near.avoid.map(String).filter((w) => HANGUL.test(w)).slice(0, 40) : null;
+  if (!HANGUL.test(word) || (hint != null && !HANGUL.test(hint))) return { ok: false, error: '단어가 올바르지 않아요' };
+  if (!process.env.GEMINI_API_KEY) return { ok: false, error: 'AI 키가 없어요' };
+  const core = await import('../js/games/hiddenword-core.js');
+  try { return { ok: true, ai: await askAI({ word, hint, near: q?.near ? { avoid: avoid || [] } : null }, core.localAI) }; }
+  catch (e) { return { ok: false, error: 'AI 채점이 잠깐 안 돼요' }; }
+}
 const load = async () => (engine ||= await import('../js/games/server-games.js'));
 
 module.exports = async (req, res) => {
@@ -25,8 +40,11 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true, message: '게임 서버 정상 ✅', games: Object.keys(m.SERVER_GAMES) });
     }
     if (req.method !== 'POST') return send(res, 405, { ok: false });
+    const body = await readJson(req);
+    // 테스트 모드(?test)용 AI 점수: 로그인 없이, 한 사람(IP)당 10분에 40번까지
+    if (body?.aiTest) return send(res, 200, await aiTest(req, body.aiTest));
     const uid = await uidFrom(req);
-    const { code, move } = await readJson(req);
+    const { code, move } = body;
     if (!/^[A-Z0-9]{3,12}$/.test(String(code || ''))) return send(res, 400, { ok: false, error: '방 코드가 올바르지 않아요' });
     if (JSON.stringify(move || {}).length > 2000) return send(res, 400, { ok: false, error: '동작이 너무 커요' });
     // AI 플레이어 넣기·빼기 (방장만, 대기 중에만) — 보안 규칙상 브라우저는 다른 자리를 못 만들어서 서버가 대신 해요
