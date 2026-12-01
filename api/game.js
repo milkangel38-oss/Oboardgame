@@ -2,7 +2,7 @@
 // 방 문서에는 공개 정보만, 비밀은 rooms/{code}/secret/SERVER(아무도 못 읽음)와 secret/{uid}(본인만)에 저장해요.
 // GET /api/game — 서버 점검 (게임 규칙 파일을 불러올 수 있는지)
 const { uidFrom, transact, send, readJson, rtdbGet, getDoc } = require('./_lib/google');
-const { askAI } = require('./_lib/sim');
+const { askAI, check } = require('./_lib/sim');
 
 // AI 플레이어가 있는 게임 (js/ai/index.js와 맞춰 주세요)
 const AI_GAMES = {
@@ -20,6 +20,7 @@ const load = async () => (engine ||= await import('../js/games/server-games.js')
 module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
+      if (/[?&]ai=1/.test(req.url || '')) return send(res, 200, { 히든워드_AI_점검: await check() });
       const m = await load();
       return send(res, 200, { ok: true, message: '게임 서버 정상 ✅', games: Object.keys(m.SERVER_GAMES) });
     }

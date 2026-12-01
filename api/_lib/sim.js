@@ -77,4 +77,16 @@ async function askAI(req, localAI) {
   return out;
 }
 
-module.exports = { askAI };
+// 점검용: 키가 있는지, 실제로 AI가 답하는지 (키 값은 절대 내보내지 않아요)
+async function check() {
+  const key = process.env.GEMINI_API_KEY || '';
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  if (!key) return { ok: false, key: '없음 ❌ (Vercel에 GEMINI_API_KEY가 없거나 Redeploy 전이에요)', model };
+  try {
+    const t = Date.now();
+    const j = await gemini(SCORE_PROMPT('사과', '바나나'));
+    return { ok: true, key: `있음 ✅ (${key.length}자)`, model, test: '사과 ↔ 바나나', answer: j, ms: Date.now() - t };
+  } catch (e) { return { ok: false, key: `있음 ✅ (${key.length}자)`, model, error: String(e.message || e).slice(0, 300) }; }
+}
+
+module.exports = { askAI, check };

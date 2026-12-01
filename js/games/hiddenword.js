@@ -35,7 +35,7 @@ function draw(el, ctx) {
 
   // ── 가운데: 힌트 보드 ──
   const hintRow = (h) => `<div class="hw-h ${band(h.s)} ${h.near ? 'near' : ''}">
-    <span class="w">${esc(h.w)}${h.near ? '<i class="ai">🤖 AI 공개</i>' : ''}</span>
+    <span class="w">${esc(h.w)}${h.near ? '<i class="ai">🤖 AI 공개</i>' : ''}${h.test ? '<i class="tst">테스트</i>' : ''}</span>
     <span class="bar"><i style="width:${h.s}%"></i></span>
     <b class="n">${h.s}${h.s >= STOP_SCORE ? ' 🎯' : ''}</b>
   </div>`;
