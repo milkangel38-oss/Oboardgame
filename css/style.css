@@ -4771,3 +4771,6 @@ html.portal-on, html.portal-on body { background: #0c0806; }
 .pt-ribbon.ai { --rb: linear-gradient(180deg, #4fd8ff, #1a7fb8); } .pt-ribbon.ai::before, .pt-ribbon.ai::after { border-color: #0c3a5a; border-top-color: transparent; border-left-color: transparent; }
 .pt-ribbon.soon { --rb: linear-gradient(180deg, #8a8f9f, #4a4f5f); }
 .pt-prof img.avatar { object-fit: cover; border-radius: 50%; }
+.pt-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pt-aimark { flex: none; font-style: normal; font-size: 12px; font-weight: 900; letter-spacing: .06em; color: #4fd8ff; padding: 1px 9px; border-radius: 99px; border: 1.5px solid rgba(79, 216, 255, .7); background: rgba(79, 216, 255, .1); text-shadow: 0 0 8px rgba(79, 216, 255, .5); }
+.pt-ribbon.duel b { letter-spacing: .02em; }

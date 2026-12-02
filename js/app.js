@@ -320,7 +320,8 @@ const COLLAPSE_KEY = 'og:profileCollapsed';
 // 배경 그림·인물·문 없이 깔끔한 웹 포털 모양. 로그인 뒤에는 배경음악이 나오지 않아요.
 const NEW_GAMES = ['hiddenword', 'stock'];
 // 카드 왼쪽 위 리본: 혼자서만 하는 게임 = 솔로, AI와 할 수 있는 게임 = AI, 나머지는 리본 없음
-const RIBBON = (g) => (g.maxPlayers === 1 ? ['솔로', 'solo'] : hasAI(g.id) ? ['AI', 'ai'] : null);
+const RIBBON_OF = { combo: ['1VS1', 'duel'], omok: ['1VS1', 'duel'], janggi: ['1VS1', 'duel'], dongsang: ['협동', 'coop'], drawrelay: ['협동', 'coop'], typing: ['팀전', 'team'], tichu: ['팀전', 'team'], merge: ['솔로', 'solo'] };
+const RIBBON = (g) => RIBBON_OF[g.id] || null;
 // All Games 옆 드롭박스: 게임 성격 (여러 개)
 const GENRES = ['전략', '카드', '두뇌', '암기', '눈치', '순발력', '심리', '추리', '단어', '타일', '파티', '퍼즐'];
 const GENRE_OF = {
@@ -345,7 +346,7 @@ function portalCard(g) {
   const badge = rb ? `<i class="pt-ribbon ${rb[1]}"><b>${rb[0]}</b></i>` : '';
   return `<button class="pt-card ${g.comingSoon ? 'soon' : ''}" data-game="${g.id}" aria-label="${esc(g.name)} 방 만들기">
     <span class="pt-thumb">${g.art}${badge}</span>
-    <span class="pt-info"><b>${esc(g.name)}</b><small>👥 ${playerCount(g)} · ⏱ ${esc(g.duration || '')}</small><span class="pt-tags">${(GENRE_OF[g.id] || []).map((t) => `<i>#${t}</i>`).join('')}</span><span class="pt-desc">${esc(g.description)}</span>
+    <span class="pt-info"><span class="pt-title"><b>${esc(g.name)}</b>${hasAI(g.id) && !g.comingSoon ? '<i class="pt-aimark" title="AI와 함께 할 수 있어요">AI</i>' : ''}</span><small>👥 ${playerCount(g)} · ⏱ ${esc(g.duration || '')}</small><span class="pt-tags">${(GENRE_OF[g.id] || []).map((t) => `<i>#${t}</i>`).join('')}</span><span class="pt-desc">${esc(g.description)}</span>
       ${user ? `<span class="pt-rec" data-rec="${g.id}">${recordLine(g.id)}</span>` : ''}</span>
   </button>`;
 }
@@ -375,9 +376,8 @@ function renderLobby() {
         <a class="pt-logo" href="#/" data-home aria-label="O게임 메인 화면"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
         ${!authed ? `<span class="pt-me">${installCta()}<button class="pt-btn pt-loginbtn" data-login>로그인</button></span>` : `<span class="pt-me">
           <button class="pt-prof" data-sheet="profile" title="내 기록 · 프로필">${avatar(my)}<b>${esc(my.name)}</b><span class="pt-seal">${GARNET}<i data-seal>${s.garnets}</i></span></button>
-          <button class="pt-btn" data-sheet="friends">친구<span class="fr-badge" data-frbadge hidden></span></button>
           <button class="pt-btn gold" data-code>초대 코드</button>
-          ${installCta()}<button class="pt-btn icon" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+          ${installCta()}<button class="pt-btn icon" data-hmenu aria-label="메뉴"><span class="fr-badge" data-frbadge hidden></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </span>`}
       </div>
       ${authed ? `<div class="hmenu pt-menu" hidden>
