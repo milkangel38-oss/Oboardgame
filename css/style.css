@@ -4774,3 +4774,12 @@ html.portal-on, html.portal-on body { background: #0c0806; }
 .pt-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .pt-aimark { flex: none; font-style: normal; font-size: 12px; font-weight: 900; letter-spacing: .06em; color: #4fd8ff; padding: 1px 9px; border-radius: 99px; border: 1.5px solid rgba(79, 216, 255, .7); background: rgba(79, 216, 255, .1); text-shadow: 0 0 8px rgba(79, 216, 255, .5); }
 .pt-ribbon.duel b { letter-spacing: .02em; }
+/* 새 썸네일·배너 그림 */
+.pt-thumb .pt-img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+.pt-card:hover .pt-img { transform: scale(1.05); }
+.pt-slide.big { background: linear-gradient(90deg, rgba(6, 8, 22, .55) 0%, rgba(6, 8, 22, .15) 45%, transparent 70%), var(--bimg) right center / cover no-repeat, #070a1e; }
+.pt-slide-art.wide { aspect-ratio: 16 / 10; width: clamp(240px, 36vw, 470px); transform: translateY(-50%) rotate(2deg); }
+.pt-slide-art.wide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes ptArtW { from { transform: translateY(-46%) rotate(4deg) scale(.96); } to { transform: translateY(-50%) rotate(2deg) scale(1); } }
+.pt-slide.on .pt-slide-art.wide { animation: ptArtW 5s ease forwards; }
+@media (max-width: 720px) { .pt-slide-art.wide { width: 200px; opacity: .5; } .pt-slide.big { background-position: 0 0, 70% center, 0 0; } }

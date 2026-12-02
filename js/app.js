@@ -319,6 +319,10 @@ const COLLAPSE_KEY = 'og:profileCollapsed';
 // 포털 로비: 머리줄(로고·내 정보·친구·메뉴) → 큰 배너(추천 게임) → All Games(분류 탭 + 게임 카드) → 게임 방법 영상 → 바닥글
 // 배경 그림·인물·문 없이 깔끔한 웹 포털 모양. 로그인 뒤에는 배경음악이 나오지 않아요.
 const NEW_GAMES = ['hiddenword', 'stock'];
+// 새 썸네일 그림(16:10)이 있는 게임 · 큰 배너 그림(3:1)이 있는 게임 — 없으면 코드로 그린 그림을 써요
+const THUMBS = new Set(['hiddenword', 'stock', 'splendor', 'avalon', 'omok']);
+const BANNER_IMG = new Set(['hiddenword']);
+const thumbHtml = (g) => (THUMBS.has(g.id) ? `<img class="pt-img" src="/img/thumb/${g.id}.webp" alt="" loading="lazy" decoding="async">` : g.art);
 // 카드 왼쪽 위 리본: 혼자서만 하는 게임 = 솔로, AI와 할 수 있는 게임 = AI, 나머지는 리본 없음
 const RIBBON_OF = { combo: ['1VS1', 'duel'], omok: ['1VS1', 'duel'], janggi: ['1VS1', 'duel'], dongsang: ['협동', 'coop'], drawrelay: ['협동', 'coop'], typing: ['팀전', 'team'], tichu: ['팀전', 'team'], merge: ['솔로', 'solo'] };
 const RIBBON = (g) => RIBBON_OF[g.id] || null;
@@ -345,7 +349,7 @@ function portalCard(g) {
   const rb = g.comingSoon ? ['준비중', 'soon'] : RIBBON(g);
   const badge = rb ? `<i class="pt-ribbon ${rb[1]}"><b>${rb[0]}</b></i>` : '';
   return `<button class="pt-card ${g.comingSoon ? 'soon' : ''}" data-game="${g.id}" aria-label="${esc(g.name)} 방 만들기">
-    <span class="pt-thumb">${g.art}${badge}</span>
+    <span class="pt-thumb">${thumbHtml(g)}${badge}</span>
     <span class="pt-info"><span class="pt-title"><b>${esc(g.name)}</b>${hasAI(g.id) && !g.comingSoon ? '<i class="pt-aimark" title="AI와 함께 할 수 있어요">AI</i>' : ''}</span><small>👥 ${playerCount(g)} · ⏱ ${esc(g.duration || '')}</small><span class="pt-tags">${(GENRE_OF[g.id] || []).map((t) => `<i>#${t}</i>`).join('')}</span><span class="pt-desc">${esc(g.description)}</span>
       ${user ? `<span class="pt-rec" data-rec="${g.id}">${recordLine(g.id)}</span>` : ''}</span>
   </button>`;
@@ -389,8 +393,8 @@ function renderLobby() {
       </div>` : ''}</header>
 
       <section class="pt-hero" aria-label="추천 게임">
-        ${banners.map((b, i) => { const g = getGame(b.id); return `<div class="pt-slide ${i === portal.slide ? 'on' : ''}" style="--tone:${b.tone}" data-slide="${i}">
-          <div class="pt-slide-art">${g.art}</div>
+        ${banners.map((b, i) => { const g = getGame(b.id); const big = BANNER_IMG.has(g.id); return `<div class="pt-slide ${i === portal.slide ? 'on' : ''} ${big ? 'big' : ''}" style="--tone:${b.tone}${big ? `;--bimg:url(/img/banner/${g.id}.webp)` : ''}" data-slide="${i}">
+          ${big ? '' : `<div class="pt-slide-art ${THUMBS.has(g.id) ? 'wide' : ''}">${thumbHtml(g)}</div>`}
           <div class="pt-wrap pt-slide-in">${NEW_GAMES.includes(g.id) ? '<span class="pt-slide-k">新 NEW</span>' : '<span class="pt-slide-k">HOT</span>'}
             <h2>${esc(g.name)}</h2><p>${esc(b.line1)}<br>${esc(b.line2)}</p>
             <button class="pt-play" data-go="${g.id}">▶ 지금 플레이</button></div>
