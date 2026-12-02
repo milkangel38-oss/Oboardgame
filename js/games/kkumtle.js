@@ -107,6 +107,7 @@ export function finalResult(state, players) {
 
 export default {
   id: 'kkumtle',
+  hidden: true, // 목록에서만 숨김 (코드·데이터는 그대로. 나중에 큰 게임으로 따로 만들 예정)
   ownFull: true, // 자체 전체 화면
   name: 'Duck War',
   emoji: '🦆',

@@ -366,7 +366,7 @@ function renderLobby() {
   const my = authed ? me() : null;
   const s = summarize(profile);
   const banners = BANNERS.filter((b) => getGame(b.id));
-  const vids = VIDEO_GAMES.filter((id) => getGame(id) && !getGame(id).comingSoon);
+  const vids = VIDEO_GAMES.filter((id) => getGame(id) && !getGame(id).comingSoon && !getGame(id).hidden);
   if (!vids.includes(portal.vid)) portal.vid = vids[0];
   document.documentElement.classList.add('portal-on');
   $app.innerHTML = `
@@ -449,7 +449,7 @@ function renderLobby() {
 
   // 게임 카드
   const drawGrid = () => {
-    const list = GAMES.filter((g) => !portal.genre || (GENRE_OF[g.id] || []).includes(portal.genre))
+    const list = GAMES.filter((g) => !g.hidden && (!portal.genre || (GENRE_OF[g.id] || []).includes(portal.genre)))
       .sort((a, b) => (a.comingSoon ? 1 : 0) - (b.comingSoon ? 1 : 0) || (NEW_GAMES.includes(b.id) ? 1 : 0) - (NEW_GAMES.includes(a.id) ? 1 : 0));
     const $g = $p.querySelector('[data-grid]');
     $g.innerHTML = list.map(portalCard).join('') || '<p class="pt-empty">아직 게임이 없어요</p>';
