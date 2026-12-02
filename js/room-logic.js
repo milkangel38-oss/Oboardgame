@@ -96,6 +96,26 @@ export function leave(room, uid, reason = 'leave') {
   return room;
 }
 
+// 게임 도중 나가기: 게임을 끝내고 모두 대기실로 (나간 사람도 방에 남아요). 인장 없음
+// 두 단계: ① '중단'으로 끝내기 (서버 게임도 보안 규칙상 이것만 쓸 수 있어요) → ② 대기실로
+export function quitToRoom(room, uid) {
+  const p = room.players[uid];
+  if (!p || room.status !== 'playing') throw new Error('__noop');
+  room.status = 'finished';
+  room.result = { message: `${p.name}님이 게임을 나가서 대기실로 돌아가요 (인장 지급 없음)`, winners: [], aborted: true, toRoom: true };
+  room.intro = null;
+  return room;
+}
+export function backToRoom(room, uid) {
+  if (!room.players[uid] || room.status !== 'finished' || !room.result?.toRoom) throw new Error('__noop');
+  room.status = 'waiting';
+  room.game = null;
+  room.result = null;
+  room.restartVote = null;
+  Object.values(room.players).forEach((q) => { q.ready = !!isBot(q.uid); });
+  return room;
+}
+
 // ── 접속 확인 (게임 중) ──
 // 게임 중인 사람은 몇 초마다 seen 시간을 갱신해요.
 // 누군가 오랫동안 갱신이 없으면(창을 닫음, 화면 꺼짐 등) 나간 것으로 보고 게임을 끝내요.

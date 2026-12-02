@@ -230,7 +230,7 @@ const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigato
 const isInstalled = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; updateInstallBtn(); });
-window.addEventListener('appinstalled', () => { installEvt = null; updateInstallBtn(); toast('📲 홈 화면에 O게임 아이콘이 생겼어요!'); });
+window.addEventListener('appinstalled', () => { installEvt = null; updateInstallBtn(); document.querySelectorAll('[data-install-cta]').forEach((b) => b.remove()); toast('📲 홈 화면에 O게임 아이콘이 생겼어요!'); });
 if ('serviceWorker' in navigator) { const reg = () => navigator.serviceWorker.register('/sw.js').catch(() => {}); if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg); }
 function updateInstallBtn() {
   const show = !isInstalled() && !IN_APP && (installEvt || IS_IOS);
@@ -243,6 +243,14 @@ async function doInstall() {
     const r = await e.userChoice.catch(() => null);
     if (r?.outcome !== 'accepted') installEvt = e; // 취소하면 다음에 다시
     updateInstallBtn(); return;
+  }
+  if (!IS_IOS) { // 안드로이드·PC인데 설치 창을 아직 못 받았을 때: 브라우저 메뉴로 설치
+    const $g = document.createElement('div'); $g.className = 'gmenu';
+    $g.innerHTML = `<div class="gm-box inst"><img src="/img/app/icon-192.png" alt="" width="72" height="72"><div class="gm-t">O게임 앱 설치</div>
+      <ol><li>${IN_APP ? '먼저 <b>크롬 같은 기본 브라우저</b>로 열어 주세요' : '브라우저 오른쪽 위 <b>메뉴(⋮)</b>를 눌러요'}</li><li><b>‘앱 설치’</b> 또는 <b>‘홈 화면에 추가’</b>를 눌러요</li><li>설치하면 아이콘으로 주소창 없이 바로 열려요!</li></ol>
+      <div class="gm-btns"><button class="btn primary block" data-x>알겠어요</button></div></div>`;
+    $g.onclick = (e) => { if (e.target === $g || e.target.closest('[data-x]')) $g.remove(); };
+    document.body.appendChild($g); return;
   }
   // 아이폰 · 아이패드: 사파리 공유 메뉴에서 직접 추가해야 해요
   const $m = document.createElement('div'); $m.className = 'gmenu';
@@ -311,7 +319,17 @@ const COLLAPSE_KEY = 'og:profileCollapsed';
 // 포털 로비: 머리줄(로고·내 정보·친구·메뉴) → 큰 배너(추천 게임) → All Games(분류 탭 + 게임 카드) → 게임 방법 영상 → 바닥글
 // 배경 그림·인물·문 없이 깔끔한 웹 포털 모양. 로그인 뒤에는 배경음악이 나오지 않아요.
 const NEW_GAMES = ['hiddenword', 'stock'];
-const HIT_GAMES = ['splendor', 'skullking', 'lexio', 'rummikub'];
+// 카드 왼쪽 위 리본: 게임 방식
+const PLAY_TYPE = (g) => (g.coopGame ? ['협동', 'coop'] : g.teamGame || g.id === 'kkumtle' ? ['팀전', 'team'] : g.maxPlayers === 2 && g.minPlayers === 2 ? ['1대1', 'duel'] : ['솔로', 'solo']);
+// All Games 옆 드롭박스: 게임 성격 (여러 개)
+const GENRES = ['전략', '카드', '두뇌', '암기', '눈치', '순발력', '심리', '추리', '단어', '타일', '파티', '퍼즐'];
+const GENRE_OF = {
+  numbers: ['눈치', '심리'], mystery: ['추리', '두뇌'], combo: ['순발력', '두뇌'], seedpoker: ['심리', '카드'], memorypoker: ['암기', '카드'],
+  stock: ['추리', '전략'], hiddenword: ['추리', '단어'], typing: ['순발력', '단어', '파티'], assassin: ['심리', '추리', '파티'], dongsang: ['눈치', '단어', '파티'],
+  drawrelay: ['파티', '순발력'], underdog: ['전략', '눈치'], tichu: ['카드', '전략'], chosung: ['단어', '순발력'], rummikub: ['타일', '전략'],
+  merge: ['퍼즐'], omok: ['전략', '두뇌'], janggi: ['전략', '두뇌'], lexio: ['타일', '전략'], skullking: ['카드', '심리'],
+  parade: ['카드', '전략'], kkumtle: ['순발력', '파티'], splendor: ['전략', '카드'], avalon: ['심리', '추리', '파티'],
+};
 const BANNERS = [
   { id: 'hiddenword', tone: '#2a3474', line1: 'AI가 매기는 단어 유사도!', line2: '내 단어는 숨기고, 상대의 단어는 찾아내라' },
   { id: 'stock', tone: '#4a3412', line1: '숨은 규칙을 추리하라', line2: '일곱 회사의 주가, 그 비밀을 먼저 아는 자가 부자가 된다' },
@@ -320,17 +338,20 @@ const BANNERS = [
   { id: 'seedpoker', tone: '#14402a', line1: '낮은 카드에 높은 시드!', line2: '심리 베팅으로 판을 뒤집어라' },
 ];
 const VIDEO_GAMES = ['hiddenword', 'stock', 'splendor', 'skullking', 'lexio', 'seedpoker', 'parade', 'rummikub', 'tichu', 'avalon', 'assassin', 'memorypoker', 'mystery', 'numbers', 'combo', 'underdog', 'omok', 'janggi', 'chosung', 'dongsang', 'drawrelay', 'kkumtle', 'merge', 'typing'];
-const portal = { slide: 0, timer: 0, vid: 'hiddenword' };
+const portal = { slide: 0, timer: 0, vid: 'hiddenword', genre: '' };
 
 function portalCard(g) {
-  const badge = g.comingSoon ? '<i class="pt-badge soon">준비중</i>' : NEW_GAMES.includes(g.id) ? '<i class="pt-badge new">NEW</i>' : HIT_GAMES.includes(g.id) ? '<i class="pt-badge hit">HIT</i>' : '';
+  const [pt, pc] = PLAY_TYPE(g);
+  const badge = `<i class="pt-ribbon ${pc}"><b>${g.comingSoon ? '준비중' : pt}</b></i>`;
   return `<button class="pt-card ${g.comingSoon ? 'soon' : ''}" data-game="${g.id}" aria-label="${esc(g.name)} 방 만들기">
     <span class="pt-thumb">${g.art}${badge}${hasAI(g.id) && !g.comingSoon ? '<i class="pt-ai">🤖 AI</i>' : ''}</span>
-    <span class="pt-info"><b>${esc(g.name)}</b><small>👥 ${playerCount(g)} · ⏱ ${esc(g.duration || '')}</small><span class="pt-desc">${esc(g.description)}</span>
+    <span class="pt-info"><b>${esc(g.name)}</b><small>👥 ${playerCount(g)} · ⏱ ${esc(g.duration || '')}</small><span class="pt-tags">${(GENRE_OF[g.id] || []).map((t) => `<i>#${t}</i>`).join('')}</span><span class="pt-desc">${esc(g.description)}</span>
       ${user ? `<span class="pt-rec" data-rec="${g.id}">${recordLine(g.id)}</span>` : ''}</span>
   </button>`;
 }
 
+// 메뉴 옆 '앱설치로 간편하게 이용하세요' (설치했으면 안 보여요)
+const installCta = () => (isInstalled() ? '' : '<button class="pt-install-cta" data-install-cta><span class="pt-ic-ico">📲</span><span class="pt-ic-t">앱설치로 간편하게 이용하세요</span></button>');
 async function makeRoom(game, $btn) {
   if (!user) return openLogin();
   if (game.comingSoon) return toast('곧 열릴 게임이에요! 조금만 기다려 주세요');
@@ -352,11 +373,11 @@ function renderLobby() {
       <header class="pt-head"><div class="pt-wrap pt-head-in">
         <span class="pt-tag"><b>친구와 함께</b> 즐기는 무료 보드게임 포털</span>
         <a class="pt-logo" href="#/" data-home aria-label="O게임 메인 화면"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
-        ${!authed ? '<span class="pt-me"><button class="pt-btn pt-loginbtn" data-login>로그인</button></span>' : `<span class="pt-me">
+        ${!authed ? `<span class="pt-me">${installCta()}<button class="pt-btn pt-loginbtn" data-login>로그인</button></span>` : `<span class="pt-me">
           <button class="pt-prof" data-sheet="profile" title="내 기록 · 프로필">${avatar(my)}<b>${esc(my.name)}</b><span class="pt-seal">${GARNET}<i data-seal>${s.garnets}</i></span></button>
           <button class="pt-btn" data-sheet="friends">친구<span class="fr-badge" data-frbadge hidden></span></button>
           <button class="pt-btn gold" data-code>초대 코드</button>
-          <button class="pt-btn icon" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+          ${installCta()}<button class="pt-btn icon" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </span>`}
       </div>
       ${authed ? `<div class="hmenu pt-menu" hidden>
@@ -380,7 +401,9 @@ function renderLobby() {
       </section>
 
       <section class="pt-wrap pt-games">
-        <div class="pt-sec-h"><h3>All Games</h3><span class="pt-cnt">${GAMES.filter((g) => !g.comingSoon).length}개의 게임</span></div>
+        <div class="pt-sec-h"><span class="pt-sec-l"><h3>All Games</h3>
+          <select class="pt-genre" data-genre aria-label="게임 종류 고르기"><option value="">전체 게임</option>${GENRES.map((t) => `<option value="${t}" ${portal.genre === t ? 'selected' : ''}>${t} 게임</option>`).join('')}</select></span>
+          <span class="pt-cnt" data-cnt></span></div>
         <div class="pt-grid" data-grid></div>
       </section>
 
@@ -403,6 +426,7 @@ function renderLobby() {
   // 가운데 로고: 메인 화면(맨 위)으로
   $p.querySelector('[data-home]').onclick = (e) => { e.preventDefault(); $p.scrollTo({ top: 0, behavior: 'smooth' }); if (location.hash && location.hash !== '#/') nav('#/'); };
   $p.querySelector('[data-login]')?.addEventListener('click', () => openLogin());
+  $p.querySelector('[data-install-cta]')?.addEventListener('click', doInstall);
   let tick = 0, onProf = null;
   if (authed) {
     bindHeader();
@@ -417,10 +441,11 @@ function renderLobby() {
 
   // 게임 카드
   const drawGrid = () => {
-    const list = [...GAMES]
+    const list = GAMES.filter((g) => !portal.genre || (GENRE_OF[g.id] || []).includes(portal.genre))
       .sort((a, b) => (a.comingSoon ? 1 : 0) - (b.comingSoon ? 1 : 0) || (NEW_GAMES.includes(b.id) ? 1 : 0) - (NEW_GAMES.includes(a.id) ? 1 : 0));
     const $g = $p.querySelector('[data-grid]');
     $g.innerHTML = list.map(portalCard).join('') || '<p class="pt-empty">아직 게임이 없어요</p>';
+    $p.querySelector('[data-cnt]').textContent = `${list.filter((g) => !g.comingSoon).length}개의 게임`;
     hidePreview();
     $g.querySelectorAll('[data-game]').forEach((el) => {
       bindPreview(el, getGame(el.dataset.game));
@@ -428,6 +453,7 @@ function renderLobby() {
     });
   };
   drawGrid();
+  $p.querySelector('[data-genre]').onchange = (e) => { portal.genre = e.target.value; drawGrid(); };
 
   // 배너: 5초마다 넘어가요
   const show = (i) => {
@@ -1206,6 +1232,7 @@ async function fileToAvatar(file) {
 }
 
 // ───────── 게임 방 ─────────
+let toRoomSeen = '';
 function renderRoom(code) {
   $app.innerHTML = `${header()}<main class="wrap"><div class="center muted">방에 들어가는 중…</div></main>`;
   bindHeader();
@@ -1293,6 +1320,11 @@ function renderRoom(code) {
         roomSecret = d;
         if (latest && latest.players?.[user.uid] && $main.isConnected) { lastSig = ''; drawRoom($main, latest, getGame(latest.gameId)); }
       });
+    }
+    // 게임 도중 누가 나가서 '대기실로' 중단된 판: 알려 주고, 대기실로 넘기기가 안 됐으면 누구든 넘겨요
+    if (room.status === 'finished' && room.result?.toRoom) {
+      const k = `${room.code}:${room.matchId}:${room.result.message}`;
+      if (toRoomSeen !== k) { toRoomSeen = k; toast(room.result.message); const uid = user.uid; setTimeout(() => backend.mutateRoom(code, (r) => R.backToRoom(r, uid)).catch(() => {}), 1500); }
     }
     recordIfFinished(room);
     driveBots(room);
@@ -1914,7 +1946,7 @@ function gameMenu(askLeave) {
     $m.querySelector('[data-out]').onclick = ask;
   };
   const ask = () => {
-    $m.innerHTML = `<div class="gm-box"><div class="gm-t">나가시겠습니까?</div><p class="gm-warn">⚠️ 경기 중에 나가면 <b>보상(인장)을 받을 수 없어요.</b></p>
+    $m.innerHTML = `<div class="gm-box"><div class="gm-t">나가시겠습니까?</div><p class="gm-warn">⚠️ 게임이 끝나고 모두 <b>대기실(게임방)</b>로 돌아가요. 이 판의 <b>보상(인장)은 없어요.</b></p>
       <div class="gm-btns row"><button class="btn block" data-x>취소</button><button class="btn block gm-out" data-yes>나가기</button></div></div>`;
     $m.querySelector('[data-x]').onclick = close;
     $m.querySelector('[data-yes]').onclick = () => { close(); window.__leaveConfirmed = true; document.querySelector('[data-leave]')?.click(); };
@@ -2038,7 +2070,7 @@ function drawRoom($main, room, game) {
     </div>` : ''}
     <div class="room-head">
       <div class="room-head-l">
-        <button class="room-back" data-back title="${esc(getCategory(game.category)?.name || '게임장')}(으)로 돌아가기" aria-label="뒤로"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>뒤로</span></button>
+
         <div>
         <div class="eyebrow">${game.deathmatch ? '<span class="dm-chip">⚔ DEATH MATCH</span> ' : ''}${game.teamGame ? '<span class="tg-chip">👥 팀게임</span> ' : ''}${game.coopGame ? '<span class="tg-chip coop">🤝 협동게임</span> ' : ''}${game.emoji} ${esc(game.name)} · ${room.status === 'waiting' ? '대기 중' : room.status === 'playing' ? '게임 중' : '게임 종료'}</div>
         <h2 class="room-code">방 코드 <span class="code">${esc(room.code)}</span></h2>
@@ -2090,15 +2122,15 @@ function drawRoom($main, room, game) {
   if ($seatInvite) $seatInvite.onclick = () => invite(room, game);
   $main.querySelector('[data-leave]').onclick = () => {
     const ok = window.__leaveConfirmed; window.__leaveConfirmed = false; // 게임 화면에서 이미 물어봤으면 다시 묻지 않아요
-    if (room.status === 'playing' && !ok) { askConfirm('게임 중에 나가면 게임이 끝나요. 나갈까요?', { ok: '나가기' }).then((y) => { if (y) { window.__leaveConfirmed = true; $main.querySelector('[data-leave]')?.click(); } }); return; }
+    if (room.status === 'playing' && !ok) { askConfirm('게임 중에 나가면 게임이 끝나고 모두 대기실(게임방)로 돌아가요. 나갈까요?', { ok: '나가기' }).then((y) => { if (y) { window.__leaveConfirmed = true; $main.querySelector('[data-leave]')?.click(); } }); return; }
+    // 게임 도중 나가기 = 게임을 끝내고 이 방의 대기실로 (방에서 나가지는 않아요)
+    if (room.status === 'playing') { const uid = user.uid; backend.mutateRoom(room.code, (r) => R.quitToRoom(r, uid)).then(() => backend.mutateRoom(room.code, (r) => R.backToRoom(r, uid))).catch((e) => { if (e.message !== '__noop') toast(e.message); }); return; }
     const uid = user.uid;
     cleanup?.(); // 방 감시를 먼저 끊어야 나가자마자 자동 재입장되지 않아요
     cleanup = null;
-    // 나가면 이 게임이 있던 게임장으로 돌아가요 (다른 게임을 바로 고를 수 있게)
-    nav(getCategory(game.category) ? `#/cat/${game.category}` : '#/');
+    nav('#/'); // 대기실에서 나가면 메인 화면으로
     backend.mutateRoom(room.code, (r) => R.leave(r, uid)).catch(() => {});
   };
-  $main.querySelector('[data-back]')?.addEventListener('click', () => $main.querySelector('[data-leave]').click());
   $main.querySelector('[data-ready]')?.addEventListener('click', () => act((r) => R.setReady(r, user.uid, !mine.ready)));
   $main.querySelectorAll('[data-kick]').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
