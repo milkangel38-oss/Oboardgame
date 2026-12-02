@@ -319,8 +319,8 @@ const COLLAPSE_KEY = 'og:profileCollapsed';
 // 포털 로비: 머리줄(로고·내 정보·친구·메뉴) → 큰 배너(추천 게임) → All Games(분류 탭 + 게임 카드) → 게임 방법 영상 → 바닥글
 // 배경 그림·인물·문 없이 깔끔한 웹 포털 모양. 로그인 뒤에는 배경음악이 나오지 않아요.
 const NEW_GAMES = ['hiddenword', 'stock'];
-// 카드 왼쪽 위 리본: 게임 방식
-const PLAY_TYPE = (g) => (g.coopGame ? ['협동', 'coop'] : g.teamGame || g.id === 'kkumtle' ? ['팀전', 'team'] : g.maxPlayers === 2 && g.minPlayers === 2 ? ['1대1', 'duel'] : ['솔로', 'solo']);
+// 카드 왼쪽 위 리본: 혼자서만 하는 게임 = 솔로, AI와 할 수 있는 게임 = AI, 나머지는 리본 없음
+const RIBBON = (g) => (g.maxPlayers === 1 ? ['솔로', 'solo'] : hasAI(g.id) ? ['AI', 'ai'] : null);
 // All Games 옆 드롭박스: 게임 성격 (여러 개)
 const GENRES = ['전략', '카드', '두뇌', '암기', '눈치', '순발력', '심리', '추리', '단어', '타일', '파티', '퍼즐'];
 const GENRE_OF = {
@@ -341,10 +341,10 @@ const VIDEO_GAMES = ['hiddenword', 'stock', 'splendor', 'skullking', 'lexio', 's
 const portal = { slide: 0, timer: 0, vid: 'hiddenword', genre: '' };
 
 function portalCard(g) {
-  const [pt, pc] = PLAY_TYPE(g);
-  const badge = `<i class="pt-ribbon ${pc}"><b>${g.comingSoon ? '준비중' : pt}</b></i>`;
+  const rb = g.comingSoon ? ['준비중', 'soon'] : RIBBON(g);
+  const badge = rb ? `<i class="pt-ribbon ${rb[1]}"><b>${rb[0]}</b></i>` : '';
   return `<button class="pt-card ${g.comingSoon ? 'soon' : ''}" data-game="${g.id}" aria-label="${esc(g.name)} 방 만들기">
-    <span class="pt-thumb">${g.art}${badge}${hasAI(g.id) && !g.comingSoon ? '<i class="pt-ai">🤖 AI</i>' : ''}</span>
+    <span class="pt-thumb">${g.art}${badge}</span>
     <span class="pt-info"><b>${esc(g.name)}</b><small>👥 ${playerCount(g)} · ⏱ ${esc(g.duration || '')}</small><span class="pt-tags">${(GENRE_OF[g.id] || []).map((t) => `<i>#${t}</i>`).join('')}</span><span class="pt-desc">${esc(g.description)}</span>
       ${user ? `<span class="pt-rec" data-rec="${g.id}">${recordLine(g.id)}</span>` : ''}</span>
   </button>`;
@@ -435,8 +435,16 @@ function renderLobby() {
     drawFriends();
     friendListeners.add(drawFriends);
     tick = setInterval(drawFriends, 20000);
-    onProf = () => { const t = summarize(profile); const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets; refreshGameRecords(); };
+    // 프로필(사진·이름·인장)은 로그인 직후 조금 늦게 와요 → 오면 머리줄을 다시 그려요
+    onProf = () => {
+      const t = summarize(profile), m2 = me();
+      const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets;
+      const $pf = $p.querySelector('.pt-prof');
+      if ($pf && m2) { $pf.querySelector('.avatar')?.remove(); $pf.insertAdjacentHTML('afterbegin', avatar(m2)); const $n = $pf.querySelector('b'); if ($n) $n.textContent = m2.name; }
+      refreshGameRecords();
+    };
     profileListeners.add(onProf);
+    if (profile) onProf();
   }
 
   // 게임 카드

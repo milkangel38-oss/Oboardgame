@@ -4768,3 +4768,6 @@ html.portal-on, html.portal-on body { background: #0c0806; }
   .pt-head-in { position: relative; }
 }
 @media (max-width: 1000px) { .pt-tag { display: none; } .pt-head-in { grid-template-columns: auto 1fr; } .pt-prof b { display: none; } }
+.pt-ribbon.ai { --rb: linear-gradient(180deg, #4fd8ff, #1a7fb8); } .pt-ribbon.ai::before, .pt-ribbon.ai::after { border-color: #0c3a5a; border-top-color: transparent; border-left-color: transparent; }
+.pt-ribbon.soon { --rb: linear-gradient(180deg, #8a8f9f, #4a4f5f); }
+.pt-prof img.avatar { object-fit: cover; border-radius: 50%; }
