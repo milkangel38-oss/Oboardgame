@@ -12,7 +12,6 @@ import { sfxTap, sfxForMove, primeSounds, startThemeBgm, stopGameBgm, getVolume,
 import { createVoice } from './voice.js';
 import { bindPreview, hidePreview, justPreviewed } from './preview.js';
 import { emblem, titleHtml, smoke, loadingOverlay } from './start.js';
-import { mountHall, WALKERS, walkerImg, DOOR_ORDER } from './hall.js';
 import { AI, hasAI, thinkDelay } from './ai/index.js';
 
 const $app = document.getElementById('app');
@@ -172,8 +171,8 @@ function route() {
   const firstLoad = !loadedOnce;
   loadedOnce = true;
   armGuard();
-  // BGM: 시작 화면 → 홀 → 게임장까지 이어지고, 방(게임)에 들어가면 각 게임 음악으로 바뀌어요
-  if (m) stopBgm(); else hallBgm();
+  // 로그인 뒤 로비에서는 배경음악을 끄고, 방(게임)에 들어가면 각 게임 음악이 나와요
+  stopBgm();
   const after = sessionStorage.getItem('mbg:after');
   if (after) {
     sessionStorage.removeItem('mbg:after');
@@ -182,7 +181,7 @@ function route() {
   const cat = hash.match(/^\/cat\/([a-z]+)$/);
   if (!m) setPresence({ state: 'lobby' });
   if (m) cleanup = renderRoom(m[1].toUpperCase());
-  else if (cat && getCategory(cat[1])) renderCategory(getCategory(cat[1]));
+  else if (cat && getCategory(cat[1])) cleanup = renderLobby(cat[1]);
   else cleanup = renderLobby();
   if (firstLoad) {
     const prev = cleanup;
@@ -354,77 +353,156 @@ function bindHeader() {
 // ───────── 로비 (게임 선택) ─────────
 const COLLAPSE_KEY = 'og:profileCollapsed';
 
-// 내 캐릭터(참가자 실루엣): 프로필에 저장, 없으면 uid로 정해요
-function myWalker() {
-  const v = Number(profile?.walker);
-  if (v >= 1 && v <= WALKERS.length) return v;
-  let h = 0; for (const ch of String(user?.uid || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return (h % WALKERS.length) + 1;
+// 포털 로비: 머리줄(로고·내 정보·친구·메뉴) → 큰 배너(추천 게임) → All Games(분류 탭 + 게임 카드) → 게임 방법 영상 → 바닥글
+// 배경 그림·인물·문 없이 깔끔한 웹 포털 모양. 로그인 뒤에는 배경음악이 나오지 않아요.
+const NEW_GAMES = ['hiddenword', 'stock'];
+const HIT_GAMES = ['splendor', 'skullking', 'lexio', 'rummikub'];
+const BANNERS = [
+  { id: 'hiddenword', tone: '#2a3474', line1: 'AI가 매기는 단어 유사도!', line2: '내 단어는 숨기고, 상대의 단어는 찾아내라' },
+  { id: 'stock', tone: '#4a3412', line1: '숨은 규칙을 추리하라', line2: '일곱 회사의 주가, 그 비밀을 먼저 아는 자가 부자가 된다' },
+  { id: 'splendor', tone: '#123a4a', line1: '보석으로 쌓는 상인의 길', line2: '귀족의 방문을 받아 최고의 상인이 되어라' },
+  { id: 'skullking', tone: '#3a1220', line1: '몇 판을 이길까? 정확히 맞혀라', line2: '해적들의 예측 트릭 테이킹 대결' },
+  { id: 'seedpoker', tone: '#14402a', line1: '낮은 카드에 높은 시드!', line2: '심리 베팅으로 판을 뒤집어라' },
+];
+const VIDEO_GAMES = ['hiddenword', 'stock', 'splendor', 'skullking', 'lexio', 'seedpoker', 'parade', 'rummikub', 'tichu', 'avalon', 'assassin', 'memorypoker', 'mystery', 'numbers', 'combo', 'underdog', 'omok', 'janggi', 'chosung', 'dongsang', 'drawrelay', 'kkumtle', 'merge', 'typing'];
+const portal = { cat: 'all', slide: 0, timer: 0, vid: 'hiddenword' };
+
+function portalCard(g) {
+  const badge = g.comingSoon ? '<i class="pt-badge soon">준비중</i>' : NEW_GAMES.includes(g.id) ? '<i class="pt-badge new">NEW</i>' : HIT_GAMES.includes(g.id) ? '<i class="pt-badge hit">HIT</i>' : '';
+  return `<button class="pt-card ${g.comingSoon ? 'soon' : ''}" data-game="${g.id}" aria-label="${esc(g.name)} 방 만들기">
+    <span class="pt-thumb">${g.art}${badge}${hasAI(g.id) && !g.comingSoon ? '<i class="pt-ai">🤖 AI</i>' : ''}</span>
+    <span class="pt-info"><b>${esc(g.name)}</b><small>${esc(getCategory(g.category)?.name || '')} · 👥 ${playerCount(g)}</small><span class="pt-desc">${esc(g.description)}</span>
+      <span class="pt-rec" data-rec="${g.id}">${recordLine(g.id)}</span></span>
+  </button>`;
 }
 
-function renderLobby() {
+async function makeRoom(game, $btn) {
+  if (game.comingSoon) return toast('곧 열릴 게임이에요! 조금만 기다려 주세요');
+  if ($btn) $btn.disabled = true;
+  try { const code = await backend.createRoom((c) => R.newRoom(c, game, me())); nav(`#/room/${code}`); }
+  catch (e) { toast(e.message); if ($btn) $btn.disabled = false; }
+}
+
+function renderLobby(catId) {
   const my = me();
   const s = summarize(profile);
-  const doors = DOOR_ORDER.map((id) => {
-    const c = getCategory(id);
-    return { id, name: esc(c?.name || id), count: GAMES.filter((g) => g.category === id && !g.comingSoon).length };
-  });
+  if (catId) portal.cat = catId;
+  const banners = BANNERS.filter((b) => getGame(b.id));
+  const vids = VIDEO_GAMES.filter((id) => getGame(id) && !getGame(id).comingSoon);
+  if (!vids.includes(portal.vid)) portal.vid = vids[0];
+  document.documentElement.classList.add('portal-on');
   $app.innerHTML = `
-    <main class="hall" aria-label="게임장 홀">
-      <div class="hall-hud hh-top">
-        <button class="hh-seal" data-sheet="profile" aria-label="O의 인장 ${s.garnets}개, 내 기록 보기">${GARNET}<b data-seal>${s.garnets}</b></button>
-        <span class="hh-sp"></span>
-        <button class="hh-menu hh-bgm" data-hbgm aria-label="배경음악"></button>
-        <button class="hh-menu" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <main class="portal">
+      <header class="pt-head"><div class="pt-wrap pt-head-in">
+        <span class="pt-tag"><b>친구와 함께</b> 즐기는 무료 보드게임 포털</span>
+        <a class="pt-logo" href="#/" aria-label="O게임 홈"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
+        <span class="pt-me">
+          <button class="pt-prof" data-sheet="profile" title="내 기록 · 프로필">${avatar(my)}<b>${esc(my.name)}</b><span class="pt-seal">${GARNET}<i data-seal>${s.garnets}</i></span></button>
+          <button class="pt-btn" data-sheet="friends">친구<span class="fr-badge" data-frbadge hidden></span></button>
+          <button class="pt-btn gold" data-code>초대 코드</button>
+          <button class="pt-btn icon" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        </span>
       </div>
-      <div class="hall-hud hh-bot">
-        <span class="hh-sp"></span>
-        <button class="hh-btn" data-sheet="friends">친구<span class="fr-badge" data-frbadge hidden></span></button>
-        <button class="hh-btn gold" data-code>초대 코드 입장</button>
-      </div>
-      <div class="hmenu" hidden>
+      <div class="hmenu pt-menu" hidden>
         <button data-sheet="profile">📜 내 기록 · 프로필</button>
         <button data-sheet="friends">👥 친구</button>
-        <button data-pickme>🎭 내 캐릭터 바꾸기</button>
         <button data-install hidden>📲 앱 설치</button>
         <button data-logout>🔓 로그아웃</button>
         <button data-quit>⏻ 게임 종료</button>
-      </div>
+      </div></header>
+
+      <section class="pt-hero" aria-label="추천 게임">
+        ${banners.map((b, i) => { const g = getGame(b.id); return `<div class="pt-slide ${i === portal.slide ? 'on' : ''}" style="--tone:${b.tone}" data-slide="${i}">
+          <div class="pt-slide-art">${g.art}</div>
+          <div class="pt-wrap pt-slide-in"><span class="pt-slide-k">${NEW_GAMES.includes(g.id) ? '新 ' : ''}${esc(getCategory(g.category)?.name || '')}</span>
+            <h2>${esc(g.name)}</h2><p>${esc(b.line1)}<br>${esc(b.line2)}</p>
+            <button class="pt-play" data-go="${g.id}">▶ 지금 플레이</button></div>
+        </div>`; }).join('')}
+        <button class="pt-arrow l" data-arrow="-1" aria-label="이전"><svg viewBox="0 0 24 48" width="22" height="44" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 2L4 24l16 22"/></svg></button>
+        <button class="pt-arrow r" data-arrow="1" aria-label="다음"><svg viewBox="0 0 24 48" width="22" height="44" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2l16 22L4 46"/></svg></button>
+        <div class="pt-dots">${banners.map((_, i) => `<button class="${i === portal.slide ? 'on' : ''}" data-dot="${i}" aria-label="${i + 1}번 배너"></button>`).join('')}</div>
+      </section>
+
+      <section class="pt-wrap pt-games">
+        <div class="pt-sec-h"><h3>All Games</h3>
+          <div class="pt-tabs">${[{ id: 'all', name: '전체' }, ...CATEGORIES].map((c) => `<button class="${portal.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('')}</div></div>
+        <div class="pt-grid" data-grid></div>
+      </section>
+
+      <section class="pt-wrap pt-video">
+        <div class="pt-vsel"><select data-vid aria-label="게임 방법 영상 고르기">${vids.map((id) => `<option value="${id}" ${id === portal.vid ? 'selected' : ''}>${esc(getGame(id).name)} 게임 방법</option>`).join('')}</select><span>◁ 동영상 선택하기</span></div>
+        <div class="pt-vbox"><video data-vplayer controls preload="metadata" playsinline src="/video/rules/${portal.vid}.mp4"></video></div>
+        <button class="pt-go" data-vgo>${esc(getGame(portal.vid).name)} 바로가기</button>
+      </section>
+
+      <footer class="pt-foot"><div class="pt-wrap">
+        <div class="pt-foot-l"><b>O게임</b> · 친구와 함께하는 온라인 보드게임</div>
+        <div>문의 : milkangel8@naver.com</div>
+        <div>게임 이름은 원작·방송과 관계없이 팬이 만든 놀이용 이름이 포함되어 있어요. Copyright © O게임. All Rights Reserved.</div>
+      </div></footer>
+
       <div class="hsheet" data-s="profile" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="profile" id="profile"></section></div></div>
       <div class="hsheet" data-s="friends" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="panel friends" id="friends"></section></div></div>
     </main>`;
-  const $h = $app.querySelector('.hall');
+  const $p = $app.querySelector('.portal');
   bindHeader();
-  bindBgmBtns($h);
   armGuard();
   drawProfile();
   drawFriends();
   friendListeners.add(drawFriends);
-  const tick = setInterval(drawFriends, 20000); // 접속 끊김 반영
-  const onProf = () => {
-    const t = summarize(profile);
-    const $s = $h.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets;
-    const $t = $h.querySelector('[data-tier]'); if ($t) $t.textContent = `${t.tier.icon} ${t.tier.name}`;
-  };
+  const tick = setInterval(drawFriends, 20000);
+  const onProf = () => { const t = summarize(profile); const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets; refreshGameRecords(); };
   profileListeners.add(onProf);
 
-  const stopHall = mountHall($h, {
-    doors, walker: myWalker(), myName: esc(my.name),
-    onChoose: () => stopBgm(), // 문을 고르면 음악을 잠시 멈춰 발소리 · 문소리가 잘 들리게
-    onDoor: (id) => { nav(`#/cat/${id}`); },
-    onMe: () => pickWalker(),
-  });
+  // 게임 카드
+  const drawGrid = () => {
+    const list = GAMES.filter((g) => portal.cat === 'all' || g.category === portal.cat)
+      .sort((a, b) => (a.comingSoon ? 1 : 0) - (b.comingSoon ? 1 : 0) || (NEW_GAMES.includes(b.id) ? 1 : 0) - (NEW_GAMES.includes(a.id) ? 1 : 0));
+    const $g = $p.querySelector('[data-grid]');
+    $g.innerHTML = list.map(portalCard).join('') || '<p class="pt-empty">아직 게임이 없어요</p>';
+    hidePreview();
+    $g.querySelectorAll('[data-game]').forEach((el) => {
+      bindPreview(el, getGame(el.dataset.game));
+      el.onclick = () => { if (justPreviewed(el)) return; hidePreview(); makeRoom(getGame(el.dataset.game), el); };
+    });
+  };
+  drawGrid();
+  $p.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => {
+    portal.cat = b.dataset.cat;
+    $p.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('on', x === b));
+    drawGrid();
+  }; });
+
+  // 배너: 5초마다 넘어가요
+  const show = (i) => {
+    portal.slide = (i + banners.length) % banners.length;
+    $p.querySelectorAll('.pt-slide').forEach((el, k) => el.classList.toggle('on', k === portal.slide));
+    $p.querySelectorAll('[data-dot]').forEach((el, k) => el.classList.toggle('on', k === portal.slide));
+  };
+  const restart = () => { clearInterval(portal.timer); portal.timer = setInterval(() => show(portal.slide + 1), 5000); };
+  restart();
+  $p.querySelectorAll('[data-arrow]').forEach((b) => { b.onclick = () => { show(portal.slide + Number(b.dataset.arrow)); restart(); }; });
+  $p.querySelectorAll('[data-dot]').forEach((b) => { b.onclick = () => { show(Number(b.dataset.dot)); restart(); }; });
+  $p.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => makeRoom(getGame(b.dataset.go), b); });
+
+  // 게임 방법 영상
+  const $sel = $p.querySelector('[data-vid]'), $v = $p.querySelector('[data-vplayer]'), $vgo = $p.querySelector('[data-vgo]');
+  $sel.onchange = () => { portal.vid = $sel.value; $v.src = `/video/rules/${portal.vid}.mp4`; $vgo.textContent = `${getGame(portal.vid).name} 바로가기`; };
+  $vgo.onclick = () => makeRoom(getGame(portal.vid), $vgo);
 
   // 메뉴 · 시트
-  const $menu = $h.querySelector('.hmenu');
-  $h.querySelector('[data-hmenu]').onclick = (e) => { e.stopPropagation(); $menu.hidden = !$menu.hidden; };
-  $h.addEventListener('click', (e) => { if (!e.target.closest('.hmenu, [data-hmenu]')) $menu.hidden = true; });
-  $h.querySelectorAll('[data-sheet]').forEach((b) => { b.onclick = () => { $menu.hidden = true; $h.querySelector(`.hsheet[data-s="${b.dataset.sheet}"]`).hidden = false; }; });
-  $h.querySelectorAll('.hsheet').forEach(($s) => { $s.onclick = (e) => { if (e.target === $s || e.target.closest('[data-close]')) $s.hidden = true; }; });
-  $h.querySelector('[data-pickme]').onclick = () => { $menu.hidden = true; pickWalker(); };
-  $h.querySelector('[data-quit]').onclick = () => { $menu.hidden = true; exitAsk(); };
-  $h.querySelector('[data-code]').onclick = () => joinByCode();
-  return () => { stopHall(); clearInterval(tick); friendListeners.delete(drawFriends); profileListeners.delete(onProf); };
+  const $menu = $p.querySelector('.pt-menu');
+  $p.querySelector('[data-hmenu]').onclick = (e) => { e.stopPropagation(); $menu.hidden = !$menu.hidden; };
+  $p.addEventListener('click', (e) => { if (!e.target.closest('.hmenu, [data-hmenu]')) $menu.hidden = true; });
+  $p.querySelectorAll('[data-sheet]').forEach((b) => { b.onclick = () => { $menu.hidden = true; $p.querySelector(`.hsheet[data-s="${b.dataset.sheet}"]`).hidden = false; }; });
+  $p.querySelectorAll('.hsheet').forEach(($s) => { $s.onclick = (e) => { if (e.target === $s || e.target.closest('[data-close]')) $s.hidden = true; }; });
+  $p.querySelector('[data-quit]').onclick = () => { $menu.hidden = true; exitAsk(); };
+  $p.querySelector('[data-code]').onclick = () => joinByCode();
+  return () => {
+    clearInterval(portal.timer); clearInterval(tick); hidePreview();
+    friendListeners.delete(drawFriends); profileListeners.delete(onProf); profileListeners.delete(refreshGameRecords);
+    document.documentElement.classList.remove('portal-on');
+  };
 }
 
 // ───────── 휴대폰 뒤로가기 ─────────
@@ -489,7 +567,7 @@ function exitAsk() {
   $m.innerHTML = `<div class="gm-box"><img src="/img/seal-64.webp" alt="" width="48" height="48"><div class="gm-t">게임을 종료하시겠습니까?</div>
     <p class="hint">뒤로가기를 한 번 더 눌러도 종료돼요</p>
     <div class="gm-btns row"><button class="btn block" data-x>계속하기</button><button class="btn block gm-out" data-yes>종료</button></div></div>`;
-  const stay = () => { quitting = false; $m.remove(); armGuard(); if (!/^#\/room\//.test(location.hash)) hallBgm(); };
+  const stay = () => { quitting = false; $m.remove(); armGuard(); };
   $m.onclick = (ev) => { if (ev.target === $m || ev.target.closest('[data-x]')) stay(); };
   $m.querySelector('[data-yes]').onclick = () => quitApp($m.querySelector('.hint'));
   document.body.appendChild($m);
@@ -530,28 +608,6 @@ function joinByCode() {
   };
   document.body.appendChild($m);
   setTimeout(() => $m.querySelector('input').focus(), 50);
-}
-
-function pickWalker() {
-  const cur = myWalker();
-  const $m = document.createElement('div'); $m.className = 'gmenu';
-  $m.innerHTML = `<div class="gm-box wide"><div class="gm-t">내 캐릭터 고르기</div>
-    <div class="wk-grid">${WALKERS.map((w) => `<button class="wk ${w.id === cur ? 'on' : ''}" data-w="${w.id}" aria-label="${w.name}"><img src="${walkerImg(w.id)}" alt=""><small>${w.name}</small></button>`).join('')}</div>
-    <div class="gm-btns"><button class="btn block" data-x>닫기</button></div></div>`;
-  $m.onclick = async (e) => {
-    const b = e.target.closest('[data-w]');
-    if (b) {
-      const v = Number(b.dataset.w);
-      $m.remove();
-      if (v === cur) return;
-      try { await backend.saveProfile(user.uid, { walker: v }); } catch { /* 저장 실패해도 이번엔 바꿔 보여줘요 */ }
-      if (profile) profile.walker = v;
-      route();
-      return;
-    }
-    if (e.target === $m || e.target.closest('[data-x]')) $m.remove();
-  };
-  document.body.appendChild($m);
 }
 
 // ───────── 친구 (요청 → 수락) ─────────
@@ -997,49 +1053,6 @@ $app.addEventListener('pointerdown', (e) => {
 }));
 
 // ───────── 분류별 게임 목록 ─────────
-function renderCategory(c) {
-  const list = GAMES.filter((g) => g.category === c.id);
-  const s = summarize(profile);
-  // 문 안쪽 방: 홀과 같은 어두운 분위기, 게임장마다 다른 빛깔
-  $app.innerHTML = `
-    <main class="croom croom-${c.id}">
-      <div class="croom-bg" aria-hidden="true"></div>
-      <div class="croom-bar">
-        <a class="croom-back" href="#/" aria-label="홀로 돌아가기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>홀로</span></a>
-        <h1 class="croom-title"><i></i>${esc(c.name)}<i></i></h1>
-        <span class="croom-r"><button class="croom-bgm" data-hbgm aria-label="배경음악"></button><span class="croom-seal">${GARNET}<b>${s.garnets}</b></span></span>
-      </div>
-      <p class="croom-desc">${esc(c.desc)}</p>
-      <div class="croom-in">
-      ${list.length
-        ? `<div class="games">${list.map(gameCard).join('')}</div>`
-        : `<div class="panel center"><div style="font-size:42px">${c.icon}</div><p class="muted">아직 게임이 없어요. 곧 추가될 예정이에요!</p></div>`}
-      </div>
-    </main>`;
-  bindHeader();
-  bindBgmBtns($app);
-  profileListeners.add(refreshGameRecords);
-  hidePreview();
-  $app.querySelectorAll('[data-game]').forEach((el) => {
-    bindPreview(el, getGame(el.dataset.game));
-    el.onclick = async () => {
-      const game = getGame(el.dataset.game);
-      if (justPreviewed(el)) return; // 꾹 눌러 미리보기를 본 직후엔 방을 만들지 않아요
-      hidePreview();
-      if (game.comingSoon) return toast('곧 열릴 게임이에요! 조금만 기다려 주세요');
-      el.disabled = true;
-      try {
-        const code = await backend.createRoom((c) => R.newRoom(c, game, me()));
-        nav(`#/room/${code}`);
-      } catch (e) {
-        toast(e.message);
-        el.disabled = false;
-      }
-    };
-  });
-
-}
-
 function drawProfile() {
   const $p = document.getElementById('profile');
   if (!$p) return;
