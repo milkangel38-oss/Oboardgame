@@ -320,8 +320,8 @@ const COLLAPSE_KEY = 'og:profileCollapsed';
 // 배경 그림·인물·문 없이 깔끔한 웹 포털 모양. 로그인 뒤에는 배경음악이 나오지 않아요.
 const NEW_GAMES = ['hiddenword', 'stock'];
 // 새 썸네일 그림(16:10)이 있는 게임 · 큰 배너 그림(3:1)이 있는 게임 — 없으면 코드로 그린 그림을 써요
-const THUMBS = new Set(['hiddenword', 'stock', 'splendor', 'avalon', 'omok']);
-const BANNER_IMG = new Set(['hiddenword']);
+const THUMBS = new Set(['assassin', 'avalon', 'chosung', 'combo', 'dongsang', 'drawrelay', 'hiddenword', 'janggi', 'lexio', 'memorypoker', 'merge', 'mystery', 'numbers', 'omok', 'parade', 'rummikub', 'seedpoker', 'skullking', 'splendor', 'stock', 'tichu', 'typing', 'underdog']);
+const BANNER_IMG = new Set(['hiddenword', 'stock', 'splendor']);
 const thumbHtml = (g) => (THUMBS.has(g.id) ? `<img class="pt-img" src="/img/thumb/${g.id}.webp" alt="" loading="lazy" decoding="async">` : g.art);
 // 카드 왼쪽 위 리본: 혼자서만 하는 게임 = 솔로, AI와 할 수 있는 게임 = AI, 나머지는 리본 없음
 const RIBBON_OF = { combo: ['1VS1', 'duel'], omok: ['1VS1', 'duel'], janggi: ['1VS1', 'duel'], dongsang: ['협동', 'coop'], drawrelay: ['협동', 'coop'], typing: ['팀전', 'team'], tichu: ['팀전', 'team'], merge: ['솔로', 'solo'] };
