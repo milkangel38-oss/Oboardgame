@@ -1,4 +1,4 @@
-// 히든 워드 — 서버가 진행 (내 단어 숨바꼭질은 서버만 알아요)
+// 히든 워드 — 서버가 진행 (내 히든 워드는 서버만 알아요)
 // 유사도(0~100)는 서버(/api/game)가 AI(Gemini)로 매겨서 env.ai로 넘겨줘요. AI 키가 없거나 테스트 모드면 localAI(흉내 점수)를 써요.
 //
 // 진행: 2라운드. 라운드마다 모두 한 번씩 출제자.
@@ -67,7 +67,7 @@ export function aiNeeds(s, move, uid, now = Date.now()) {
 
 export function deal(room) {
   const order = Object.keys(room.players || {}).sort((x, y) => (room.players[x].joinedAt || 0) - (room.players[y].joinedAt || 0));
-  if (order.length < MIN_P || order.length > MAX_P) throw new Error(`단어 숨바꼭질은 ${MIN_P}~${MAX_P}명이에요`);
+  if (order.length < MIN_P || order.length > MAX_P) throw new Error(`유사도 게임은 ${MIN_P}~${MAX_P}명이에요`);
   const pool = shuffle(HW_WORDS);
   const envelopes = Array.from({ length: ENVELOPES }, (_, i) => pool.slice(i * 5, i * 5 + 5));
   const turnOrder = shuffle(order);
@@ -240,7 +240,7 @@ export function split(full) {
   const done = full.phase === 'done';
   pub.picked = Object.fromEntries(full.order.map((u) => [u, !!picks[u]]));
   pub.guessed = Object.fromEntries(full.order.map((u) => [u, !!guesses[u]]));
-  // 끝난 차례의 단어 숨바꼭질은 공개 (log), 진행 중 차례의 단어는 비밀
+  // 끝난 차례의 히든 워드는 공개 (log), 진행 중 차례의 단어는 비밀
   if (done) { pub.allWords = words; }
   pub.envOf = full.envOf; // 누가 어느 색 봉투를 골랐는지 (단어는 비밀)
   const mine = Object.fromEntries(full.order.map((u) => [u, {

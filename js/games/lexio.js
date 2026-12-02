@@ -140,7 +140,7 @@ let ui = { key: '', sel: [] };
 
 export default {
   id: 'lexio',
-  name: '패왕 타일',
+  name: '마작 포커',
   emoji: '🀄',
   category: 'board',
   minPlayers: 3,

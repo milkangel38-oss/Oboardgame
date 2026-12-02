@@ -1,4 +1,4 @@
-// 단어 숨바꼭질 — 화면 (진행은 서버: hiddenword-core.js)
+// 유사도 게임 — 화면 (진행은 서버: hiddenword-core.js)
 // 왼쪽: 출제자·라운드 → 1·2·3차 힌트판(위 칸 95.0~99.9 / 아래 칸 0.0~94.9) → 제시어·힌트 입력(출제자만) → 참가자 프로필 → 채팅
 // 오른쪽: 승점 순위 / 내 정보(봉투·남은 단어)
 // 새 창: 봉투 고르기(선플레이어부터 차례로) · 제시어 고르기 · 정답 입력
@@ -43,7 +43,7 @@ function draw(el, ctx) {
 
   // ── 위: 출제자 + 라운드 + 차 + 시간 ──
   const top = `<div class="hw-top">
-    ${playing ? `<span class="hw-tface">${faceNo(setter)}</span><span class="hw-tname">출제자 <b>${nm(setter)}</b>${iAmSetter ? ' (나)' : ''}</span>` : `<span class="hw-tname"><b>🔍 단어 숨바꼭질</b></span>`}
+    ${playing ? `<span class="hw-tface">${faceNo(setter)}</span><span class="hw-tname">출제자 <b>${nm(setter)}</b>${iAmSetter ? ' (나)' : ''}</span>` : `<span class="hw-tname"><b>🔍 유사도 게임</b></span>`}
     <span class="hw-round">ROUND <em>${s.round}</em>${s.round === 2 ? '<i class="x2">점수 ×2</i>' : ''}</span>
     ${playing ? `<span class="hw-stages">${Array.from({ length: STAGES }, (_, i) => `<i class="${i + 1 < s.stage ? 'past' : i + 1 === s.stage ? 'on' : ''}">${i + 1}차</i>`).join('')}</span>` : ''}
     ${done ? '<span class="hw-tname">🏁 게임 끝</span>' : '<div class="hw-timer"><i></i><b></b></div>'}
@@ -214,7 +214,7 @@ const RULES_TEXT = [
 
 export default {
   id: 'hiddenword',
-  name: '단어 숨바꼭질',
+  name: '유사도 게임',
   emoji: '🔍',
   category: 'genius',
   minPlayers: MIN_P,
@@ -231,7 +231,7 @@ export default {
   setup(players) {
     return { phase: 'deal', order: players.map((p) => p.uid) };
   },
-  move() { throw new Error('단어 숨바꼭질은 서버가 진행해요'); },
+  move() { throw new Error('유사도 게임은 서버가 진행해요'); },
   render(el, ctx0) {
     if (ctx0.state.phase === 'deal') { clearInterval(ui.timer); clearTimeout(ui.tickTimer); ui.$pop?.remove(); ui.$pop = null; ui.seen.clear(); dealing(el, ctx0, '✉️ 봉투를 준비하는 중…'); return; }
     draw(el, ctx0);

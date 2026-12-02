@@ -98,7 +98,7 @@ let focusKey = '';
 
 export default {
   id: 'mystery',
-  name: '숨은 기호',
+  name: 'Hide on Sign',
   emoji: '◈',
   category: 'genius',
   minPlayers: 2,
