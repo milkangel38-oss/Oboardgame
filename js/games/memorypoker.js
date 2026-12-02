@@ -20,7 +20,7 @@ let ui = { key: '', sel: [] };
 
 export default {
   id: 'memorypoker',
-  name: '기억포커',
+  name: '기억의 패',
   emoji: '🃏',
   category: 'genius',
   minPlayers: 2,
@@ -44,7 +44,7 @@ export default {
   setup(players) {
     return { phase: 'deal', order: players.map((p) => p.uid) };
   },
-  move() { throw new Error('기억포커는 서버가 진행해요'); },
+  move() { throw new Error('기억의 패는 서버가 진행해요'); },
 
   render(el, { state, me, players, finished, sendMove, room, secret }) {
     if (dealing(el, { state, room, me, sendMove })) return;

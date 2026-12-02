@@ -1,6 +1,6 @@
-// 보드게임: 스컬킹 (2~8명, 트릭테이킹 + 비딩) — 7~8명은 카드가 모자라 한 사람 최대 10장·8장
+// 보드게임: 해적왕 (2~8명, 트릭테이킹 + 비딩) — 7~8명은 카드가 모자라 한 사람 최대 10장·8장
 // 덱 69장: 초록 앵무새·노랑 보물상자·보라 보물지도 1~14, 검정 해골기 1~14(으뜸패),
-//          도망 5, 해적 5, 스컬킹 1, 인어 2 (변신 해적 없음)
+//          도망 5, 해적 5, 해적왕 1, 인어 2 (변신 해적 없음)
 // 라운드 N: 카드 N장씩 → 몇 트릭을 가져갈지 동시에 예측(비딩) → 트릭 진행 → 점수
 import { GARNET } from '../profile.js';
 import { turnAlert, bigFlash } from './turn-alert.js';
@@ -27,7 +27,7 @@ export const DECK = Object.keys(CARDS);
 
 export const cardName = (c) => {
   if (c.kind === 'num') return `${SUITS[c.suit].name} ${c.rank}`;
-  return { escape: '도망', pirate: c.name, tigress: '변신 해적', king: '스컬킹', mermaid: '인어' }[c.kind];
+  return { escape: '도망', pirate: c.name, tigress: '변신 해적', king: '해적왕', mermaid: '인어' }[c.kind];
 };
 
 const shuffle = (arr) => {
@@ -64,8 +64,8 @@ export function trickWinner(trick) {
   let w, bonus = 0;
   const notes = [];
   if (kinds.includes('king')) {
-    if (kinds.includes('mermaid')) { w = first('mermaid'); bonus += 40; notes.push('인어가 스컬킹을 잡았어요! +40'); }
-    else { w = first('king'); const n = count('pirate'); if (n) { bonus += 30 * n; notes.push(`스컬킹이 해적 ${n}명을 잡았어요! +${30 * n}`); } }
+    if (kinds.includes('mermaid')) { w = first('mermaid'); bonus += 40; notes.push('인어가 해적왕을 잡았어요! +40'); }
+    else { w = first('king'); const n = count('pirate'); if (n) { bonus += 30 * n; notes.push(`해적왕이 해적 ${n}명을 잡았어요! +${30 * n}`); } }
   } else if (kinds.includes('pirate')) {
     w = first('pirate'); const n = count('mermaid'); if (n) { bonus += 20 * n; notes.push(`해적이 인어를 잡았어요! +${20 * n}`); }
   } else if (kinds.includes('mermaid')) {
@@ -180,7 +180,7 @@ const GUIDE = () => `
         <div class="skg-cycle">
           ${gc('sk')}<i>▶<br>이김</i>${gc('pr1')}<i>▶<br>이김</i>${gc('m1')}<i>▶<br>이김</i>${gc('sk')}
         </div>
-        <p>👑 스컬킹은 해적을, ☠ 해적은 인어를, 🧜 인어는 스컬킹을 잡아요. 셋 다 숫자 카드는 모두 이겨요.</p>
+        <p>👑 해적왕은 해적을, ☠ 해적은 인어를, 🧜 인어는 해적왕을 잡아요. 셋 다 숫자 카드는 모두 이겨요.</p>
       </div>
       <div class="skg-row"><b class="skg-t">숫자 카드</b>
         <div class="skg-cycle">${gc('g9')}<i>&lt;</i>${gc('g12')}<i>&lt;</i>${gc('k2')}</div>
@@ -195,8 +195,8 @@ const GUIDE = () => `
           <li>${gc('g14')}<span>색 14 <b>+10</b></span></li>
           <li>${gc('k14')}<span>검정 14 <b>+20</b></span></li>
           <li><span>☠ 해적이 인어를 잡으면 <b>+20</b></span></li>
-          <li><span>👑 스컬킹이 해적을 잡으면 1명당 <b>+30</b></span></li>
-          <li><span>🧜 인어가 스컬킹을 잡으면 <b>+40</b></span></li>
+          <li><span>👑 해적왕이 해적을 잡으면 1명당 <b>+30</b></span></li>
+          <li><span>🧜 인어가 해적왕을 잡으면 <b>+40</b></span></li>
         </ul>
       </div>
     </div>
@@ -248,7 +248,7 @@ let ui = { key: '', pick: null };
 
 export default {
   id: 'skullking',
-  name: '스컬킹',
+  name: '해적 선장의 예언',
   emoji: '🏴‍☠️',
   category: 'board',
   minPlayers: 2,
@@ -261,13 +261,13 @@ export default {
   rules: [
     '라운드 N에는 카드를 N장씩 받아요 (1라운드 1장 … 10라운드 10장). 짧게 하면 2·4·6·8·10장 5라운드예요.',
     '카드를 보고 이번 라운드에 트릭(한 바퀴 대결)을 몇 번 가져갈지 예측해요. 모두 동시에 공개돼요.',
-    '선 플레이어부터 한 장씩 내요. 처음 나온 숫자 카드의 색을 가지고 있으면 그 색을 내야 해요. 특수 카드(도망·해적·스컬킹·인어)는 언제든 낼 수 있어요.',
+    '선 플레이어부터 한 장씩 내요. 처음 나온 숫자 카드의 색을 가지고 있으면 그 색을 내야 해요. 특수 카드(도망·해적·해적왕·인어)는 언제든 낼 수 있어요.',
     '이기는 순서: 숫자는 높을수록 강하고, 검정 해골기는 다른 색을 모두 이겨요(으뜸패). 다른 색이 기준일 때 그 색이 아닌 숫자는 져요.',
-    '☠ 해적은 모든 숫자 카드와 인어를 이겨요. 👑 스컬킹은 해적까지 이겨요. 🧜 인어는 숫자 카드를 이기고, 스컬킹이 있으면 스컬킹을 잡아요! 🏳️ 도망은 항상 져요.',
+    '☠ 해적은 모든 숫자 카드와 인어를 이겨요. 👑 해적왕은 해적까지 이겨요. 🧜 인어는 숫자 카드를 이기고, 해적왕이 있으면 해적왕을 잡아요! 🏳️ 도망은 항상 져요.',
     '같은 종류(해적끼리·인어끼리)면 먼저 낸 카드가 이겨요.',
     '1라운드는 방장이 선이고, 다음 라운드부터는 입장 순서대로 선이 넘어가요. 라운드 안에서는 트릭을 이긴 사람이 다음 트릭의 선이 돼요.',
     '점수: 예측 성공 시 이긴 트릭 × 20점 / 실패 시 차이 × −10점. 0을 예측하면 성공 시 라운드 수 × 10점, 실패 시 라운드 수 × −10점.',
-    '보너스(예측 성공했을 때만): 색 14 +10, 검정 14 +20, 해적이 인어를 잡으면 +20, 스컬킹이 해적을 잡으면 1명당 +30, 인어가 스컬킹을 잡으면 +40.',
+    '보너스(예측 성공했을 때만): 색 14 +10, 검정 14 +20, 해적이 인어를 잡으면 +20, 해적왕이 해적을 잡으면 1명당 +30, 인어가 해적왕을 잡으면 +40.',
     '8명일 때는 카드가 모자라 9·10라운드도 8장씩 받아요.',
     '인장: 2명 → 1등 1개 / 3~4명 → 1등 2개, 2등 1개 / 5~8명 → 1등 3개, 2등 2개, 3등 1개',
   ],

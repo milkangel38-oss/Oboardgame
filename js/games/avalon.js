@@ -15,7 +15,7 @@ const COLORS = ['#ff4f6e', '#3d7bff', '#3ddc84', '#ffb02e', '#b26bff', '#2ee6d6'
 
 export default {
   id: 'avalon',
-  name: '아발론',
+  name: '원탁의 배신자',
   emoji: '🏰',
   category: 'board',
   minPlayers: 5,
@@ -42,7 +42,7 @@ export default {
   setup(players) {
     return { phase: 'deal', order: players.map((p) => p.uid), turnNo: 0 };
   },
-  move() { throw new Error('아발론은 서버가 진행해요'); },
+  move() { throw new Error('원탁의 배신자는 서버가 진행해요'); },
 
   render(el, { state, me, players, finished, sendMove, room, secret }) {
     const n = state.order.length;

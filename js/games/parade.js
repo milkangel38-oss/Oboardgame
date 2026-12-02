@@ -77,7 +77,7 @@ const fx = { n: -1, anim: '' };
 
 export default {
   id: 'parade',
-  name: '퍼레이드',
+  name: '서커스 행렬',
   emoji: '🎪',
   category: 'board',
   minPlayers: 2,
@@ -87,7 +87,7 @@ export default {
   rewardLabel: '1등 최대 +3',
   description: '행렬에서 카드를 최대한 적게 가져가라! 점수가 낮을수록 승리',
   rules: [
-    '카드는 6색 × 0~10, 모두 66장. 각자 5장을 받고, 가운데에 6장을 늘어놓아 퍼레이드 행렬을 만들어요.',
+    '카드는 6색 × 0~10, 모두 66장. 각자 5장을 받고, 가운데에 6장을 늘어놓아 서커스 행렬을 만들어요.',
     '내 차례에는 카드 1장을 행렬 맨 끝에 내요. 낸 카드의 숫자만큼, 끝에서부터 그 장수의 카드는 안전해요.',
     '안전하지 않은 앞쪽 카드 중에서 낸 카드와 색이 같거나, 숫자가 같거나 작은 카드는 모두 내가 가져가요.',
     '그다음 카드 1장을 뽑아요. 가져간 카드는 색별로 내 앞에 쌓여요.',
@@ -199,7 +199,7 @@ export default {
       </div>`;
 
     let banner;
-    if (finished || state.phase === 'done') banner = '🎪 퍼레이드 끝! 결과를 확인하세요';
+    if (finished || state.phase === 'done') banner = '🎪 서커스 행렬 끝! 결과를 확인하세요';
     else if (state.phase === 'pick') banner = state.picks[me] ? '고르기 완료! 다른 사람을 기다리는 중…' : `<b>손에 남은 카드 중 2장</b>을 골라 먹은 카드에 더해요 <small class="muted">(나머지 2장은 버려요)</small>`;
     else if (myTurn) banner = ui.sel ? `<b>${COLORS[col(ui.sel)].name} ${val(ui.sel)}</b> → <b class="red">${preview.size}장</b>을 가져가요` : `<b>내 차례!</b> 낼 카드를 고르세요${state.phase === 'last' ? ' <small class="muted">· 마지막 행진 (뽑지 않아요)</small>' : ''}`;
     else banner = `<b>${name(turnUid)}</b>님 차례${state.phase === 'last' ? ' · 마지막 행진' : ''}`;

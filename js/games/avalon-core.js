@@ -154,7 +154,7 @@ export const SECRET_MOVES = ['deal', 'vote']; // 사람별 비밀(역할·내 �
 // 게임 시작(서버): 역할을 나눠 주고 처음 상태를 만들어요. 순서는 방 참가자 명단에서 서버가 정해요.
 export function deal(room) {
   const order = shuffle(Object.keys(room.players || {}));
-  if (order.length < 5 || order.length > 10) throw new Error('아발론은 5~10명이에요');
+  if (order.length < 5 || order.length > 10) throw new Error('원탁의 배신자는 5~10명이에요');
   const roles = dealRoles(order, room?.options?.roles || ROLE_SETS[1]);
   return {
     order, roles, phase: 'role', seen: {}, quest: 0, results: [], leader: order[0], team: [], votes: {}, rejects: 0,

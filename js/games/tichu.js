@@ -1,8 +1,8 @@
-// 보드게임: 티츄 (4명, 2:2 팀전 클라이밍 게임)
+// 보드게임: 도전 (4명, 2:2 팀전 클라이밍 게임)
 // 카드 56장: ♠♥♦♣ 2~A + 특수 카드 4장(참새 1, 개, 주작, 용)
-// 8장 받고 그랜드 티츄 → 6장 더 받고 카드 교환(3장) → 참새를 가진 사람이 선
+// 8장 받고 그랜드 도전 → 6장 더 받고 카드 교환(3장) → 참새를 가진 사람이 선
 // 같은 조합으로 더 높게 내거나 패스. 나머지가 모두 패스하면 마지막으로 낸 사람이 트릭을 가져가요.
-// 점수: 5=5점, 10·K=10점, 용 +25, 주작 −25 / 티츄 ±100, 그랜드 티츄 ±200 / 원투(같은 팀 1·2등) 200점
+// 점수: 5=5점, 10·K=10점, 용 +25, 주작 −25 / 도전 ±100, 그랜드 도전 ±200 / 원투(같은 팀 1·2등) 200점
 import { turnAlert } from './turn-alert.js';
 import { GARNET } from '../profile.js';
 
@@ -189,8 +189,8 @@ function endHand(state, players) {
   const callLog = [];
   s.order.forEach((u) => {
     const t = team(s, u);
-    if (s.grand[u]) { const v = first === u ? 200 : -200; calls[t] += v; callLog.push({ uid: u, kind: '그랜드 티츄', v }); }
-    if (s.tichu[u]) { const v = first === u ? 100 : -100; calls[t] += v; callLog.push({ uid: u, kind: '티츄', v }); }
+    if (s.grand[u]) { const v = first === u ? 200 : -200; calls[t] += v; callLog.push({ uid: u, kind: '그랜드 도전', v }); }
+    if (s.tichu[u]) { const v = first === u ? 100 : -100; calls[t] += v; callLog.push({ uid: u, kind: '도전', v }); }
   });
   pts[0] += calls[0]; pts[1] += calls[1];
   const scores = [s.scores[0] + pts[0], s.scores[1] + pts[1]];
@@ -224,7 +224,7 @@ let ui = { key: '', sel: [], slots: [null, null, null], wish: false };
 
 export default {
   id: 'tichu',
-  name: '티츄',
+  name: '용과 봉황',
   emoji: '🐉',
   category: 'board',
   minPlayers: 4,
@@ -238,8 +238,8 @@ export default {
   rules: [
     '4명이 2:2 팀전을 해요. 마주 앉은 사람이 내 파트너예요 (🔴 빨강팀 vs 🔵 파랑팀, 자리는 무작위).',
     '카드 56장: 숫자 2~A(4무늬) + 특수 카드 🐦참새(1) · 🐕개 · 🔥주작 · 🐉용.',
-    '먼저 8장을 받아요. 이때 "그랜드 티츄"를 선언할 수 있어요 (1등으로 나가면 +200, 못 하면 −200). 그다음 6장을 더 받아요.',
-    '다른 세 사람에게 카드를 1장씩 줘요 (3장 교환). 첫 카드를 내기 전까지 "티츄"를 선언할 수 있어요 (1등이면 +100, 아니면 −100).',
+    '먼저 8장을 받아요. 이때 "그랜드 도전"를 선언할 수 있어요 (1등으로 나가면 +200, 못 하면 −200). 그다음 6장을 더 받아요.',
+    '다른 세 사람에게 카드를 1장씩 줘요 (3장 교환). 첫 카드를 내기 전까지 "도전"를 선언할 수 있어요 (1등이면 +100, 아니면 −100).',
     '🐦 참새를 가진 사람이 첫 트릭을 꼭 참새로 시작해요. 조합: 싱글 · 페어 · 트리플 · 풀하우스 · 스트레이트(5장 이상) · 연속 페어(2쌍 이상).',
     '앞사람과 같은 조합·같은 장수로 더 높게 내거나 패스해요. 나머지가 모두 패스하면 마지막으로 낸 사람이 트릭을 가져가고 새로 시작해요.',
     '💣 폭탄(같은 숫자 4장 / 같은 무늬 스트레이트 5장 이상)은 내 차례가 아니어도 언제든 낼 수 있고 무엇이든 이겨요.',
@@ -273,7 +273,7 @@ export default {
     }
 
     if (move.type === 'tichu') {
-      if (!['exchange', 'play'].includes(state.phase) || state.played[uid] || state.grand[uid] || state.tichu[uid]) throw new Error('지금은 티츄를 선언할 수 없어요');
+      if (!['exchange', 'play'].includes(state.phase) || state.played[uid] || state.grand[uid] || state.tichu[uid]) throw new Error('지금은 도전을 선언할 수 없어요');
       return { state: { ...state, tichu: { ...state.tichu, [uid]: true } } };
     }
 
@@ -406,7 +406,7 @@ export default {
       const passed = state.trick.passes.includes(u);
       return `<div class="tc-seat ${pos} t${teamOf(u)} ${u === turnUid ? 'turn' : ''} ${u === me ? 'me' : ''}">
         <span class="tc-sname">${name(u)}${pos === 'top' ? ' <small>파트너</small>' : ''}</span>
-        <span class="tc-sinfo">${out >= 0 ? `<b class="tc-out">${out + 1}등 완료</b>` : `🂠 ${n}장`}${state.grand[u] ? ' <b class="tc-call g">그랜드</b>' : state.tichu[u] ? ' <b class="tc-call">티츄</b>' : ''}${state.phase === 'exchange' ? (state.exchange[u] ? ' ✔' : ' …') : ''}${state.phase === 'grand' ? (state.grand[u] === null ? ' …' : ' ✔') : ''}</span>
+        <span class="tc-sinfo">${out >= 0 ? `<b class="tc-out">${out + 1}등 완료</b>` : `🂠 ${n}장`}${state.grand[u] ? ' <b class="tc-call g">그랜드</b>' : state.tichu[u] ? ' <b class="tc-call">도전</b>' : ''}${state.phase === 'exchange' ? (state.exchange[u] ? ' ✔' : ' …') : ''}${state.phase === 'grand' ? (state.grand[u] === null ? ' …' : ' ✔') : ''}</span>
         ${passed ? '<span class="tc-pass">패스</span>' : ''}
       </div>`;
     };
@@ -422,8 +422,8 @@ export default {
     // 안내 + 행동
     let banner = '', action = '';
     if (state.phase === 'grand') {
-      banner = state.grand[me] === null ? '<span><b>카드 8장</b>을 보고 그랜드 티츄를 선언할지 정하세요 (1등이면 +200, 아니면 −200)</span>' : '<span>다른 사람을 기다리는 중…</span>';
-      if (isPlayer && state.grand[me] === null) action = `<div class="ud-opts"><button class="btn tc-gbtn" data-grand="1">🔥 그랜드 티츄!</button><button class="btn primary" data-grand="0">6장 더 받기</button></div>`;
+      banner = state.grand[me] === null ? '<span><b>카드 8장</b>을 보고 그랜드 도전을 선언할지 정하세요 (1등이면 +200, 아니면 −200)</span>' : '<span>다른 사람을 기다리는 중…</span>';
+      if (isPlayer && state.grand[me] === null) action = `<div class="ud-opts"><button class="btn tc-gbtn" data-grand="1">🔥 그랜드 도전!</button><button class="btn primary" data-grand="0">6장 더 받기</button></div>`;
     } else if (state.phase === 'exchange') {
       if (isPlayer && !state.exchange[me]) {
         banner = '<span>각 사람에게 줄 카드를 1장씩 고르세요. 카드를 누르면 빈칸에 들어가요</span>';
@@ -478,8 +478,8 @@ export default {
         ${action}
         ${received}
         ${isPlayer && shownHand.length ? `
-          <div class="ud-mine-title">🃏 내 카드 ${hand.length}장 ${state.grand[me] ? '<b class="tc-call g">그랜드 티츄</b>' : state.tichu[me] ? '<b class="tc-call">티츄</b>' : ''}
-            ${canTichu ? '<button class="btn sm tc-tbtn" data-tichu>티츄!</button>' : ''}</div>
+          <div class="ud-mine-title">🃏 내 카드 ${hand.length}장 ${state.grand[me] ? '<b class="tc-call g">그랜드 도전</b>' : state.tichu[me] ? '<b class="tc-call">도전</b>' : ''}
+            ${canTichu ? '<button class="btn sm tc-tbtn" data-tichu>도전!</button>' : ''}</div>
           <div class="tc-hand">${shownHand.map((c) => `<button class="tc-cbtn ${ui.sel.includes(c) ? 'sel' : ''} ${state.wish && !CARDS[c].special && CARDS[c].rank === state.wish ? 'wishc' : ''}" data-c="${c}">${cardHtml(c)}</button>`).join('')}</div>` : ''}
         ${guideHtml()}
         ${state.history.length ? `<details class="tc-hist"><summary>판별 점수 보기</summary>${historyTable(state, name)}</details>` : ''}
@@ -554,7 +554,7 @@ function guideHtml() {
     <div class="tc-gsec">
       <div class="tc-gt">점수 카드</div>
       <div class="tc-pts">${ex('h5')}<b>5점</b>${ex('s10')}${ex('dK'.replace('K', '13'))}<b>10점</b>${ex('dr')}<b class="up">+25점</b>${ex('ph')}<b class="dn">−25점</b></div>
-      <div class="tc-gnote">티츄 성공 +100 / 실패 −100 · 그랜드 티츄 ±200 · 원투(같은 팀 1·2등) +200</div>
+      <div class="tc-gnote">도전 성공 +100 / 실패 −100 · 그랜드 도전 ±200 · 원투(같은 팀 1·2등) +200</div>
     </div>
   </details>`;
 }

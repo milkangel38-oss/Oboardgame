@@ -161,15 +161,14 @@ function route() {
   const hash = location.hash.slice(1) || '/';
   const m = hash.match(/^\/room\/([A-Za-z0-9]{4,8})$/);
 
+  // 시작 화면·로그인 화면 없이 바로 포털. 로그인은 오른쪽 위 '로그인' 버튼(새 창)으로 해요
   if (!user) {
     if (m) sessionStorage.setItem('mbg:after', hash); // 로그인 후 초대받은 방으로 이동
-    cleanup = renderLogin(!!m);
+    cleanup = renderLobby();
+    if (m) openLogin(true);
     return;
   }
-  // 앱을 처음 열었는데 이미 로그인돼 있으면: 시작 화면 → 시작하기 → 로딩 → 메인
-  if (!startedThisVisit()) { cleanup = renderLogin(!!m, true); return; }
-  const firstLoad = !loadedOnce;
-  loadedOnce = true;
+  document.querySelector('.login-pop')?.remove();
   armGuard();
   // 로그인 뒤 로비에서는 배경음악을 끄고, 방(게임)에 들어가면 각 게임 음악이 나와요
   stopBgm();
@@ -181,13 +180,7 @@ function route() {
   const cat = hash.match(/^\/cat\/([a-z]+)$/);
   if (!m) setPresence({ state: 'lobby' });
   if (m) cleanup = renderRoom(m[1].toUpperCase());
-  else if (cat && getCategory(cat[1])) cleanup = renderLobby(cat[1]);
   else cleanup = renderLobby();
-  if (firstLoad) {
-    const prev = cleanup;
-    const stopLd = loadingOverlay($app, () => {});
-    cleanup = () => { stopLd(); prev?.(); };
-  }
 }
 function bgmOffPref() { try { return localStorage.getItem('og:bgm') === 'off'; } catch { return false; } }
 let quitting = false; // '종료'를 누른 뒤에는 배경음악을 다시 켜지 않아요
@@ -261,74 +254,36 @@ async function doInstall() {
   document.body.appendChild($m);
 }
 
-// 시작 화면: 움직이는 연기 배경 + 엠블럼 + 시작하기 → (로그인 안 돼 있으면) 로그인 → 로딩 → 메인
-// loggedIn = 이미 로그인돼 있어서 시작하기만 누르면 되는 경우
-function renderLogin(invited, loggedIn = false) {
-  const started = startedThisVisit();
-  $app.innerHTML = `
-    <main class="start ${started && !loggedIn ? 'show-login' : ''}">
-      <canvas class="st-bg"></canvas>
-      <button class="bgm-btn" data-bgm aria-label="배경음악 켜고 끄기"></button>
-      <div class="st-center">
-        ${emblem('st-emb')}
-        ${titleHtml(invited ? '— 당신에게 초대장이 도착했습니다 —' : '')}
-        <div class="st-go">
-          <button class="st-start" data-start-btn><span>${invited ? '초대에 응하기' : '시작하기'}</span></button>
-          <p class="st-hint">TOUCH TO START</p>
-        </div>
-        <div class="st-login">
-          <p class="st-invite">${invited ? '친구가 당신을 <em>게임</em>에 초대했습니다.' : '당신은 <em>O게임</em>의 참가자로 선택되었습니다.'}<br><small>참가하시겠습니까?</small></p>
-          ${backend.mode === 'mock' ? `<div class="notice">🧪 <b>혼자 테스트 모드</b> · 로그인 없이 임시 플레이어로 들어가요.<br>
-            새 탭에 초대 링크를 붙여 넣으면 그 탭은 다른 플레이어가 돼요. 여기서 얻은 인장·전적은 실제 계정과 상관없어요.</div>` : ''}
-          ${IN_APP && (backend.mode !== 'mock' || location.search.includes('inapp')) ? `<div class="inapp-note"><p>⚠️ 지금은 <b>앱 안의 브라우저</b>라서 <b>구글 로그인이 막혀 있어요.</b><br>
-            네이버로 참여하거나, 바깥 브라우저로 열어 주세요.</p>
-            <button class="btn primary sm" data-ext>${IS_ANDROID || IS_KAKAO ? '🌐 바깥 브라우저로 열기' : '🔗 주소 복사 (Safari에 붙여 넣기)'}</button>
-            ${!IS_KAKAO && !IS_ANDROID ? '<small>또는 오른쪽 아래/위 메뉴(⋯)에서 "Safari로 열기"를 눌러도 돼요</small>' : ''}</div>` : ''}
-          <div class="st-btns">
-            <button class="st-lbtn google" data-p="google"><span class="ico">G</span>Google로 참가하기</button>
-            <button class="st-lbtn naver" data-p="naver"><span class="ico">N</span>네이버로 참가하기</button>
-          </div>
-        </div>
+// 로그인 새 창: 포털 오른쪽 위 '로그인' 버튼 · 로그인이 필요한 버튼 · 초대 링크로 들어왔을 때
+function openLogin(invited = false) {
+  if (user || document.querySelector('.login-pop')) return;
+  const $m = document.createElement('div');
+  $m.className = 'login-pop';
+  $m.innerHTML = `<div class="lp-box" role="dialog" aria-label="로그인">
+      <button class="lp-x" data-x aria-label="닫기">✕</button>
+      <div class="lp-logo"><img src="/img/seal-64.webp" alt=""><span>O게임</span></div>
+      <p class="lp-t">${invited ? '친구가 당신을 <b>게임</b>에 초대했어요!' : '로그인하고 친구들과 함께 플레이하세요'}</p>
+      ${backend.mode === 'mock' ? `<div class="notice">🧪 <b>혼자 테스트 모드</b> · 로그인 없이 임시 플레이어로 들어가요.<br>
+        새 탭에 초대 링크를 붙여 넣으면 그 탭은 다른 플레이어가 돼요.</div>` : ''}
+      ${IN_APP && (backend.mode !== 'mock' || location.search.includes('inapp')) ? `<div class="inapp-note"><p>⚠️ 지금은 <b>앱 안의 브라우저</b>라서 <b>구글 로그인이 막혀 있어요.</b><br>
+        네이버로 로그인하거나, 바깥 브라우저로 열어 주세요.</p>
+        <button class="btn primary sm" data-ext>${IS_ANDROID || IS_KAKAO ? '🌐 바깥 브라우저로 열기' : '🔗 주소 복사 (Safari에 붙여 넣기)'}</button></div>` : ''}
+      <div class="lp-btns">
+        <button class="st-lbtn google" data-p="google"><span class="ico">G</span>Google로 로그인</button>
+        <button class="st-lbtn naver" data-p="naver"><span class="ico">N</span>네이버로 로그인</button>
       </div>
-      <p class="st-ver">${APP_VERSION} · <a href="/about.html">서비스 소개</a> · <a href="/privacy.html">개인정보 처리방침</a></p>
-    </main>`;
-  const $start = $app.querySelector('.start');
-  const stopSmoke = smoke($app.querySelector('.st-bg'));
-  $app.querySelector('[data-ext]')?.addEventListener('click', openExternal);
-  $app.querySelectorAll('[data-p]').forEach((b) => {
+      <p class="lp-foot">${APP_VERSION} · <a href="/about.html">서비스 소개</a> · <a href="/privacy.html">개인정보 처리방침</a></p>
+    </div>`;
+  $m.onclick = (e) => { if (e.target === $m || e.target.closest('[data-x]')) $m.remove(); };
+  $m.querySelector('[data-ext]')?.addEventListener('click', openExternal);
+  $m.querySelectorAll('[data-p]').forEach((b) => {
     b.onclick = async () => {
-      if (IN_APP && b.dataset.p === 'google' && backend.mode !== 'mock') { toast('앱 안 브라우저에서는 구글 로그인이 안 돼요. 네이버로 참여하거나 바깥 브라우저로 열어 주세요'); return; }
+      if (IN_APP && b.dataset.p === 'google' && backend.mode !== 'mock') { toast('앱 안 브라우저에서는 구글 로그인이 안 돼요. 네이버로 로그인하거나 바깥 브라우저로 열어 주세요'); return; }
+      markStarted();
       try { await backend.signIn(b.dataset.p, {}); } catch (e) { toast(e.message); }
     };
   });
-
-  // BGM 버튼 (브라우저 정책상 화면을 한 번 눌러야 소리가 나요)
-  const $bgm = $app.querySelector('[data-bgm]');
-  const paintBgm = () => {
-    const on = bgmPlaying();
-    $bgm.classList.toggle('on', on);
-    $bgm.innerHTML = on ? '🔊 <span>BGM</span>' : '🔇 <span>BGM</span>';
-  };
-  $bgm.onclick = async (e) => {
-    e.stopPropagation();
-    if (bgmPlaying()) stopBgm(true); else await startBgm().catch(() => {});
-    paintBgm();
-  };
-  paintBgm();
-  let bgmOff = false; try { bgmOff = localStorage.getItem('og:bgm') === 'off'; } catch { /* 없음 */ }
-  const playBgm = async () => { if (!bgmOff && !bgmPlaying()) { await startBgm().catch(() => {}); paintBgm(); } };
-  if (started && !bgmPlaying()) $start.addEventListener('pointerdown', playBgm, { once: true });
-
-  // 시작하기
-  $app.querySelector('[data-start-btn]').onclick = () => {
-    if (isPhone()) enterBrowserFull(); // 휴대폰: 시작하기와 함께 가로 전체 화면
-    playBgm();
-    markStarted();
-    $start.classList.add('go');
-    if (user) setTimeout(route, 650); // 이미 로그인 → 로딩 화면으로
-    else setTimeout(() => $start.classList.add('show-login'), 380);
-  };
-  return stopSmoke;
+  document.body.appendChild($m);
 }
 
 // ───────── 공통 헤더 ─────────
@@ -365,28 +320,29 @@ const BANNERS = [
   { id: 'seedpoker', tone: '#14402a', line1: '낮은 카드에 높은 시드!', line2: '심리 베팅으로 판을 뒤집어라' },
 ];
 const VIDEO_GAMES = ['hiddenword', 'stock', 'splendor', 'skullking', 'lexio', 'seedpoker', 'parade', 'rummikub', 'tichu', 'avalon', 'assassin', 'memorypoker', 'mystery', 'numbers', 'combo', 'underdog', 'omok', 'janggi', 'chosung', 'dongsang', 'drawrelay', 'kkumtle', 'merge', 'typing'];
-const portal = { cat: 'all', slide: 0, timer: 0, vid: 'hiddenword' };
+const portal = { slide: 0, timer: 0, vid: 'hiddenword' };
 
 function portalCard(g) {
   const badge = g.comingSoon ? '<i class="pt-badge soon">준비중</i>' : NEW_GAMES.includes(g.id) ? '<i class="pt-badge new">NEW</i>' : HIT_GAMES.includes(g.id) ? '<i class="pt-badge hit">HIT</i>' : '';
   return `<button class="pt-card ${g.comingSoon ? 'soon' : ''}" data-game="${g.id}" aria-label="${esc(g.name)} 방 만들기">
     <span class="pt-thumb">${g.art}${badge}${hasAI(g.id) && !g.comingSoon ? '<i class="pt-ai">🤖 AI</i>' : ''}</span>
-    <span class="pt-info"><b>${esc(g.name)}</b><small>${esc(getCategory(g.category)?.name || '')} · 👥 ${playerCount(g)}</small><span class="pt-desc">${esc(g.description)}</span>
-      <span class="pt-rec" data-rec="${g.id}">${recordLine(g.id)}</span></span>
+    <span class="pt-info"><b>${esc(g.name)}</b><small>👥 ${playerCount(g)} · ⏱ ${esc(g.duration || '')}</small><span class="pt-desc">${esc(g.description)}</span>
+      ${user ? `<span class="pt-rec" data-rec="${g.id}">${recordLine(g.id)}</span>` : ''}</span>
   </button>`;
 }
 
 async function makeRoom(game, $btn) {
+  if (!user) return openLogin();
   if (game.comingSoon) return toast('곧 열릴 게임이에요! 조금만 기다려 주세요');
   if ($btn) $btn.disabled = true;
   try { const code = await backend.createRoom((c) => R.newRoom(c, game, me())); nav(`#/room/${code}`); }
   catch (e) { toast(e.message); if ($btn) $btn.disabled = false; }
 }
 
-function renderLobby(catId) {
-  const my = me();
+function renderLobby() {
+  const authed = !!user;
+  const my = authed ? me() : null;
   const s = summarize(profile);
-  if (catId) portal.cat = catId;
   const banners = BANNERS.filter((b) => getGame(b.id));
   const vids = VIDEO_GAMES.filter((id) => getGame(id) && !getGame(id).comingSoon);
   if (!vids.includes(portal.vid)) portal.vid = vids[0];
@@ -395,26 +351,26 @@ function renderLobby(catId) {
     <main class="portal">
       <header class="pt-head"><div class="pt-wrap pt-head-in">
         <span class="pt-tag"><b>친구와 함께</b> 즐기는 무료 보드게임 포털</span>
-        <a class="pt-logo" href="#/" aria-label="O게임 홈"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
-        <span class="pt-me">
+        <a class="pt-logo" href="#/" data-home aria-label="O게임 메인 화면"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
+        ${!authed ? '<span class="pt-me"><button class="pt-btn pt-loginbtn" data-login>로그인</button></span>' : `<span class="pt-me">
           <button class="pt-prof" data-sheet="profile" title="내 기록 · 프로필">${avatar(my)}<b>${esc(my.name)}</b><span class="pt-seal">${GARNET}<i data-seal>${s.garnets}</i></span></button>
           <button class="pt-btn" data-sheet="friends">친구<span class="fr-badge" data-frbadge hidden></span></button>
           <button class="pt-btn gold" data-code>초대 코드</button>
           <button class="pt-btn icon" data-hmenu aria-label="메뉴"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        </span>
+        </span>`}
       </div>
-      <div class="hmenu pt-menu" hidden>
+      ${authed ? `<div class="hmenu pt-menu" hidden>
         <button data-sheet="profile">📜 내 기록 · 프로필</button>
         <button data-sheet="friends">👥 친구</button>
         <button data-install hidden>📲 앱 설치</button>
         <button data-logout>🔓 로그아웃</button>
         <button data-quit>⏻ 게임 종료</button>
-      </div></header>
+      </div>` : ''}</header>
 
       <section class="pt-hero" aria-label="추천 게임">
         ${banners.map((b, i) => { const g = getGame(b.id); return `<div class="pt-slide ${i === portal.slide ? 'on' : ''}" style="--tone:${b.tone}" data-slide="${i}">
           <div class="pt-slide-art">${g.art}</div>
-          <div class="pt-wrap pt-slide-in"><span class="pt-slide-k">${NEW_GAMES.includes(g.id) ? '新 ' : ''}${esc(getCategory(g.category)?.name || '')}</span>
+          <div class="pt-wrap pt-slide-in">${NEW_GAMES.includes(g.id) ? '<span class="pt-slide-k">新 NEW</span>' : '<span class="pt-slide-k">HOT</span>'}
             <h2>${esc(g.name)}</h2><p>${esc(b.line1)}<br>${esc(b.line2)}</p>
             <button class="pt-play" data-go="${g.id}">▶ 지금 플레이</button></div>
         </div>`; }).join('')}
@@ -424,8 +380,7 @@ function renderLobby(catId) {
       </section>
 
       <section class="pt-wrap pt-games">
-        <div class="pt-sec-h"><h3>All Games</h3>
-          <div class="pt-tabs">${[{ id: 'all', name: '전체' }, ...CATEGORIES].map((c) => `<button class="${portal.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('')}</div></div>
+        <div class="pt-sec-h"><h3>All Games</h3><span class="pt-cnt">${GAMES.filter((g) => !g.comingSoon).length}개의 게임</span></div>
         <div class="pt-grid" data-grid></div>
       </section>
 
@@ -441,22 +396,28 @@ function renderLobby(catId) {
         <div>게임 이름은 원작·방송과 관계없이 팬이 만든 놀이용 이름이 포함되어 있어요. Copyright © O게임. All Rights Reserved.</div>
       </div></footer>
 
-      <div class="hsheet" data-s="profile" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="profile" id="profile"></section></div></div>
-      <div class="hsheet" data-s="friends" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="panel friends" id="friends"></section></div></div>
+      ${authed ? `<div class="hsheet" data-s="profile" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="profile" id="profile"></section></div></div>
+      <div class="hsheet" data-s="friends" hidden><div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button><section class="panel friends" id="friends"></section></div></div>` : ''}
     </main>`;
   const $p = $app.querySelector('.portal');
-  bindHeader();
-  armGuard();
-  drawProfile();
-  drawFriends();
-  friendListeners.add(drawFriends);
-  const tick = setInterval(drawFriends, 20000);
-  const onProf = () => { const t = summarize(profile); const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets; refreshGameRecords(); };
-  profileListeners.add(onProf);
+  // 가운데 로고: 메인 화면(맨 위)으로
+  $p.querySelector('[data-home]').onclick = (e) => { e.preventDefault(); $p.scrollTo({ top: 0, behavior: 'smooth' }); if (location.hash && location.hash !== '#/') nav('#/'); };
+  $p.querySelector('[data-login]')?.addEventListener('click', () => openLogin());
+  let tick = 0, onProf = null;
+  if (authed) {
+    bindHeader();
+    armGuard();
+    drawProfile();
+    drawFriends();
+    friendListeners.add(drawFriends);
+    tick = setInterval(drawFriends, 20000);
+    onProf = () => { const t = summarize(profile); const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets; refreshGameRecords(); };
+    profileListeners.add(onProf);
+  }
 
   // 게임 카드
   const drawGrid = () => {
-    const list = GAMES.filter((g) => portal.cat === 'all' || g.category === portal.cat)
+    const list = [...GAMES]
       .sort((a, b) => (a.comingSoon ? 1 : 0) - (b.comingSoon ? 1 : 0) || (NEW_GAMES.includes(b.id) ? 1 : 0) - (NEW_GAMES.includes(a.id) ? 1 : 0));
     const $g = $p.querySelector('[data-grid]');
     $g.innerHTML = list.map(portalCard).join('') || '<p class="pt-empty">아직 게임이 없어요</p>';
@@ -467,11 +428,6 @@ function renderLobby(catId) {
     });
   };
   drawGrid();
-  $p.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => {
-    portal.cat = b.dataset.cat;
-    $p.querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('on', x === b));
-    drawGrid();
-  }; });
 
   // 배너: 5초마다 넘어가요
   const show = (i) => {
@@ -490,17 +446,19 @@ function renderLobby(catId) {
   $sel.onchange = () => { portal.vid = $sel.value; $v.src = `/video/rules/${portal.vid}.mp4`; $vgo.textContent = `${getGame(portal.vid).name} 바로가기`; };
   $vgo.onclick = () => makeRoom(getGame(portal.vid), $vgo);
 
-  // 메뉴 · 시트
+  // 메뉴 · 시트 (로그인했을 때만)
   const $menu = $p.querySelector('.pt-menu');
+  if ($menu) {
   $p.querySelector('[data-hmenu]').onclick = (e) => { e.stopPropagation(); $menu.hidden = !$menu.hidden; };
   $p.addEventListener('click', (e) => { if (!e.target.closest('.hmenu, [data-hmenu]')) $menu.hidden = true; });
   $p.querySelectorAll('[data-sheet]').forEach((b) => { b.onclick = () => { $menu.hidden = true; $p.querySelector(`.hsheet[data-s="${b.dataset.sheet}"]`).hidden = false; }; });
   $p.querySelectorAll('.hsheet').forEach(($s) => { $s.onclick = (e) => { if (e.target === $s || e.target.closest('[data-close]')) $s.hidden = true; }; });
   $p.querySelector('[data-quit]').onclick = () => { $menu.hidden = true; exitAsk(); };
   $p.querySelector('[data-code]').onclick = () => joinByCode();
+  }
   return () => {
     clearInterval(portal.timer); clearInterval(tick); hidePreview();
-    friendListeners.delete(drawFriends); profileListeners.delete(onProf); profileListeners.delete(refreshGameRecords);
+    friendListeners.delete(drawFriends); if (onProf) profileListeners.delete(onProf);
     document.documentElement.classList.remove('portal-on');
   };
 }

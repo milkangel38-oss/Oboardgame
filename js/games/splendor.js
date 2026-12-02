@@ -145,7 +145,7 @@ const bigTurn = () => bigFlash('<div class="spl-myturn">내 차례!</div>', 1500
 
 export default {
   id: 'splendor',
-  name: '스플렌더',
+  name: '보석 상인',
   emoji: '💎',
   category: 'board',
   minPlayers: 2,

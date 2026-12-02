@@ -131,7 +131,7 @@ export const ART = {
     <rect x="-8" y="44" width="16" height="62" rx="7" fill="#ffe08a"/>
   </g>
   ${[[96.4, '#ffe08a'], [81.7, '#ffb340'], [55.2, '#3ddc84'], [23.8, '#4f9dff']].map(([v, c], i) => `<g transform="translate(40 ${262 + i * 28})"><rect width="160" height="14" rx="7" fill="rgba(255,255,255,.12)"/><rect width="${v * 1.6}" height="14" rx="7" fill="${c}"/><text x="210" y="13" text-anchor="end" font-family="'Black Han Sans', sans-serif" font-size="16" fill="${c}">${v}</text></g>`).join('')}
-  <text x="150" y="400" text-anchor="middle" font-family="'Black Han Sans', sans-serif" font-size="26" fill="#ffe08a">HIDDEN WORD</text>
+  <text x="150" y="400" text-anchor="middle" font-family="'Black Han Sans', sans-serif" font-size="26" fill="#ffe08a">? ? ?</text>
 </svg>`,
 
   // 폭풍의 증권시장: 번개 치는 밤하늘 아래 오르내리는 주가 그래프 + 거래소 건물

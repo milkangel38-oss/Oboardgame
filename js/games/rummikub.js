@@ -103,7 +103,7 @@ function drawTile(s, u, players, now, why) {
 export default {
   id: 'rummikub',
   ownFull: true, // 자체 전체 화면
-  name: '루미큐브',
+  name: '넘버 타일',
   emoji: '🀄',
   category: 'board',
   minPlayers: 2,

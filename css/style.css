@@ -4697,3 +4697,40 @@ html.portal-on, html.portal-on body { background: #f4f5f8; }
   .pt-slide-in { padding: 0 36px 0 40px; gap: 8px; } .pt-slide p { max-width: 100%; font-size: 13.5px; } .pt-slide h2 { font-size: 32px; }
   .pt-arrow { padding: 4px; } .pt-arrow svg { width: 14px; height: 30px; }
 }
+/* 포털: 게임 대기실과 같은 어두운 금빛 분위기 */
+html.portal-on, html.portal-on body { background: #0c0806; }
+.portal { color: #f3ead6; background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 170, 60, .1), transparent 70%), linear-gradient(180deg, rgba(10, 7, 5, .82), rgba(8, 5, 4, .94)), url(/img/hall/room-genius.webp) center 30% / cover fixed no-repeat, #0c0806; }
+.pt-head { background: linear-gradient(180deg, rgba(14, 10, 7, .97), rgba(14, 10, 7, .9)); border-bottom: 1px solid rgba(201, 168, 104, .45); box-shadow: 0 4px 18px rgba(0, 0, 0, .5); }
+.pt-tag { color: #c9b48a; } .pt-tag b { color: #f1cf86; }
+.pt-logo { color: #f3e6c4; height: 36px; align-items: center; line-height: 1; gap: 8px; }
+.pt-logo img { width: 36px; height: 36px; display: block; }
+.pt-logo span { display: block; font-size: 30px; line-height: 36px; height: 36px; text-shadow: 0 0 14px rgba(255, 190, 80, .35); }
+.pt-prof { background: rgba(255, 255, 255, .04); border-color: rgba(201, 168, 104, .45); color: #f3ead6; }
+.pt-seal { color: #f1cf86; }
+.pt-btn { background: rgba(255, 255, 255, .04); border-color: rgba(201, 168, 104, .45); color: #f3e6c4; }
+.pt-btn.gold, .pt-btn.pt-loginbtn { border-color: #d9a441; color: #1a1208; background: linear-gradient(180deg, #f1cf86, #c99a3a); }
+.pt-btn.pt-loginbtn { padding: 7px 20px; font-size: 13.5px; font-weight: 900; box-shadow: 0 0 14px rgba(241, 207, 134, .35); }
+.pt-hero { border-bottom: 1px solid rgba(201, 168, 104, .4); }
+.pt-play { background: linear-gradient(180deg, #f1cf86, #c99a3a); color: #1a1208; box-shadow: 0 6px 18px rgba(201, 154, 58, .45); }
+.pt-dots button.on { background: #f1cf86; }
+.pt-sec-h h3 { color: #f1cf86; font-family: Georgia, 'Times New Roman', serif; letter-spacing: .04em; }
+.pt-cnt { font-size: 12px; color: #c9b48a; }
+.pt-card { background: linear-gradient(180deg, rgba(34, 25, 16, .96), rgba(16, 11, 7, .98)); box-shadow: 0 0 0 1px rgba(201, 168, 104, .35), 0 6px 16px rgba(0, 0, 0, .45); }
+.pt-card:hover { box-shadow: 0 0 0 1.5px #f1cf86, 0 10px 26px rgba(0, 0, 0, .6), 0 0 18px rgba(241, 207, 134, .25); }
+.pt-info b { color: #f3e6c4; } .pt-info small { color: #b8a27a; } .pt-desc { color: #d8ccb2; } .pt-rec { color: #a8946c; } .pt-rec .gold { color: #f1cf86; }
+.pt-vsel select { background: #1a130c; color: #f3ead6; border-color: rgba(201, 168, 104, .55); } .pt-vsel span { color: #c9b48a; }
+.pt-vbox { box-shadow: 0 0 0 1px rgba(201, 168, 104, .45), 0 10px 30px rgba(0, 0, 0, .6); }
+.pt-go { background: linear-gradient(180deg, #f1cf86, #c99a3a); color: #1a1208; }
+.pt-foot { background: rgba(10, 7, 5, .92); border-top-color: rgba(201, 168, 104, .35); color: #a8946c; } .pt-foot b { color: #f1cf86; }
+.pt-menu { background: rgba(14, 10, 7, .98); }
+/* 로그인 새 창 */
+.login-pop { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: safe center; padding: 14px; overflow: auto; background: rgba(4, 3, 2, .72); backdrop-filter: blur(3px); animation: lpIn .2s ease; }
+@keyframes lpIn { from { opacity: 0; } }
+.lp-box { position: relative; width: min(400px, 100%); display: grid; gap: 14px; padding: 26px 22px 18px; border-radius: 16px; background: linear-gradient(180deg, #1f160d, #0e0a06); border: 1.5px solid #b98a3e; box-shadow: 0 20px 60px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 230, 170, .2); color: #f3ead6; text-align: center; }
+.lp-x { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: #c9b48a; font-size: 18px; cursor: pointer; }
+.lp-logo { display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; } .lp-logo img { width: 44px; height: 44px; } .lp-logo span { font-family: 'Black Han Sans', sans-serif; font-size: 36px; line-height: 44px; color: #f3e6c4; }
+.lp-t { margin: 0; font-size: 14.5px; color: #e8dcc0; } .lp-t b { color: #f1cf86; }
+.lp-btns { display: grid; gap: 10px; }
+.lp-foot { margin: 0; font-size: 11px; color: #8a7a5a; } .lp-foot a { color: #c9b48a; }
+.login-pop .notice { font-size: 12px; text-align: left; }
+@media (max-width: 720px) { .pt-logo span { font-size: 24px; line-height: 30px; height: 30px; } .pt-logo img { width: 30px; height: 30px; } .pt-logo { height: 30px; } }

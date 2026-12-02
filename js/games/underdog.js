@@ -251,7 +251,7 @@ let ui = { key: '', card: null };
 
 export default {
   id: 'underdog',
-  name: '언더독레이스',
+  name: '역전 레이스',
   emoji: '🏁',
   category: 'board',
   minPlayers: 2,

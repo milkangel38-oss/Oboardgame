@@ -224,7 +224,7 @@ export const cardHtml = (n, cls = '') => `<span class="sp-card ${cls} ${n == nul
 
 export default {
   id: 'seedpoker',
-  name: '시드포커',
+  name: '시드 베팅',
   emoji: '🃏',
   category: 'genius',
   minPlayers: 6,

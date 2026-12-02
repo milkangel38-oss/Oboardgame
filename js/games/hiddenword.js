@@ -1,4 +1,4 @@
-// 히든 워드 — 화면 (진행은 서버: hiddenword-core.js)
+// 단어 숨바꼭질 — 화면 (진행은 서버: hiddenword-core.js)
 // 왼쪽: 출제자·라운드 → 1·2·3차 힌트판(위 칸 95.0~99.9 / 아래 칸 0.0~94.9) → 제시어·힌트 입력(출제자만) → 참가자 프로필 → 채팅
 // 오른쪽: 승점 순위 / 내 정보(봉투·남은 단어)
 // 새 창: 봉투 고르기(선플레이어부터 차례로) · 제시어 고르기 · 정답 입력
@@ -43,7 +43,7 @@ function draw(el, ctx) {
 
   // ── 위: 출제자 + 라운드 + 차 + 시간 ──
   const top = `<div class="hw-top">
-    ${playing ? `<span class="hw-tface">${faceNo(setter)}</span><span class="hw-tname">출제자 <b>${nm(setter)}</b>${iAmSetter ? ' (나)' : ''}</span>` : `<span class="hw-tname"><b>🔍 히든 워드</b></span>`}
+    ${playing ? `<span class="hw-tface">${faceNo(setter)}</span><span class="hw-tname">출제자 <b>${nm(setter)}</b>${iAmSetter ? ' (나)' : ''}</span>` : `<span class="hw-tname"><b>🔍 단어 숨바꼭질</b></span>`}
     <span class="hw-round">ROUND <em>${s.round}</em>${s.round === 2 ? '<i class="x2">점수 ×2</i>' : ''}</span>
     ${playing ? `<span class="hw-stages">${Array.from({ length: STAGES }, (_, i) => `<i class="${i + 1 < s.stage ? 'past' : i + 1 === s.stage ? 'on' : ''}">${i + 1}차</i>`).join('')}</span>` : ''}
     ${done ? '<span class="hw-tname">🏁 게임 끝</span>' : '<div class="hw-timer"><i></i><b></b></div>'}
@@ -202,7 +202,7 @@ function draw(el, ctx) {
 
 const RULES_TEXT = [
   '색깔 봉투 8개(단어 5개씩) 중 하나를 <b>선플레이어부터 차례로</b> 골라요. 남이 고른 봉투는 못 골라요.',
-  '내 봉투의 단어 5개 중 하나를 <b>제시어</b>(히든 워드)로 골라요. 2라운드는 남은 4개 중에서 골라요.',
+  '내 봉투의 단어 5개 중 하나를 <b>제시어</b>로 골라요. 2라운드는 남은 4개 중에서 골라요.',
   '라운드마다 모두 한 번씩 출제자가 돼요. 출제자는 한글 명사 <b>힌트</b>를 한 차에 최대 10개 내고, 힌트마다 AI가 매긴 제시어와의 <b>유사도(0.0~100.0)</b>가 공개돼요.',
   'AI는 의미적 거리(사전적 뜻·개념이 겹치는 정도) · 문맥적 공생(같은 문장·맥락에 함께 나오는 정도) · 관계적 구조(동의어·상위어·부분 등 관계)를 종합해 유사도를 매겨요.',
   `유사도 <b>${STOP_SCORE}.0 이상</b>이 나오면 힌트는 바로 끝나요. ${STOP_SCORE} 이상 없이 끝나면 AI가 제시어와 가장 가까운 단어(${STOP_SCORE} 이상) 하나를 공개해요.`,
@@ -214,7 +214,7 @@ const RULES_TEXT = [
 
 export default {
   id: 'hiddenword',
-  name: '히든 워드',
+  name: '단어 숨바꼭질',
   emoji: '🔍',
   category: 'genius',
   minPlayers: MIN_P,
@@ -231,7 +231,7 @@ export default {
   setup(players) {
     return { phase: 'deal', order: players.map((p) => p.uid) };
   },
-  move() { throw new Error('히든 워드는 서버가 진행해요'); },
+  move() { throw new Error('단어 숨바꼭질은 서버가 진행해요'); },
   render(el, ctx0) {
     if (ctx0.state.phase === 'deal') { clearInterval(ui.timer); clearTimeout(ui.tickTimer); ui.$pop?.remove(); ui.$pop = null; ui.seen.clear(); dealing(el, ctx0, '✉️ 봉투를 준비하는 중…'); return; }
     draw(el, ctx0);

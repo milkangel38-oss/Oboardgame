@@ -101,7 +101,7 @@ let pickedKey = '';
 
 export default {
   id: 'combo',
-  name: '결합',
+  name: '삼색 조합',
   emoji: '⚔️',
   category: 'genius',
   deathmatch: true,

@@ -154,7 +154,7 @@ export function applyMove(state, move, uid, players) {
 export const SECRET_MOVES = ['deal', 'pick']; // 사람별 비밀(내 선택)이 바뀌는 동작
 export function deal(room) {
   const order = Object.keys(room.players || {}).sort((x, y) => (room.players[x].joinedAt || 0) - (room.players[y].joinedAt || 0));
-  if (order.length < 2 || order.length > 4) throw new Error('기억포커는 2~4명이에요');
+  if (order.length < 2 || order.length > 4) throw new Error('기억의 패는 2~4명이에요');
   const rounds = Math.min(10, Math.max(5, Number(room?.options?.rounds) || 5));
   return { order, rounds, round: 0, phase: 'ready', ready: {}, scores: Object.fromEntries(order.map((u) => [u, 0])), board: [], shared: [], picks: {}, results: null, winners: [], history: [], deadline: 0 };
 }
