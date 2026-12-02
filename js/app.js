@@ -148,7 +148,7 @@ function route() {
   routedOnce = true; hereHash = location.hash;
   setGameFull(false);
   setPhonePlay(false);
-  document.documentElement.classList.remove('wroom-on');
+  document.documentElement.classList.remove('wroom-on', 'gbg-on');
   if (!isPhone()) exitOurFull(); // 휴대폰은 앱 전체를 가로 전체 화면으로 유지
   cleanup?.();
   cleanup = null;
@@ -321,6 +321,7 @@ const COLLAPSE_KEY = 'og:profileCollapsed';
 const NEW_GAMES = ['hiddenword', 'stock'];
 // 새 썸네일 그림(16:10)이 있는 게임 · 큰 배너 그림(3:1)이 있는 게임 — 없으면 코드로 그린 그림을 써요
 const THUMBS = new Set(['assassin', 'avalon', 'chosung', 'combo', 'dongsang', 'drawrelay', 'hiddenword', 'janggi', 'lexio', 'memorypoker', 'merge', 'mystery', 'numbers', 'omok', 'parade', 'rummikub', 'seedpoker', 'skullking', 'splendor', 'stock', 'tichu', 'typing', 'underdog']);
+const GAME_BG = new Set(['assassin', 'avalon', 'chosung', 'combo', 'dongsang', 'drawrelay', 'hiddenword', 'janggi', 'lexio', 'memorypoker', 'merge', 'mystery', 'numbers', 'omok', 'parade', 'rummikub', 'seedpoker', 'skullking', 'splendor', 'stock', 'tichu', 'typing', 'underdog']);
 const BANNER_IMG = new Set(['hiddenword', 'stock', 'splendor']);
 const thumbHtml = (g) => (THUMBS.has(g.id) ? `<img class="pt-img" src="/img/thumb/${g.id}.webp" alt="" loading="lazy" decoding="async">` : g.art);
 // 카드 왼쪽 위 리본: 혼자서만 하는 게임 = 솔로, AI와 할 수 있는 게임 = AI, 나머지는 리본 없음
@@ -2071,6 +2072,10 @@ function drawRoom($main, room, game) {
   setGameFull(full);
   const waiting = room.status === 'waiting';
   document.documentElement.classList.toggle('wroom-on', waiting);
+  // 게임 중: 그 게임 그림을 어둡게·흐리게 깔아 게임마다 어울리는 배경 (거래소의 홀 배경처럼)
+  const gbg = !waiting && GAME_BG.has(game.id);
+  document.documentElement.classList.toggle('gbg-on', gbg);
+  if (gbg) document.documentElement.style.setProperty('--gbg', `url(/img/gamebg/${game.id}.webp)`);
   if (waiting) document.documentElement.style.setProperty('--wroom', `url(/img/hall/room-${getCategory(game.category) ? game.category : 'genius'}.webp)`);
   setPhonePlay(playing, !!game.portrait);
   $main.innerHTML = `${full ? `<div class="ghud">
