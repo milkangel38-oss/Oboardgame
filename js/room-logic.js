@@ -13,7 +13,8 @@ import { censor } from './badwords.js';
 // }
 
 function playerEntry(user, order) {
-  return { uid: user.uid, name: user.name, photo: user.photo || '', garnets: Math.max(0, Math.floor(Number(user.garnets) || 0)), ready: false, order, joinedAt: Date.now() };
+  const deco = (v) => (typeof v === 'string' && /^[a-z0-9_]{1,24}$/.test(v) ? v : ''); // 상점 꾸미기(테두리·말풍선) id
+  return { uid: user.uid, name: user.name, photo: user.photo || '', garnets: Math.max(0, Math.floor(Number(user.garnets) || 0)), frame: deco(user.frame), bubble: deco(user.bubble), ready: false, order, joinedAt: Date.now() };
 }
 
 // ── AI 플레이어 ──

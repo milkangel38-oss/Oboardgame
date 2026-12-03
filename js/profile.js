@@ -6,7 +6,7 @@
 //   lastMatch: 마지막으로 기록한 판 (중복 기록 방지)
 // }
 
-// 보유 인장 개수로 티어 결정
+// 지금까지 모은 인장(보유 + 상점에서 쓴 인장)으로 티어 결정 — 상점에서 써도 티어는 내려가지 않아요
 export const TIERS = [
   { name: '브론즈', min: 0, color: '#d08a57', icon: '🥉' },    // 0 ~ 10
   { name: '실버', min: 11, color: '#c9d2e3', icon: '🥈' },     // 11 ~ 30
@@ -30,11 +30,12 @@ export function gameRecord(stats, gameId) {
 
 export function summarize(profile) {
   const garnets = profile?.garnets || 0;
+  const earned = garnets + Math.max(0, Number(profile?.spent) || 0);
   let plays = 0, wins = 0;
   for (const s of Object.values(profile?.stats || {})) { plays += s.plays || 0; wins += s.wins || 0; }
-  const { tier, next } = tierOf(garnets);
-  const progress = next ? Math.min(100, Math.round(((garnets - tier.min) / (next.min - tier.min)) * 100)) : 100;
-  return { garnets, plays, wins, losses: Math.max(0, plays - wins), rate: plays ? Math.round((wins / plays) * 100) : 0, tier, next, progress };
+  const { tier, next } = tierOf(earned);
+  const progress = next ? Math.min(100, Math.round(((earned - tier.min) / (next.min - tier.min)) * 100)) : 100;
+  return { garnets, earned, plays, wins, losses: Math.max(0, plays - wins), rate: plays ? Math.round((wins / plays) * 100) : 0, tier, next, progress };
 }
 
 // O의 인장 아이콘 — 금빛 팔각 엠블럼 (O게임 오리지널)

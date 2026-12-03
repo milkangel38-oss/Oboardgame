@@ -6,8 +6,8 @@ service cloud.firestore {
 
     // ── 프로필 · 전적 (users/{uid}) ──
     // 누구나(로그인한 사람) 볼 수 있고, 본인 것만 고칠 수 있어요.
-    // 단, 가넷·전적·최고 기록은 서버(/api/record, /api/best)만 바꿀 수 있어요 (조작 방지).
-    function valueKeys() { return ['garnets', 'stats', 'ghist', 'lastMatch', 'recentMatches', 'rl', 'best', 'bestAt']; }
+    // 단, 가넷·전적·최고 기록·상점 아이템은 서버(/api/record, /api/best, /api/shop)만 바꿀 수 있어요 (조작 방지).
+    function valueKeys() { return ['garnets', 'stats', 'ghist', 'lastMatch', 'recentMatches', 'rl', 'best', 'bestAt', 'owned', 'equip', 'spent']; }
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && me() == uid
@@ -19,11 +19,11 @@ service cloud.firestore {
 
     // ── 게임 방 (rooms/{code}) ──
     // 방 코드를 아는 사람만 열 수 있어요 (방 목록 전체 조회는 막음).
-    // 서버가 진행하는 게임(아발론·기억포커·자객 마피아·증권시장): 게임 중에는 브라우저가 게임 상태를 못 바꾸고, 결과는 '중단'만 쓸 수 있어요
+    // 서버가 진행하는 게임(아발론·기억의 패·자객 마피아·거래소·유사도 게임): 게임 중에는 브라우저가 게임 상태를 못 바꾸고, 결과는 '중단'만 쓸 수 있어요
     function serverGameOk() {
       let b = resource.data;
       let a = request.resource.data;
-      return !(b.gameId in ['avalon', 'memorypoker', 'assassin', 'stock'])
+      return !(b.gameId in ['avalon', 'memorypoker', 'assassin', 'stock', 'hiddenword'])
         || (a.gameId == b.gameId
             && (b.status != 'playing'
                 || (!a.diff(b).affectedKeys().hasAny(['game', 'matchId', 'gameId', 'options', 'startedAt'])

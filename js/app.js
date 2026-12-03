@@ -4,11 +4,12 @@ import { GAMES, CATEGORIES, getGame, getCategory } from './games/index.js';
 import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
+import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
 import { startBgm, stopBgm, bgmWanted, bgmPlaying } from './bgm.js';
 import { showAlert, askConfirm } from './alert.js';
-import { sfxTap, sfxForMove, primeSounds, startThemeBgm, stopGameBgm, getVolume, isMuted, setVolume, setMuted, onSoundChange, setDuck } from './sound.js';
+import { sfxTap, sfxCoins, sfxForMove, primeSounds, startThemeBgm, stopGameBgm, getVolume, isMuted, setVolume, setMuted, onSoundChange, setDuck } from './sound.js';
 import { createVoice } from './voice.js';
 import { bindPreview, hidePreview, justPreviewed } from './preview.js';
 import { emblem, titleHtml, smoke, loadingOverlay } from './start.js';
@@ -29,8 +30,16 @@ const recordRetries = new Map();
 // 화면에 쓰는 "나" = 로그인 정보 + 프로필에서 바꾼 닉네임/사진
 function me() {
   if (!user) return null;
-  return { uid: user.uid, name: profile?.name || user.name, photo: profile?.photo || user.photo, garnets: profile?.garnets || 0 };
+  const eq = equipOf(profile);
+  return { uid: user.uid, name: profile?.name || user.name, photo: profile?.photo || user.photo, garnets: profile?.garnets || 0, frame: eq.frame || '', bubble: eq.bubble || '' };
 }
+// 상점 꾸미기: 장착한 테두리를 두른 프로필 / 말풍선 꾸밈 이름 (목록에 있는 아이템만 인정)
+const okItem = (id, cat) => (id && itemById(id)?.cat === cat ? id : '');
+function avatarF(p, size = '') {
+  const fr = okItem(p?.frame, 'frame');
+  return fr ? `<span class="afr fr-${fr} ${size}">${avatar(p, size)}</span>` : avatar(p, size);
+}
+const bubCls = (p) => { const b = okItem(p?.bubble, 'bubble'); return b ? ` bb-${b}` : ''; };
 
 // ───────── 유틸 ─────────
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,9 +172,10 @@ function route() {
 
   // 시작 화면·로그인 화면 없이 바로 포털. 로그인은 오른쪽 위 '로그인' 버튼(새 창)으로 해요
   if (!user) {
-    if (m) sessionStorage.setItem('mbg:after', hash); // 로그인 후 초대받은 방으로 이동
+    if (m || hash === '/shop') sessionStorage.setItem('mbg:after', hash); // 로그인 후 초대받은 방(상점)으로 이동
     cleanup = renderLobby();
     if (m) openLogin(true);
+    else if (hash === '/shop') openLogin();
     return;
   }
   document.querySelector('.login-pop')?.remove();
@@ -180,6 +190,7 @@ function route() {
   const cat = hash.match(/^\/cat\/([a-z]+)$/);
   if (!m) setPresence({ state: 'lobby' });
   if (m) cleanup = renderRoom(m[1].toUpperCase());
+  else if (hash === '/shop') cleanup = renderShop();
   else cleanup = renderLobby();
 }
 function bgmOffPref() { try { return localStorage.getItem('og:bgm') === 'off'; } catch { return false; } }
@@ -377,10 +388,11 @@ function renderLobby() {
   $app.innerHTML = `
     <main class="portal">
       <header class="pt-head"><div class="pt-wrap pt-head-in">
-        <span class="pt-tag"><b>친구와 함께</b> 즐기는 무료 보드게임 포털</span>
+        <span class="pt-head-l"><span class="pt-tag"><b>친구와 함께</b> 즐기는 무료 보드게임 포털</span>
+          <a class="pt-shop" href="#/shop" data-shop title="인장으로 꾸미기 아이템을 사요">${SHOP_SVG}<b>상점</b></a></span>
         <a class="pt-logo" href="#/" data-home aria-label="O게임 메인 화면"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
         ${!authed ? `<span class="pt-me">${installCta()}<button class="pt-btn pt-loginbtn" data-login>로그인</button></span>` : `<span class="pt-me">
-          <button class="pt-prof" data-sheet="profile" title="내 기록 · 프로필">${avatar(my)}<b>${esc(my.name)}</b><span class="pt-seal">${GARNET}<i data-seal>${s.garnets}</i></span></button>
+          <button class="pt-prof" data-sheet="profile" title="내 기록 · 프로필">${avatarF(my)}<b>${esc(my.name)}</b><span class="pt-seal">${GARNET}<i data-seal>${s.garnets}</i></span></button>
           <button class="pt-btn gold" data-code>초대 코드</button>
           ${installCta()}<button class="pt-btn icon" data-hmenu aria-label="메뉴"><span class="fr-badge" data-frbadge hidden></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </span>`}
@@ -431,6 +443,7 @@ function renderLobby() {
   // 가운데 로고: 메인 화면(맨 위)으로
   $p.querySelector('[data-home]').onclick = (e) => { e.preventDefault(); $p.scrollTo({ top: 0, behavior: 'smooth' }); if (location.hash && location.hash !== '#/') nav('#/'); };
   $p.querySelector('[data-login]')?.addEventListener('click', () => openLogin());
+  $p.querySelector('[data-shop]').onclick = (e) => { e.preventDefault(); sfxTap(); if (!user) { sessionStorage.setItem('mbg:after', '/shop'); openLogin(); } else nav('#/shop'); };
   $p.querySelector('[data-install-cta]')?.addEventListener('click', doInstall);
   let tick = 0, onProf = null;
   if (authed) {
@@ -445,7 +458,7 @@ function renderLobby() {
       const t = summarize(profile), m2 = me();
       const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets;
       const $pf = $p.querySelector('.pt-prof');
-      if ($pf && m2) { $pf.querySelector('.avatar')?.remove(); $pf.insertAdjacentHTML('afterbegin', avatar(m2)); const $n = $pf.querySelector('b'); if ($n) $n.textContent = m2.name; }
+      if ($pf && m2) { ($pf.querySelector('.afr') || $pf.querySelector('.avatar'))?.remove(); $pf.insertAdjacentHTML('afterbegin', avatarF(m2)); const $n = $pf.querySelector('b'); if ($n) $n.textContent = m2.name; }
       refreshGameRecords();
     };
     profileListeners.add(onProf);
@@ -500,6 +513,108 @@ function renderLobby() {
     friendListeners.delete(drawFriends); if (onProf) profileListeners.delete(onProf);
     document.documentElement.classList.remove('portal-on');
   };
+}
+
+// ───────── 상점: 인장으로 꾸미기 아이템 사기 ─────────
+// 상점 간판 그림 (줄무늬 차양 + 진열장 + 인장)
+const SHOP_SVG = `<svg class="shop-ic" viewBox="0 0 64 64" aria-hidden="true">
+  <defs><linearGradient id="shg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe39a"/><stop offset="1" stop-color="#c8902e"/></linearGradient></defs>
+  <rect x="9" y="27" width="46" height="31" rx="3" fill="#3a2414" stroke="url(#shg)" stroke-width="2.5"/>
+  <rect x="15" y="34" width="16" height="15" rx="2" fill="#1d120a" stroke="#c8902e" stroke-width="1.6"/>
+  <circle cx="23" cy="41.5" r="4.2" fill="url(#shg)"/><circle cx="23" cy="41.5" r="2" fill="#8a2e1e"/>
+  <rect x="36" y="34" width="13" height="24" rx="2" fill="#5a3a1e" stroke="#c8902e" stroke-width="1.6"/><circle cx="46" cy="47" r="1.3" fill="#ffe39a"/>
+  <path d="M5 14 L59 14 L56 27 Q52.6 31.5 49.3 27 Q46 31.5 42.6 27 Q39.3 31.5 36 27 Q32.6 31.5 29.3 27 Q26 31.5 22.6 27 Q19.3 31.5 16 27 Q12.6 31.5 8 27 Z" fill="#b8282f" stroke="url(#shg)" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M16 14 L15 27 M29.3 14 L28.6 27 M42.6 14 L43 27 M52 14 L54 27" stroke="#f4ead2" stroke-width="5.5" opacity=".92"/>
+  <path d="M8 14 L32 4 L56 14" fill="none" stroke="url(#shg)" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>`;
+const shopUi = { cat: 'all', try: null, busy: false };
+function renderShop() {
+  document.documentElement.classList.add('portal-on');
+  $app.innerHTML = `<main class="portal shop">
+    <header class="pt-head"><div class="pt-wrap pt-head-in">
+      <a class="sh-back" href="#/" data-home>‹ <span>포털로</span></a>
+      <span class="sh-title">${SHOP_SVG}<b>O게임 상점</b></span>
+      <span class="pt-me"><span class="sh-wallet" title="보유한 O의 인장">${GARNET}<b data-wallet>0</b><small>보유 인장</small></span></span>
+    </div></header>
+    <div class="pt-wrap sh-body">
+      <aside class="sh-me" data-me></aside>
+      <section class="sh-main">
+        <nav class="sh-tabs" data-tabs></nav>
+        <p class="sh-cathint" data-cathint></p>
+        <div class="sh-grid" data-grid></div>
+        <p class="sh-note">${GARNET}<span><b>O의 인장</b>은 게임에서만 얻는 무료 포인트예요. 돈으로 살 수 없고, 상점에서 써도 <b>티어는 내려가지 않아요</b>.</span></p>
+      </section>
+    </div>
+  </main>`;
+  const $p = $app.querySelector('.shop');
+  $p.querySelector('[data-home]').onclick = (e) => { e.preventDefault(); nav('#/'); };
+  const draw = () => {
+    if (!$p.isConnected) return;
+    const owned = profile?.owned || {};
+    const eq = equipOf(profile);
+    const my = me();
+    const have = profile?.garnets || 0;
+    $p.querySelector('[data-wallet]').textContent = have;
+    // 왼쪽: 내 모습 미리보기 (고른 아이템을 입혀 봐요)
+    const tryIt = shopUi.try && itemById(shopUi.try);
+    const look = { ...my, frame: eq.frame || '', bubble: eq.bubble || '' };
+    if (tryIt?.cat === 'frame') look.frame = tryIt.id;
+    if (tryIt?.cat === 'bubble') look.bubble = tryIt.id;
+    $p.querySelector('[data-me]').innerHTML = `
+      <div class="sh-stage">
+        <span class="sh-try-bub"><span class="bub${bubCls(look)}">안녕하세요! 한 판 해요 🎲</span></span>
+        <span class="sh-doll">${avatarF(look, 'xl')}</span>
+        <b class="sh-myname">${esc(my.name)}</b>
+        ${tryIt ? `<span class="sh-trying">👀 <b>${esc(tryIt.name)}</b> 입어 보는 중</span>` : '<span class="sh-trying muted">아이템을 누르면 미리 입어 볼 수 있어요</span>'}
+      </div>
+      <ul class="sh-eq">${SHOP_CATS.map((c) => { const it = eq[c.id] && itemById(eq[c.id]); return `<li><span>${c.icon} ${c.name}</span>${it ? `<b>${esc(it.name)}</b><button class="sh-off" data-off="${c.id}" title="해제">해제</button>` : '<i>없음</i>'}</li>`; }).join('')}</ul>`;
+    // 오른쪽: 종류 탭 + 진열장
+    const tabs = [{ id: 'all', name: '전체', icon: '✦' }, ...SHOP_CATS];
+    $p.querySelector('[data-tabs]').innerHTML = tabs.map((t) => `<button class="${shopUi.cat === t.id ? 'on' : ''}" data-cat="${t.id}"><i>${t.icon}</i>${t.name}</button>`).join('');
+    $p.querySelector('[data-cathint]').textContent = shopUi.cat === 'all' ? '인장을 모아 나만의 모습으로 꾸며 보세요' : SHOP_CATS.find((c) => c.id === shopUi.cat)?.hint || '';
+    const items = SHOP_ITEMS.filter((it) => shopUi.cat === 'all' || it.cat === shopUi.cat);
+    const soon = (shopUi.cat === 'all' ? SHOP_CATS.filter((c) => !SHOP_ITEMS.some((it) => it.cat === c.id)) : SHOP_ITEMS.some((it) => it.cat === shopUi.cat) ? [] : [SHOP_CATS.find((c) => c.id === shopUi.cat)]);
+    $p.querySelector('[data-grid]').innerHTML = items.map((it) => {
+      const mine = !!owned[it.id], on = eq[it.cat] === it.id, poor = !mine && have < it.price;
+      const prev = it.cat === 'frame' ? `<span class="sh-pv-av">${avatarF({ ...my, frame: it.id }, 'lg')}</span>`
+        : it.cat === 'bubble' ? `<span class="bub${bubCls({ bubble: it.id })}">반가워요!</span>`
+        : it.img ? `<img src="${esc(it.img)}" alt="">` : '';
+      return `<article class="sh-item ${mine ? 'mine' : ''} ${on ? 'on' : ''} ${shopUi.try === it.id ? 'trying' : ''}" data-try="${it.id}">
+        ${it.tag ? `<span class="sh-tag">${esc(it.tag)}</span>` : ''}
+        <div class="sh-pv">${prev}</div>
+        <div class="sh-info"><b>${esc(it.name)}</b><small>${esc(it.desc || '')}</small></div>
+        <div class="sh-buy">${mine ? `<span class="sh-own">보유 중</span>` : `<span class="sh-price ${poor ? 'poor' : ''}">${GARNET}<b>${it.price}</b></span>`}
+          ${on ? `<button class="sh-btn on" data-off="${it.cat}">장착 중</button>` : mine ? `<button class="sh-btn" data-equip="${it.id}">장착</button>` : `<button class="sh-btn buy ${poor ? 'poor' : ''}" data-buy="${it.id}">구매</button>`}</div>
+      </article>`;
+    }).join('') + soon.map((c) => `<article class="sh-item soon"><div class="sh-pv"><span class="sh-lock">${c.icon}</span></div><div class="sh-info"><b>${c.name}</b><small>곧 새 아이템이 들어와요</small></div><div class="sh-buy"><span class="sh-own">준비 중</span></div></article>`).join('');
+  };
+  const act = async (fn) => {
+    if (shopUi.busy) return;
+    shopUi.busy = true;
+    try { const r = await fn(); if (r?.msg) toast(r.msg); } catch (e) { toast(e.message); } finally { shopUi.busy = false; draw(); }
+  };
+  $p.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-cat],[data-buy],[data-equip],[data-off],[data-try]');
+    if (!t) return;
+    if (t.dataset.cat) { sfxTap(); shopUi.cat = t.dataset.cat; return draw(); }
+    if (t.dataset.buy) {
+      const it = itemById(t.dataset.buy);
+      shopUi.try = it.id;
+      draw();
+      const have = profile?.garnets || 0;
+      if (have < it.price) return toast(`인장이 ${it.price - have}개 모자라요. 게임에서 인장을 모아 보세요!`);
+      const ok = await askConfirm(`${it.name}\n인장 ${it.price}개로 살까요?\n(남는 인장: ${have - it.price}개)`, { ok: '구매하기', title: '🛒 구매 확인' });
+      if (!ok) return;
+      return act(async () => { const r = await backend.shop(user.uid, 'buy', it.id); sfxCoins(5); shopUi.try = null; return r; });
+    }
+    if (t.dataset.equip) { sfxTap(); return act(() => backend.shop(user.uid, 'equip', t.dataset.equip)); }
+    if (t.dataset.off) { sfxTap(); return act(() => backend.shop(user.uid, 'equip', '', t.dataset.off)); }
+    if (t.dataset.try) { sfxTap(); shopUi.try = shopUi.try === t.dataset.try ? null : t.dataset.try; draw(); }
+  });
+  draw();
+  profileListeners.add(draw);
+  setPresence({ state: 'lobby' });
+  return () => { profileListeners.delete(draw); shopUi.try = null; document.documentElement.classList.remove('portal-on'); };
 }
 
 // ───────── 휴대폰 뒤로가기 ─────────
@@ -1075,8 +1190,8 @@ function drawProfile() {
     <div class="profile-body">
       <div class="tier-progress">
         <div class="tier-row">
-          <span>${s.tier.icon} ${s.tier.name} · <b>인장 ${s.garnets}개</b></span>
-          <span class="muted">${s.next ? `${s.next.icon} ${s.next.name}까지 ${s.next.min - s.garnets}개` : '최고 티어 달성!'}</span>
+          <span>${s.tier.icon} ${s.tier.name} · <b>모은 인장 ${s.earned}개</b></span>
+          <span class="muted">${s.next ? `${s.next.icon} ${s.next.name}까지 ${s.next.min - s.earned}개` : '최고 티어 달성!'}</span>
         </div>
         <div class="bar"><i style="width:${s.progress}%"></i></div>
       </div>
@@ -1088,15 +1203,15 @@ function drawProfile() {
             <span class="rec-rate">${r.plays ? `${r.rate}%` : '-'}</span></li>`;
         }).join('')}
       </ul>
-      <p class="hint">등수와 관계없이 인장을 받으면 <b>승</b>, 못 받으면 <b>패</b>예요 · 보유 인장 수로 티어가 정해져요</p>
+      <p class="hint">등수와 관계없이 인장을 받으면 <b>승</b>, 못 받으면 <b>패</b>예요 · 지금까지 모은 인장 수로 티어가 정해져요 (상점에서 써도 티어는 그대로)</p>
       <div class="ghist">
         <div class="ghist-t">최근 인장 내역</div>
         ${(profile?.ghist || []).length ? `<ul>${profile.ghist.slice(0, 10).map((h) => {
           const gm = getGame(h.game);
           const d = new Date(h.at);
           return `<li><span class="gh-date">${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span>
-            <span class="gh-game">${gm ? `${gm.emoji} ${esc(gm.name)}` : esc(h.game)}${h.place && !gm?.coopGame ? ` · ${h.place}등` : gm?.coopGame ? ' · 협동' : ''}</span>
-            <span class="gh-g ${h.g > 0 ? 'plus' : h.g < 0 ? 'minus' : ''}">${h.g > 0 ? `지급 +${h.g}` : h.g < 0 ? `차감 −${Math.abs(h.g)}` : '변동 없음'}</span>
+            <span class="gh-game">${h.game === 'shop' ? `🛒 상점 · ${esc(itemById(h.item)?.name || '아이템')}` : `${gm ? `${gm.emoji} ${esc(gm.name)}` : esc(h.game)}${h.place && !gm?.coopGame ? ` · ${h.place}등` : gm?.coopGame ? ' · 협동' : ''}`}</span>
+            <span class="gh-g ${h.g > 0 ? 'plus' : h.g < 0 ? 'minus' : ''}">${h.g > 0 ? `지급 +${h.g}` : h.g < 0 ? `${h.game === 'shop' ? '구매' : '차감'} −${Math.abs(h.g)}` : '변동 없음'}</span>
             <span class="gh-total">${GARNET}${h.total}</span></li>`;
         }).join('')}</ul>` : '<p class="hint">게임을 마치면 인장 지급·차감 내역이 여기에 쌓여요</p>'}
       </div>
@@ -1709,7 +1824,7 @@ function drawBubbles(room) {
     const key = m ? String(m.t) : '';
     if ($b.dataset.key === key) return; // 같은 말풍선이면 그대로 (애니메이션 유지)
     $b.dataset.key = key;
-    $b.innerHTML = m ? `<span class="bub" style="animation-delay:-${now - m.t}ms">${esc(m.text)}</span>` : '';
+    $b.innerHTML = m ? `<span class="bub${bubCls(room.players?.[uid])}" style="animation-delay:-${now - m.t}ms">${esc(m.text)}</span>` : '';
   });
   // 게임 화면의 얼굴 위 말풍선 (화면이 다시 그려져도 따라가요)
   Object.keys(bubFloats).forEach((uid) => { if (!last[uid] || last[uid].t !== bubFloats[uid].t) { bubFloats[uid].el.remove(); delete bubFloats[uid]; } });
@@ -1717,7 +1832,7 @@ function drawBubbles(room) {
     if (bubFloats[m.uid] || !gameEl(m.uid, 'data-pf')) return;
     const el = document.createElement('div');
     el.className = 'bub-float';
-    el.innerHTML = `<span class="bub" style="animation-delay:-${now - m.t}ms">${esc(m.text)}</span>`;
+    el.innerHTML = `<span class="bub${bubCls(room.players?.[m.uid])}" style="animation-delay:-${now - m.t}ms">${esc(m.text)}</span>`;
     document.body.appendChild(el);
     bubFloats[m.uid] = { el, t: m.t };
   });
@@ -1996,13 +2111,46 @@ function roundTable(room, game, players, isHost, emptySeats) {
       const bot = R.isBot(p.uid);
       const tag = host ? '방장' : bot ? 'AI' : (p.ready ? 'READY' : '대기');
       return `<div class="seat wseat ${bot ? 'bot' : ''} ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" data-uid="${esc(p.uid)}" style="${pos}" title="${esc(p.name)}">
-        <span class="seat-av">${avatar(p, 'lg')}${host ? '<span class="crown">👑</span>' : ''}</span>
+        <span class="seat-av">${avatarF(p, 'lg')}${host ? '<span class="crown">👑</span>' : ''}</span>
         <span class="seat-name">${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
         <span class="seat-tag">${tag}</span>
         ${isHost && p.uid !== user.uid ? `<button class="seat-kick" ${bot ? 'data-unbot' : 'data-kick'}="${esc(p.uid)}" title="${esc(p.name)} ${bot ? '빼기' : '님 내보내기'}" aria-label="${esc(p.name)} 빼기">✕</button>` : ''}
       </div>`;
     }).join('')}
   </section>`;
+}
+
+// ───────── 대기실 아래: 이 게임의 명예의 전당 (1~3위, 금·은·동) ─────────
+// 많이 이긴 순서 (혼자 하는 게임은 최고 점수 순서). 1분 동안은 다시 불러오지 않아요.
+const fameCache = {};
+function fameHtml(game) {
+  const c = fameCache[game.id];
+  if (!c || (Date.now() - c.at > 60000 && !c.loading)) loadFame(game);
+  const list = c?.list;
+  const MEDAL = [{ k: 'gold', n: '1' }, { k: 'silver', n: '2' }, { k: 'bronze', n: '3' }];
+  const slot = (i) => {
+    const r = list?.[i], m = MEDAL[i];
+    return `<li class="wf-slot ${m.k} ${r ? '' : 'none'}">
+      <span class="wf-medal"><b>${m.n}</b></span>
+      ${r ? `<span class="wf-av">${avatarF(r, 'lg')}</span><span class="wf-name">${esc(r.name)}</span><span class="wf-val">${esc(r.val)}</span>`
+        : `<span class="wf-av"><span class="avatar lg">?</span></span><span class="wf-name">${list ? '도전자를 기다려요' : '불러오는 중…'}</span><span class="wf-val">&nbsp;</span>`}
+    </li>`;
+  };
+  return `<section class="wfame" data-fame="${esc(game.id)}" aria-label="${esc(game.name)} 명예의 전당">
+    <h3 class="wf-h"><span class="wf-laurel">❦</span>명예의 전당<span class="wf-laurel r">❦</span><small>${game.solo ? '최고 점수' : '가장 많이 이긴 사람'}</small></h3>
+    <ol class="wf-podium">${slot(1)}${slot(0)}${slot(2)}</ol>
+  </section>`;
+}
+async function loadFame(game) {
+  const c = (fameCache[game.id] ||= { at: 0, list: null });
+  c.loading = true;
+  try {
+    const raw = game.solo ? await backend.topScores(game.id, 3) : await backend.topWins?.(game.id, 3);
+    c.list = (raw || []).slice(0, 3).map((r) => ({ ...r, ...equipOf(r), val: game.solo ? `${Number(r.score).toLocaleString()}점` : `${r.wins}승` }));
+  } catch (e) { console.warn('명예의 전당을 불러오지 못했어요', e); c.list = c.list || []; }
+  c.at = Date.now(); c.loading = false;
+  const $f = document.querySelector(`[data-fame="${game.id}"]`);
+  if ($f) $f.outerHTML = fameHtml(game);
 }
 
 // 게임 화면 위쪽 버튼 아이콘 (이모지 🗗는 휴대폰에서 네모로 깨져 보여서 직접 그려요)
@@ -2100,7 +2248,7 @@ function drawRoom($main, room, game) {
       </div>
     </div>
     <div class="room-body">
-      ${waiting ? roundTable(room, game, players, isHost, emptySeats) : ''}
+      ${waiting ? `<div class="wleft">${roundTable(room, game, players, isHost, emptySeats)}${fameHtml(game)}</div>` : ''}
       <section class="players panel ${gameChat ? 'ingame' : ''}" ${waiting ? 'hidden' : ''}>
         <h3>${gameChat ? '플레이어' : '참가자'} <span class="muted">${players.length}/${game.maxPlayers}</span></h3>
         <ul class="seats">
@@ -2110,7 +2258,7 @@ function drawRoom($main, room, game) {
             const tag = host ? '방장' : bot ? 'AI' : room.status === 'waiting' ? (p.ready ? 'READY' : '대기') : '';
             return `<li class="seat ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && room.status === 'waiting' && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" title="${esc(p.name)}${p.uid === user.uid ? '' : ' · 우클릭(길게 누르기)으로 친구 요청'}" ${bot ? '' : `data-person="${esc(p.uid)}"`} data-pname="${esc(p.name)}" data-pphoto="${esc(p.photo || '')}">
               ${gameChat ? `<span class="seat-bubble" data-bub="${esc(p.uid)}"></span>` : ''}
-              <span class="seat-av">${avatar(p, gameChat ? 'lg' : '')}${host ? '<span class="crown">👑</span>' : ''}</span>
+              <span class="seat-av">${avatarF(p, gameChat ? 'lg' : '')}${host ? '<span class="crown">👑</span>' : ''}</span>
               <span class="seat-name">${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
               ${tag ? `<span class="seat-tag">${tag}</span>` : ''}
               ${isHost && room.status !== 'playing' && p.uid !== user.uid ? `<button class="seat-kick" ${bot ? 'data-unbot' : 'data-kick'}="${esc(p.uid)}" title="${esc(p.name)}님 내보내기" aria-label="${esc(p.name)}님 내보내기">✕</button>` : ''}

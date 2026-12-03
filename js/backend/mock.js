@@ -4,6 +4,7 @@
 //   초대 링크를 새 탭에 붙여넣으면 "친구"로 입장해 볼 수 있어요.
 import { randomCode } from './code.js';
 import { serverApply, SERVER_GAMES } from '../games/server-games.js';
+import { shopApply } from '../shop-items.js';
 
 const ROOMS_KEY = 'mbg:rooms';
 const PROFILE_PREFIX = 'mbg:profile:'; // 사람마다 따로 저장 (여러 탭이 동시에 저장해도 덮어쓰지 않게)
@@ -242,6 +243,25 @@ export function createBackend() {
       let best = 0;
       await this.updateProfile(uid, (p) => { best = Math.max(p.best?.[key] || 0, score); return { ...p, best: { ...(p.best || {}), [key]: best } }; });
       return best;
+    },
+    // 상점: 서버와 같은 규칙(shop-items.js)으로 브라우저에서 처리
+    async shop(uid, act, id, cat) {
+      const p = loadProfile(uid) || {};
+      const r = shopApply(p, act, id, cat);
+      saveProfile(uid, { ...p, ...r.data, updatedAt: Date.now() });
+      return r;
+    },
+    // 게임별 명예의 전당: 그 게임에서 가장 많이 이긴 사람
+    async topWins(gameId, n = 3) {
+      const out = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k.startsWith(PROFILE_PREFIX)) continue;
+        const p = loadProfile(k.slice(PROFILE_PREFIX.length));
+        const w = Number(p?.stats?.[gameId]?.wins) || 0;
+        if (w > 0) out.push({ uid: k.slice(PROFILE_PREFIX.length), name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', wins: w, plays: Number(p.stats[gameId].plays) || 0, equip: p.equip, owned: p.owned });
+      }
+      return out.sort((a, b) => b.wins - a.wins).slice(0, n);
     },
     async getBest(uid, key) { return Number(loadProfile(uid)?.best?.[key]) || 0; },
     async topScores(key, n = 10) {

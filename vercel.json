@@ -13,6 +13,9 @@
   "functions": {
     "api/game.js": {
       "includeFiles": "js/**"
+    },
+    "api/shop.js": {
+      "includeFiles": "js/shop-items.js"
     }
   }
 }
