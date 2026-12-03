@@ -8,9 +8,10 @@
 // avatarSvg(av, wear, 'face')  얼굴만 크게 (옷장 고르기 칸)
 
 export const AV_OPTS = {
-  // 피부색 20가지: 윗줄은 밝은 색 → 어두운 색, 아랫줄은 다양한 톤 + 판타지 색
-  skin: ['#fff0e4', '#ffe2c8', '#fad6b8', '#f6d0ae', '#ecc29c', '#e5b48c', '#d8a27a', '#c98e66', '#ac7550', '#8a5a3c',
-    '#ffd8d0', '#f8c8b8', '#f2d2a8', '#dcc09a', '#c8a888', '#b08868', '#d8f0d0', '#d0e4f8', '#e4d8f4', '#d4d4dc'],
+  // 피부색 20가지: 윗줄 = 흰색 → 살색 → 갈색 6단계 + 빨강·주황 (연하게·진하게), 아랫줄 = 노랑·초록·파랑·남색·보라 (연하게·진하게)
+  skin: ['#fff4ec', '#ffe2c8', '#f4cba4', '#dcaa80', '#b47e56', '#7e5236',
+    '#ffc8c8', '#e87a7a', '#ffd8b0', '#f0a060',
+    '#fff0a8', '#e8cc58', '#cdeec0', '#7cc890', '#c8e2fa', '#78b0e8', '#b8c0ec', '#6a78c8', '#e2cdf4', '#a888d8'],
   eyes: ['기본', '큰 눈', '웃는 눈', '날카로운 눈', '졸린 눈', '반짝 눈', '윙크', '동그란 눈', '처진 눈', '고양이 눈', '속눈썹 눈', '별 눈'],
   ec: ['#3a4a8a', '#5a3a24', '#2a2630', '#3a8a5a', '#8a5a7a', '#a8802a', '#c03040', '#4aa8c8'],
   nose: ['기본', '점 코', '오똑', '동글', '없음', '세모 코'],
@@ -239,7 +240,7 @@ async function pixelate(svg, w, h) {
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   await img.decode();
-  const K = 4, W = w * K, H = h * K;
+  const K = 3, W = w * K, H = h * K;
   const big = document.createElement('canvas'); big.width = W; big.height = H;
   const bx = big.getContext('2d', { willReadFrequently: true });
   bx.drawImage(img, 0, 0, W, H);
@@ -287,7 +288,7 @@ export function pxImg(svg, w, h, cls = '') {
   }
   return `<img class="pxav ${cls}" data-px="${key}" src="${url}" alt="" draggable="false">`;
 }
-const PX_RES = { full: 96, card: 64, bust: 64, face: 48 };
+const PX_RES = { full: 150, card: 96, bust: 96, face: 72 }; // 숫자가 클수록 매끈해요
 export function avatarImg(av, wear = {}, mode = 'full') { const n = PX_RES[mode] || 64; return pxImg(avatarSvg(av, wear, mode, true), n, n); }
 export function itemImg(id) {
   const svg = itemSvg(id);
