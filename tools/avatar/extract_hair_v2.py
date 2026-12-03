@@ -18,7 +18,7 @@ def extract(path):
                 continue
             skinlike=np.abs(c-SK).sum()<60 and (c[1]-c[2])<42
             if 48<=j<=92 and 50<=i<=85: continue                      # 얼굴 가운데·목은 머리카락 아님
-            if j>=94 and i>=116: continue                              # 오른쪽 아래 ✦ 워터마크
+            if j>=94 and i>=110 and min(c)>170 and max(c)-min(c)<60: continue   # 오른쪽 아래 ✦ 워터마크(밝은 민트·흰색만)
             if b[3]>0 and j>=40 and c[0]>c[1]>c[2] and c[0]>150 and 25<=c[0]-c[2]<=110 and c[1]-c[2]<45: continue   # 피부·볼터치
             if b[3]==0 or np.abs(c-b[:3]).sum()>45 or (j<40 and not skinlike):
                 out[j,i,:3]=c; out[j,i,3]=255
