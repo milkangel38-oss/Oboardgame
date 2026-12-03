@@ -4,12 +4,25 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider,
   signInAnonymously, signInWithCustomToken, updateProfile, signOut as fbSignOut,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword,
   setPersistence, browserSessionPersistence,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   initializeFirestore, doc, onSnapshot, runTransaction, setDoc, getDoc, deleteField, collection, query, where, orderBy, limit, getDocs,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { randomCode } from './code.js';
+
+const idEmail = (id) => `${String(id).trim().toLowerCase()}@id.oboardgame.app`;
+function authMsg(e) {
+  const c = e?.code || '';
+  if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return '아이디 또는 비밀번호가 맞지 않아요';
+  if (/email-already-in-use/.test(c)) return '이미 쓰고 있는 아이디예요';
+  if (/weak-password/.test(c)) return '비밀번호가 너무 쉬워요 (8자 이상)';
+  if (/too-many-requests/.test(c)) return '시도가 너무 많아요. 잠시 후 다시 해 주세요';
+  if (/operation-not-allowed/.test(c)) return '아이디 로그인이 아직 준비되지 않았어요 (관리자 설정 필요)';
+  if (/network/.test(c)) return '인터넷 연결을 확인해 주세요';
+  return e?.message || '로그인하지 못했어요';
+}
 
 export function createBackend(config) {
   const app = initializeApp(config);
@@ -22,7 +35,7 @@ export function createBackend(config) {
     uid: u.uid,
     name: u.displayName || '게스트',
     photo: u.photoURL || '',
-    provider: u.isAnonymous ? 'guest' : (u.providerData[0]?.providerId || (u.uid.startsWith('naver:') ? 'naver' : 'custom')),
+    provider: u.isAnonymous ? 'guest' : u.providerData[0]?.providerId === 'password' ? 'id' : (u.providerData[0]?.providerId || (u.uid.startsWith('naver:') ? 'naver' : 'custom')),
   };
 
   let authCb = null;
@@ -50,6 +63,31 @@ export function createBackend(config) {
       } else {
         throw new Error('지원하지 않는 로그인 방식이에요');
       }
+    },
+
+    // 아이디/비밀번호 로그인: 아이디를 내부용 이메일 주소로 바꿔 Firebase에 넣어요 (실제 메일은 보내지 않아요)
+    async signInId(id, pw) {
+      await persistReady;
+      try { await signInWithEmailAndPassword(auth, idEmail(id), pw); }
+      catch (e) { throw new Error(authMsg(e)); }
+    },
+    // 회원가입: 계정 만들기 → 개인 정보(생년월일·이메일·성별)는 본인만 보는 private/{uid}에 저장
+    async signUp({ id, pw, birth, email, gender }) {
+      await persistReady;
+      let cred;
+      try { cred = await createUserWithEmailAndPassword(auth, idEmail(id), pw); }
+      catch (e) { throw new Error(authMsg(e)); }
+      const uid = cred.user.uid;
+      await updateProfile(cred.user, { displayName: id });
+      await setDoc(doc(db, 'private', uid), { loginId: id, birth, email, gender, agreedAt: Date.now(), createdAt: Date.now() });
+      await setDoc(doc(db, 'users', uid), { name: id, updatedAt: Date.now() }, { merge: true });
+      authCb?.(toUser(auth.currentUser)); // 닉네임 반영 후 다시 알림
+    },
+    async getPrivate(uid) {
+      try { const snap = await getDoc(doc(db, 'private', uid)); return snap.exists() ? snap.data() : null; } catch { return null; }
+    },
+    async savePrivate(uid, patch) {
+      await setDoc(doc(db, 'private', uid), patch, { merge: true });
     },
 
     // 네이버 로그인 마지막 단계: 서버가 준 토큰으로 Firebase 로그인

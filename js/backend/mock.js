@@ -9,6 +9,9 @@ import { shopApply } from '../shop-items.js';
 const ROOMS_KEY = 'mbg:rooms';
 const PROFILE_PREFIX = 'mbg:profile:'; // 사람마다 따로 저장 (여러 탭이 동시에 저장해도 덮어쓰지 않게)
 const USER_KEY = 'mbg:user';
+const ACCOUNTS_KEY = 'mbg:accounts'; // 테스트 모드 아이디 계정
+const PRIVATE_PREFIX = 'mbg:private:';
+const loadAccounts = () => { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch { return {}; } };
 const PROVIDER_LABEL = { google: 'Google', naver: '네이버', guest: '게스트' };
 
 function loadRooms() {
@@ -62,6 +65,29 @@ export function createBackend() {
       sessionStorage.setItem(USER_KEY, JSON.stringify(user));
       authCb?.(user);
     },
+
+    // 테스트 모드: 계정은 이 브라우저(localStorage)에만 저장
+    async signInId(id, pw) {
+      const acc = loadAccounts()[String(id).trim().toLowerCase()];
+      if (!acc || acc.pw !== pw) throw new Error('아이디 또는 비밀번호가 맞지 않아요');
+      const user = { uid: acc.uid, name: loadProfile(acc.uid)?.name || acc.id, photo: '', provider: 'id' };
+      sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+      authCb?.(user);
+    },
+    async signUp({ id, pw, birth, email, gender }) {
+      const all = loadAccounts(), key = String(id).trim().toLowerCase();
+      if (all[key]) throw new Error('이미 쓰고 있는 아이디예요');
+      const uid = 'u_' + Math.random().toString(36).slice(2, 10);
+      all[key] = { id, pw, uid };
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(all));
+      localStorage.setItem(PRIVATE_PREFIX + uid, JSON.stringify({ loginId: id, birth, email, gender, agreedAt: Date.now() }));
+      saveProfile(uid, { ...(loadProfile(uid) || {}), name: id, updatedAt: Date.now() });
+      const user = { uid, name: id, photo: '', provider: 'id' };
+      sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+      authCb?.(user);
+    },
+    async getPrivate(uid) { try { return JSON.parse(localStorage.getItem(PRIVATE_PREFIX + uid)); } catch { return null; } },
+    async savePrivate(uid, patch) { localStorage.setItem(PRIVATE_PREFIX + uid, JSON.stringify({ ...(await this.getPrivate(uid) || {}), ...patch })); },
 
     async signInWithNaverToken() {
       throw new Error('테스트 모드에서는 네이버 로그인을 쓸 수 없어요');

@@ -5,6 +5,7 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
+import { avatarSvg, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
 import { startBgm, stopBgm, bgmWanted, bgmPlaying } from './bgm.js';
@@ -31,7 +32,7 @@ const recordRetries = new Map();
 function me() {
   if (!user) return null;
   const eq = equipOf(profile);
-  return { uid: user.uid, name: profile?.name || user.name, photo: profile?.photo || user.photo, garnets: profile?.garnets || 0, frame: eq.frame || '', bubble: eq.bubble || '' };
+  return { uid: user.uid, name: profile?.name || user.name, photo: profile?.photo || user.photo, garnets: profile?.garnets || 0, frame: eq.frame || '', bubble: eq.bubble || '', av: cleanAv(profile?.av), wear: wearOf(profile) };
 }
 // 상점 꾸미기: 장착한 테두리를 두른 프로필 / 말풍선 꾸밈 이름 (목록에 있는 아이템만 인정)
 const okItem = (id, cat) => (id && itemById(id)?.cat === cat ? id : '');
@@ -54,7 +55,11 @@ function toast(msg) {
 }
 
 const AVATAR_COLORS = ['#ff4f9a', '#ffb02e', '#3ddc84', '#3d7bff', '#9b5cff', '#ff6b4a', '#14c7c7'];
+// 사람마다 입은 아바타 옷 (방 참가자는 wear, 프로필은 equip에서)
+const wearOf = (p) => { if (p?.wear) return p.wear; const eq = equipOf(p); return Object.fromEntries(WEAR_SLOTS.filter((k) => eq[k]).map((k) => [k, eq[k]])); };
 function avatar(p, size = '') {
+  // 사람은 모두 아바타 얼굴 (AI는 로봇 그대로)
+  if (p?.uid && !R.isBot(p.uid)) return `<span class="avatar avt ${size}">${avatarSvg(p.av, wearOf(p), 'bust')}</span>`;
   const photo = p?.photo || '';
   const cls = `avatar ${size}`;
   if (photo.startsWith('char:')) {
@@ -162,6 +167,7 @@ function route() {
   cleanup?.();
   cleanup = null;
   profileListeners.clear();
+  document.querySelector('.closet-pop')?.remove(); // 화면을 옮기면 옷장 창은 닫아요
   if (naverPending) {
     $app.innerHTML = `<div class="center fill">${logo('lg')}<p class="muted">네이버로 로그인하는 중…</p></div>`;
     return;
@@ -278,30 +284,108 @@ function openLogin(invited = false) {
   if (user || document.querySelector('.login-pop')) return;
   const $m = document.createElement('div');
   $m.className = 'login-pop';
-  $m.innerHTML = `<div class="lp-box" role="dialog" aria-label="로그인">
+  const foot = `<p class="lp-foot">${APP_VERSION} · <a href="/about.html">서비스 소개</a> · <a href="/privacy.html" target="_blank">개인정보 처리방침</a></p>`;
+  const busy = (on) => $m.querySelectorAll('button, input').forEach((el) => { if (!el.matches('[data-x]')) el.disabled = on; });
+  // ── 로그인 화면 ──
+  const showLogin = () => {
+    $m.innerHTML = `<div class="lp-box" role="dialog" aria-label="로그인">
       <button class="lp-x" data-x aria-label="닫기">✕</button>
       <div class="lp-logo"><img src="/img/seal-64.webp" alt=""><span>O게임</span></div>
       <p class="lp-t">${invited ? '친구가 당신을 <b>게임</b>에 초대했어요!' : '로그인하고 친구들과 함께 플레이하세요'}</p>
-      ${backend.mode === 'mock' ? `<div class="notice">🧪 <b>혼자 테스트 모드</b> · 로그인 없이 임시 플레이어로 들어가요.<br>
-        새 탭에 초대 링크를 붙여 넣으면 그 탭은 다른 플레이어가 돼요.</div>` : ''}
-      ${IN_APP && (backend.mode !== 'mock' || location.search.includes('inapp')) ? `<div class="inapp-note"><p>⚠️ 지금은 <b>앱 안의 브라우저</b>라서 <b>구글 로그인이 막혀 있어요.</b><br>
-        네이버로 로그인하거나, 바깥 브라우저로 열어 주세요.</p>
+      ${backend.mode === 'mock' ? '<div class="notice">🧪 <b>테스트 모드</b> · 가입한 계정은 이 브라우저에만 저장돼요. 간편 로그인은 임시 플레이어로 들어가요.</div>' : ''}
+      <form class="lp-form" data-loginform autocomplete="on">
+        <label class="lp-in"><span>아이디</span><input name="id" autocomplete="username" maxlength="16" placeholder="아이디" required></label>
+        <label class="lp-in"><span>비밀번호</span><input name="pw" type="password" autocomplete="current-password" maxlength="32" placeholder="비밀번호" required></label>
+        <p class="lp-err" data-err></p>
+        <button class="lp-go" type="submit">로그인</button>
+      </form>
+      <button class="lp-join" data-join>회원가입</button>
+      <div class="lp-or"><span>간편 로그인</span></div>
+      ${IN_APP && (backend.mode !== 'mock' || location.search.includes('inapp')) ? `<div class="inapp-note"><p>⚠️ 지금은 <b>앱 안의 브라우저</b>라서 <b>구글 로그인이 막혀 있어요.</b><br>네이버로 로그인하거나, 바깥 브라우저로 열어 주세요.</p>
         <button class="btn primary sm" data-ext>${IS_ANDROID || IS_KAKAO ? '🌐 바깥 브라우저로 열기' : '🔗 주소 복사 (Safari에 붙여 넣기)'}</button></div>` : ''}
-      <div class="lp-btns">
-        <button class="st-lbtn google" data-p="google"><span class="ico">G</span>Google로 로그인</button>
-        <button class="st-lbtn naver" data-p="naver"><span class="ico">N</span>네이버로 로그인</button>
+      <div class="lp-sns">
+        <button class="lp-round google" data-p="google" aria-label="Google로 로그인"><span class="ico">G</span><small>Google</small></button>
+        <button class="lp-round naver" data-p="naver" aria-label="네이버로 로그인"><span class="ico">N</span><small>네이버</small></button>
       </div>
-      <p class="lp-foot">${APP_VERSION} · <a href="/about.html">서비스 소개</a> · <a href="/privacy.html">개인정보 처리방침</a></p>
+      ${foot}
     </div>`;
-  $m.onclick = (e) => { if (e.target === $m || e.target.closest('[data-x]')) $m.remove(); };
-  $m.querySelector('[data-ext]')?.addEventListener('click', openExternal);
-  $m.querySelectorAll('[data-p]').forEach((b) => {
-    b.onclick = async () => {
-      if (IN_APP && b.dataset.p === 'google' && backend.mode !== 'mock') { toast('앱 안 브라우저에서는 구글 로그인이 안 돼요. 네이버로 로그인하거나 바깥 브라우저로 열어 주세요'); return; }
+    $m.querySelector('[data-ext]')?.addEventListener('click', openExternal);
+    $m.querySelector('[data-join]').onclick = showJoin;
+    const $f = $m.querySelector('[data-loginform]');
+    $f.onsubmit = async (e) => {
+      e.preventDefault();
+      const id = $f.id.value.trim(), pw = $f.pw.value;
+      const $e = $m.querySelector('[data-err]');
+      if (!id || !pw) { $e.textContent = '아이디와 비밀번호를 입력해 주세요'; return; }
+      busy(true); $e.textContent = '';
       markStarted();
-      try { await backend.signIn(b.dataset.p, {}); } catch (e) { toast(e.message); }
+      try { await backend.signInId(id, pw); } catch (err) { $e.textContent = err.message; busy(false); }
     };
-  });
+    $m.querySelectorAll('[data-p]').forEach((b) => {
+      b.onclick = async () => {
+        if (IN_APP && b.dataset.p === 'google' && backend.mode !== 'mock') { toast('앱 안 브라우저에서는 구글 로그인이 안 돼요. 네이버로 로그인하거나 바깥 브라우저로 열어 주세요'); return; }
+        markStarted();
+        try { await backend.signIn(b.dataset.p, {}); } catch (e) { toast(e.message); }
+      };
+    });
+    setTimeout(() => $m.querySelector('[name=id]')?.focus({ preventScroll: true }), 50);
+  };
+  // ── 회원가입 화면 ──
+  const showJoin = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    $m.innerHTML = `<div class="lp-box join" role="dialog" aria-label="회원가입">
+      <button class="lp-x" data-x aria-label="닫기">✕</button>
+      <button class="lp-back" data-back aria-label="로그인으로">‹ 로그인</button>
+      <h3 class="lp-h">회원가입</h3>
+      <form class="lp-form" data-joinform autocomplete="on" novalidate>
+        <label class="lp-in"><span>아이디</span><input name="id" autocomplete="username" maxlength="16" placeholder="영문 소문자·숫자 4~16자"><i data-m="id"></i></label>
+        <label class="lp-in"><span>비밀번호</span><input name="pw" type="password" autocomplete="new-password" maxlength="32" placeholder="영문+숫자 8자 이상"><i data-m="pw"></i></label>
+        <label class="lp-in"><span>비밀번호 확인</span><input name="pw2" type="password" autocomplete="new-password" maxlength="32" placeholder="한 번 더 입력"><i data-m="pw2"></i></label>
+        <label class="lp-in"><span>생년월일</span><input name="birth" type="date" min="1920-01-01" max="${today}"><i data-m="birth"></i></label>
+        <label class="lp-in"><span>이메일</span><input name="email" type="email" autocomplete="email" maxlength="60" placeholder="name@example.com"><i data-m="email"></i></label>
+        <div class="lp-in"><span>성별</span><div class="lp-seg" role="radiogroup">
+          <label><input type="radio" name="gender" value="m"><b>남자</b></label>
+          <label><input type="radio" name="gender" value="f"><b>여자</b></label></div><i data-m="gender"></i></div>
+        <label class="lp-agree"><input type="checkbox" name="agree"><span><b>[필수]</b> 개인정보 수집·이용에 동의해요<small>아이디·생년월일·이메일·성별을 회원 관리에만 쓰고, 탈퇴하면 지워요. <a href="/privacy.html" target="_blank">자세히</a></small></span></label>
+        <p class="lp-err" data-err></p>
+        <button class="lp-go" type="submit">가입하고 시작하기</button>
+      </form>
+      ${foot}
+    </div>`;
+    $m.querySelector('[data-back]').onclick = showLogin;
+    const $f = $m.querySelector('[data-joinform]');
+    const msg = (k, t) => { const $i = $f.querySelector(`[data-m="${k}"]`); if ($i) $i.textContent = t || ''; return !t; };
+    const check = () => {
+      const id = $f.id.value.trim(), pw = $f.pw.value, pw2 = $f.pw2.value, birth = $f.birth.value, email = $f.email.value.trim();
+      const g = $f.querySelector('[name=gender]:checked')?.value || '';
+      let ok = true;
+      ok = msg('id', !/^[a-z0-9_]{4,16}$/.test(id) ? '영문 소문자·숫자·밑줄(_) 4~16자로 정해 주세요' : '') && ok;
+      ok = msg('pw', pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw) ? '영문과 숫자를 섞어 8자 이상' : '') && ok;
+      ok = msg('pw2', pw2 !== pw || !pw2 ? '비밀번호가 서로 달라요' : '') && ok;
+      let age = -1;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(birth)) { const b = new Date(birth), n = new Date(); age = n.getFullYear() - b.getFullYear() - ((n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) ? 1 : 0); }
+      ok = msg('birth', age < 0 || age > 110 ? '생년월일을 골라 주세요' : age < 14 ? '만 14세 미만은 보호자 동의가 필요해서 아직 가입할 수 없어요' : '') && ok;
+      ok = msg('email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? '이메일 주소를 확인해 주세요' : '') && ok;
+      ok = msg('gender', !g ? '성별을 골라 주세요' : '') && ok;
+      if (!$f.agree.checked) { ok = false; $m.querySelector('[data-err]').textContent = '개인정보 수집·이용에 동의해야 가입할 수 있어요'; }
+      else $m.querySelector('[data-err]').textContent = '';
+      return ok ? { id, pw, birth, email, gender: g } : null;
+    };
+    $f.oninput = () => { if ($f.dataset.tried) check(); };
+    $f.onsubmit = async (e) => {
+      e.preventDefault();
+      $f.dataset.tried = '1';
+      const data = check();
+      if (!data) return;
+      busy(true);
+      markStarted();
+      try { await backend.signUp(data); toast(`${data.id}님, 환영해요! 🎉`); }
+      catch (err) { $m.querySelector('[data-err]').textContent = err.message; busy(false); }
+    };
+    setTimeout(() => $f.id.focus({ preventScroll: true }), 50);
+  };
+  $m.onclick = (e) => { if (e.target === $m || e.target.closest('[data-x]')) $m.remove(); };
+  showLogin();
   document.body.appendChild($m);
 }
 
@@ -392,13 +476,14 @@ function renderLobby() {
           <a class="pt-shop" href="#/shop" data-shop title="인장으로 꾸미기 아이템을 사요">${SHOP_SVG}<b>상점</b></a></span>
         <a class="pt-logo" href="#/" data-home aria-label="O게임 메인 화면"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
         ${!authed ? `<span class="pt-me">${installCta()}<button class="pt-btn pt-loginbtn" data-login>로그인</button></span>` : `<span class="pt-me">
-          <button class="pt-prof" data-sheet="profile" title="내 기록 · 프로필">${avatarF(my)}<b>${esc(my.name)}</b><span class="pt-seal">${GARNET}<i data-seal>${s.garnets}</i></span></button>
+          <button class="pt-btn pt-myinfo" data-sheet="profile" title="내 정보 · 아바타 · 전적">${avatar(my, 'sm')}내 정보</button>
           <button class="pt-btn gold" data-code>초대 코드</button>
           ${installCta()}<button class="pt-btn icon" data-hmenu aria-label="메뉴"><span class="fr-badge" data-frbadge hidden></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </span>`}
       </div>
       ${authed ? `<div class="hmenu pt-menu" hidden>
-        <button data-sheet="profile">📜 내 기록 · 프로필</button>
+        <button data-sheet="profile">📜 내 정보 · 전적</button>
+        <button data-closet>👗 옷장 (아바타 꾸미기)</button>
         <button data-sheet="friends">👥 친구</button>
         <button data-install hidden>📲 앱 설치</button>
         <button data-logout>🔓 로그아웃</button>
@@ -457,8 +542,9 @@ function renderLobby() {
     onProf = () => {
       const t = summarize(profile), m2 = me();
       const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets;
-      const $pf = $p.querySelector('.pt-prof');
-      if ($pf && m2) { ($pf.querySelector('.afr') || $pf.querySelector('.avatar'))?.remove(); $pf.insertAdjacentHTML('afterbegin', avatarF(m2)); const $n = $pf.querySelector('b'); if ($n) $n.textContent = m2.name; }
+      const $pf = $p.querySelector('.pt-myinfo');
+      if ($pf && m2) { $pf.querySelector('.avatar')?.remove(); $pf.insertAdjacentHTML('afterbegin', avatar(m2, 'sm')); }
+      if (nickEdit === null) drawProfile();
       refreshGameRecords();
     };
     profileListeners.add(onProf);
@@ -506,6 +592,7 @@ function renderLobby() {
   $p.querySelectorAll('[data-sheet]').forEach((b) => { b.onclick = () => { $menu.hidden = true; $p.querySelector(`.hsheet[data-s="${b.dataset.sheet}"]`).hidden = false; }; });
   $p.querySelectorAll('.hsheet').forEach(($s) => { $s.onclick = (e) => { if (e.target === $s || e.target.closest('[data-close]')) $s.hidden = true; }; });
   $p.querySelector('[data-quit]').onclick = () => { $menu.hidden = true; exitAsk(); };
+  $p.querySelector('[data-closet]').onclick = () => { $menu.hidden = true; openCloset(); };
   $p.querySelector('[data-code]').onclick = () => joinByCode();
   }
   return () => {
@@ -560,14 +647,18 @@ function renderShop() {
     const look = { ...my, frame: eq.frame || '', bubble: eq.bubble || '' };
     if (tryIt?.cat === 'frame') look.frame = tryIt.id;
     if (tryIt?.cat === 'bubble') look.bubble = tryIt.id;
+    look.wear = { ...my.wear };
+    if (tryIt && WEAR_SLOTS.includes(tryIt.cat)) look.wear[tryIt.cat] = tryIt.id;
+    const worn = SHOP_CATS.filter((c) => eq[c.id]);
     $p.querySelector('[data-me]').innerHTML = `
       <div class="sh-stage">
         <span class="sh-try-bub"><span class="bub${bubCls(look)}">안녕하세요! 한 판 해요 🎲</span></span>
-        <span class="sh-doll">${avatarF(look, 'xl')}</span>
-        <b class="sh-myname">${esc(my.name)}</b>
+        <span class="sh-doll">${avatarSvg(look.av, look.wear, 'full')}</span>
+        <span class="sh-mini">${avatarF(look, 'lg')}<b class="sh-myname">${esc(my.name)}</b></span>
         ${tryIt ? `<span class="sh-trying">👀 <b>${esc(tryIt.name)}</b> 입어 보는 중</span>` : '<span class="sh-trying muted">아이템을 누르면 미리 입어 볼 수 있어요</span>'}
       </div>
-      <ul class="sh-eq">${SHOP_CATS.map((c) => { const it = eq[c.id] && itemById(eq[c.id]); return `<li><span>${c.icon} ${c.name}</span>${it ? `<b>${esc(it.name)}</b><button class="sh-off" data-off="${c.id}" title="해제">해제</button>` : '<i>없음</i>'}</li>`; }).join('')}</ul>`;
+      <button class="mi-closet sh-closet" data-closet>👗 옷장에서 얼굴·헤어 꾸미기</button>
+      <ul class="sh-eq">${worn.length ? worn.map((c) => { const it = itemById(eq[c.id]); return `<li><span>${c.icon} ${c.name}</span><b>${esc(it.name)}</b><button class="sh-off" data-off="${c.id}" title="해제">해제</button></li>`; }).join('') : '<li class="sh-eq-none">아직 장착한 아이템이 없어요</li>'}</ul>`;
     // 오른쪽: 종류 탭 + 진열장
     const tabs = [{ id: 'all', name: '전체', icon: '✦' }, ...SHOP_CATS];
     $p.querySelector('[data-tabs]').innerHTML = tabs.map((t) => `<button class="${shopUi.cat === t.id ? 'on' : ''}" data-cat="${t.id}"><i>${t.icon}</i>${t.name}</button>`).join('');
@@ -576,7 +667,9 @@ function renderShop() {
     const soon = (shopUi.cat === 'all' ? SHOP_CATS.filter((c) => !SHOP_ITEMS.some((it) => it.cat === c.id)) : SHOP_ITEMS.some((it) => it.cat === shopUi.cat) ? [] : [SHOP_CATS.find((c) => c.id === shopUi.cat)]);
     $p.querySelector('[data-grid]').innerHTML = items.map((it) => {
       const mine = !!owned[it.id], on = eq[it.cat] === it.id, poor = !mine && have < it.price;
-      const prev = it.cat === 'frame' ? `<span class="sh-pv-av">${avatarF({ ...my, frame: it.id }, 'lg')}</span>`
+      const isAv = WEAR_SLOTS.includes(it.cat);
+      const prev = isAv ? `<span class="sh-pv-avt ${['hat', 'glasses'].includes(it.cat) ? 'bust' : ''}">${avatarSvg(my.av, { ...my.wear, [it.cat]: it.id }, ['hat', 'glasses'].includes(it.cat) ? 'bust' : 'full')}</span>`
+        : it.cat === 'frame' ? `<span class="sh-pv-av">${avatarF({ ...my, frame: it.id }, 'lg')}</span>`
         : it.cat === 'bubble' ? `<span class="bub${bubCls({ bubble: it.id })}">반가워요!</span>`
         : it.img ? `<img src="${esc(it.img)}" alt="">` : '';
       return `<article class="sh-item ${mine ? 'mine' : ''} ${on ? 'on' : ''} ${shopUi.try === it.id ? 'trying' : ''}" data-try="${it.id}">
@@ -594,6 +687,7 @@ function renderShop() {
     try { const r = await fn(); if (r?.msg) toast(r.msg); } catch (e) { toast(e.message); } finally { shopUi.busy = false; draw(); }
   };
   $p.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-closet]')) { sfxTap(); return openCloset(); }
     const t = e.target.closest('[data-cat],[data-buy],[data-equip],[data-off],[data-try]');
     if (!t) return;
     if (t.dataset.cat) { sfxTap(); shopUi.cat = t.dataset.cat; return draw(); }
@@ -1165,47 +1259,64 @@ $app.addEventListener('pointerdown', (e) => {
 }));
 
 // ───────── 분류별 게임 목록 ─────────
+let myPrivate = null, myPrivateUid = ''; // 내 개인 정보(아이디·성별 등) — 본인만 읽을 수 있어요
+function loadPrivate() {
+  if (!user || myPrivateUid === user.uid || !backend.getPrivate) return;
+  myPrivateUid = user.uid;
+  backend.getPrivate(user.uid).then((d) => { myPrivate = d || {}; drawProfile(); }).catch(() => { myPrivate = {}; });
+}
+const MI_FOLD = 'og:miFold';
 function drawProfile() {
   const $p = document.getElementById('profile');
   if (!$p) return;
+  loadPrivate();
   const my = me();
   const s = summarize(profile);
-  const collapsed = localStorage.getItem(COLLAPSE_KEY) === '1';
-  const playable = GAMES.filter((g) => !g.comingSoon || profile?.stats?.[g.id]);
-
-  $p.className = `profile panel ${collapsed ? 'collapsed' : ''}`;
+  const playable = GAMES.filter((g) => !g.hidden && (!g.comingSoon || profile?.stats?.[g.id]));
+  let fold = {}; try { fold = JSON.parse(localStorage.getItem(MI_FOLD)) || {}; } catch {}
+  const open = (k, def) => (k in fold ? fold[k] : def);
+  const prov = { google: 'Google 간편 로그인', 'google.com': 'Google 간편 로그인', naver: '네이버 간편 로그인', custom: '네이버 간편 로그인', guest: '게스트', id: '' }[user.provider] ?? '간편 로그인';
+  const loginId = myPrivate?.loginId || (user.provider === 'id' ? user.name : '');
+  const gender = { m: '남자', f: '여자' }[myPrivate?.gender] || '';
+  $p.className = 'profile mi';
   $p.style.setProperty('--tier', s.tier.color);
   $p.innerHTML = `
-    <div class="profile-head" data-toggle role="button" tabindex="0" aria-expanded="${!collapsed}">
-      <button class="avatar-edit" data-edit title="프로필 사진 바꾸기">${avatar(my, 'lg')}<span class="pen">✎</span></button>
-      <div class="profile-main">
-        <div class="profile-name">${nickEdit !== null
+    <div class="mi-top">
+      <div class="mi-av">
+        <span class="mi-full">${avatarSvg(my.av, my.wear, 'full')}</span>
+        <button class="mi-closet" data-closet>👗 옷장</button>
+      </div>
+      <div class="mi-info">
+        <div class="mi-name">${nickEdit !== null
           ? `<span class="nick-form" data-nickform><input maxlength="12" value="${esc(nickEdit)}" aria-label="새 닉네임"><button class="btn sm primary" data-nicksave>저장</button><button class="btn sm ghost" data-nickcancel>취소</button></span>`
-          : `<b>${esc(my.name)}</b><button class="nick-btn" data-nick title="닉네임 변경">✎ 변경</button><span class="tier-badge">${s.tier.icon} ${s.tier.name}</span>`}</div>
-        <div class="profile-garnet">${GARNET}<b>${s.garnets}</b><span>O의 인장</span></div>
-        <div class="profile-sum">${s.plays ? `${s.plays}전 ${s.wins}승 ${s.losses}패 · 승률 <b>${s.rate}%</b>` : '아직 기록이 없어요. 첫 판을 시작해 보세요!'}</div>
+          : `<b>${esc(my.name)}</b><button class="nick-btn" data-nick title="게임에서 보이는 이름 바꾸기">✎ 닉네임</button>`}</div>
+        <dl class="mi-dl">
+          <dt>아이디</dt><dd>${loginId ? esc(loginId) : `<span class="muted">${esc(prov)}</span>`}</dd>
+          <dt>성별</dt><dd>${gender || (myPrivate ? `<span class="mi-gset"><button data-gender="m">남자</button><button data-gender="f">여자</button></span>` : '…')}</dd>
+          <dt>티어</dt><dd><span class="tier-badge">${s.tier.icon} ${s.tier.name}</span>
+            <span class="mi-bar"><i style="width:${s.progress}%"></i></span><small class="muted">${s.next ? `${s.next.name}까지 ${s.next.min - s.earned}개` : '최고 티어!'}</small></dd>
+          <dt>인장</dt><dd class="mi-seal">${GARNET}<b>${s.garnets}</b><small class="muted">모은 인장 ${s.earned}개</small></dd>
+          <dt>전적</dt><dd>${s.plays ? `${s.plays}전 ${s.wins}승 ${s.losses}패 · 승률 <b>${s.rate}%</b>` : '<span class="muted">아직 기록이 없어요</span>'}</dd>
+        </dl>
       </div>
-      <span class="chevron" aria-hidden="true">▾</span>
     </div>
-    <div class="profile-body">
-      <div class="tier-progress">
-        <div class="tier-row">
-          <span>${s.tier.icon} ${s.tier.name} · <b>모은 인장 ${s.earned}개</b></span>
-          <span class="muted">${s.next ? `${s.next.icon} ${s.next.name}까지 ${s.next.min - s.earned}개` : '최고 티어 달성!'}</span>
-        </div>
-        <div class="bar"><i style="width:${s.progress}%"></i></div>
+    <section class="mi-fold ${open('rec', true) ? 'open' : ''}">
+      <h4 data-fold="rec" role="button" tabindex="0">⚔️ 대전 정보 <small>게임별 전적</small><span class="chevron">▾</span></h4>
+      <div class="mi-fold-b">
+        <ul class="records">
+          ${playable.map((g) => {
+            const r = gameRecord(profile?.stats, g.id);
+            return `<li><span class="rec-game">${g.emoji} ${esc(g.name)}</span>
+              <span class="rec-wl">${r.plays ? `${r.plays}전 ${r.wins}승 ${r.losses}패` : '기록 없음'}</span>
+              <span class="rec-rate">${r.plays ? `${r.rate}%` : '-'}</span></li>`;
+          }).join('')}
+        </ul>
+        <p class="hint">등수와 관계없이 인장을 받으면 <b>승</b>, 못 받으면 <b>패</b>예요 · 티어는 지금까지 모은 인장 수로 정해져요 (상점에서 써도 그대로)</p>
       </div>
-      <ul class="records">
-        ${playable.map((g) => {
-          const r = gameRecord(profile?.stats, g.id);
-          return `<li><span class="rec-game">${g.emoji} ${esc(g.name)}</span>
-            <span class="rec-wl">${r.plays ? `${r.plays}전 ${r.wins}승 ${r.losses}패` : '기록 없음'}</span>
-            <span class="rec-rate">${r.plays ? `${r.rate}%` : '-'}</span></li>`;
-        }).join('')}
-      </ul>
-      <p class="hint">등수와 관계없이 인장을 받으면 <b>승</b>, 못 받으면 <b>패</b>예요 · 지금까지 모은 인장 수로 티어가 정해져요 (상점에서 써도 티어는 그대로)</p>
-      <div class="ghist">
-        <div class="ghist-t">최근 인장 내역</div>
+    </section>
+    <section class="mi-fold ${open('ghist', false) ? 'open' : ''}">
+      <h4 data-fold="ghist" role="button" tabindex="0">${GARNET} 최근 인장 내역<span class="chevron">▾</span></h4>
+      <div class="mi-fold-b ghist">
         ${(profile?.ghist || []).length ? `<ul>${profile.ghist.slice(0, 10).map((h) => {
           const gm = getGame(h.game);
           const d = new Date(h.at);
@@ -1214,23 +1325,21 @@ function drawProfile() {
             <span class="gh-g ${h.g > 0 ? 'plus' : h.g < 0 ? 'minus' : ''}">${h.g > 0 ? `지급 +${h.g}` : h.g < 0 ? `${h.game === 'shop' ? '구매' : '차감'} −${Math.abs(h.g)}` : '변동 없음'}</span>
             <span class="gh-total">${GARNET}${h.total}</span></li>`;
         }).join('')}</ul>` : '<p class="hint">게임을 마치면 인장 지급·차감 내역이 여기에 쌓여요</p>'}
+        <p class="hint"><b>O의 인장</b>은 게임 결과로만 얻는 무료 포인트예요. 돈으로 사거나 바꿀 수 없고, 다른 사람에게 줄 수도 없어요.</p>
       </div>
-      <p class="hint"><b>O의 인장</b>은 게임 결과로만 얻는 무료 포인트예요. 돈으로 사거나 바꿀 수 없고, 다른 사람에게 줄 수도 없어요.</p>
-    </div>`;
+    </section>`;
 
-  const toggle = () => {
-    localStorage.setItem(COLLAPSE_KEY, $p.classList.contains('collapsed') ? '0' : '1');
-    drawProfile();
-  };
-  $p.querySelector('[data-toggle]').onclick = toggle;
-  $p.querySelector('[data-toggle]').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
-  $p.querySelector('[data-edit]').onclick = (e) => { e.stopPropagation(); openProfileEditor(); };
+  $p.querySelectorAll('[data-fold]').forEach(($h) => {
+    const t = () => { const k = $h.dataset.fold; fold[k] = !$h.parentElement.classList.contains('open'); localStorage.setItem(MI_FOLD, JSON.stringify(fold)); $h.parentElement.classList.toggle('open', fold[k]); };
+    $h.onclick = t; $h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t(); } };
+  });
+  $p.querySelector('[data-closet]').onclick = () => openCloset();
+  $p.querySelectorAll('[data-gender]').forEach((b) => { b.onclick = async () => { try { await backend.savePrivate(user.uid, { gender: b.dataset.gender }); myPrivate = { ...(myPrivate || {}), gender: b.dataset.gender }; drawProfile(); } catch (e) { toast('저장하지 못했어요: ' + e.message); } }; });
   // 닉네임 바로 변경
   $p.querySelector('[data-nick]')?.addEventListener('click', (e) => { e.stopPropagation(); nickEdit = my.name; drawProfile(); const $i = $p.querySelector('[data-nickform] input'); $i.focus(); $i.select(); });
   const $form = $p.querySelector('[data-nickform]');
   if ($form) {
     const $i = $form.querySelector('input');
-    $form.onclick = (e) => e.stopPropagation();
     $i.oninput = () => (nickEdit = $i.value);
     const save = async () => {
       const name = $i.value.trim();
@@ -1244,6 +1353,97 @@ function drawProfile() {
     $form.querySelector('[data-nickcancel]').onclick = () => { nickEdit = null; drawProfile(); };
     $i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') save(); if (e.key === 'Escape') { nickEdit = null; drawProfile(); } };
   }
+}
+
+// ───────── 옷장: 아바타 꾸미기 (얼굴·헤어는 무료, 옷·소품은 상점에서 산 것) ─────────
+const AV_TABS = [
+  { id: 'face', name: '얼굴', icon: '🙂' }, { id: 'hair', name: '헤어', icon: '💇' },
+  ...SHOP_CATS.filter((c) => c.avatar).map((c) => ({ id: c.id, name: c.name, icon: c.icon, item: true })),
+];
+const closet = { tab: 'face', draft: null };
+function openCloset() {
+  if (!user) return;
+  document.querySelector('.closet-pop')?.remove();
+  closet.draft = cleanAv(profile?.av);
+  const $m = document.createElement('div');
+  $m.className = 'closet-pop';
+  document.body.appendChild($m);
+  const dirty = () => JSON.stringify(closet.draft) !== JSON.stringify(cleanAv(profile?.av));
+  const close = async () => {
+    if (dirty() && !(await askConfirm('바꾼 얼굴·헤어를 저장하지 않고 닫을까요?', { ok: '그냥 닫기', cancel: '계속 꾸미기' }))) return;
+    profileListeners.delete(draw); $m.remove();
+  };
+  const draw = () => {
+    if (!$m.isConnected) return;
+    const owned = profile?.owned || {};
+    const wear = wearOf(profile);
+    const av = closet.draft;
+    const thumb = (over, w = wear, mode = 'face') => `<span class="cl-th">${avatarSvg({ ...av, ...over }, w, mode)}</span>`;
+    const opt = (key, i, label, body) => `<button class="cl-opt ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" title="${esc(label)}">${body}<small>${esc(label)}</small></button>`;
+    let body = '';
+    if (closet.tab === 'face') {
+      body = `<h5>피부색</h5><div class="cl-sw">${AV_OPTS.skin.map((c, i) => `<button class="cl-dot ${av.skin === i ? 'on' : ''}" data-av="skin" data-v="${i}" style="--c:${c}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>
+        <h5>얼굴형</h5><div class="cl-grid">${AV_OPTS.face.map((n, i) => opt('face', i, n, thumb({ face: i }))).join('')}</div>
+        <h5>눈</h5><div class="cl-grid">${AV_OPTS.eyes.map((n, i) => opt('eyes', i, n, thumb({ eyes: i }))).join('')}</div>
+        <h5>눈썹</h5><div class="cl-grid">${AV_OPTS.brows.map((n, i) => opt('brows', i, n, thumb({ brows: i }))).join('')}</div>
+        <h5>입</h5><div class="cl-grid">${AV_OPTS.mouth.map((n, i) => opt('mouth', i, n, thumb({ mouth: i }))).join('')}</div>
+        <h5>볼</h5><div class="cl-grid">${AV_OPTS.cheek.map((n, i) => opt('cheek', i, n, thumb({ cheek: i }))).join('')}</div>`;
+    } else if (closet.tab === 'hair') {
+      body = `<h5>머리색</h5><div class="cl-sw">${AV_OPTS.hc.map((c, i) => `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>
+        <h5>헤어스타일</h5><div class="cl-grid">${AV_OPTS.hair.map((n, i) => opt('hair', i, n, thumb({ hair: i }, { ...wear, hat: '' }, 'bust'))).join('')}</div>`;
+    } else {
+      const cat = closet.tab;
+      const items = SHOP_ITEMS.filter((it) => it.cat === cat);
+      const view = (id) => avatarSvg(av, { ...wear, [cat]: id || '' }, cat === 'shoes' || cat === 'bottom' || cat === 'hand' || cat === 'bg' || cat === 'top' ? 'full' : 'bust');
+      body = `<div class="cl-grid items">
+        <button class="cl-opt ${!wear[cat] ? 'on' : ''}" data-unwear="${cat}"><span class="cl-th">${view('')}</span><small>${cat === 'top' || cat === 'bottom' || cat === 'shoes' ? '기본' : '없음'}</small></button>
+        ${items.map((it) => owned[it.id]
+          ? `<button class="cl-opt ${wear[cat] === it.id ? 'on' : ''}" data-wear="${it.id}"><span class="cl-th">${view(it.id)}</span><small>${esc(it.name)}</small></button>`
+          : `<button class="cl-opt locked" data-shopgo="${cat}" title="상점에서 살 수 있어요"><span class="cl-th">${view(it.id)}</span><small>🔒 ${GARNET}${it.price}</small></button>`).join('')}
+      </div><p class="cl-tip">🔒 잠긴 아이템은 <b>상점</b>에서 인장으로 살 수 있어요</p>`;
+    }
+    $m.innerHTML = `<div class="cl-box" role="dialog" aria-label="옷장">
+      <button class="lp-x" data-x aria-label="닫기">✕</button>
+      <h3 class="cl-h">👗 옷장 <small>내 아바타 꾸미기</small></h3>
+      <div class="cl-body">
+        <div class="cl-stage"><span class="cl-full">${avatarSvg(av, wear, 'full')}</span>
+          <div class="cl-btns"><button class="cl-save" data-save ${dirty() ? '' : 'disabled'}>💾 저장</button><button class="cl-shop" data-shopgo="">🛒 상점</button></div>
+          <button class="cl-rand" data-rand>🎲 랜덤 얼굴</button></div>
+        <div class="cl-side">
+          <nav class="cl-tabs">${AV_TABS.map((t) => `<button class="${closet.tab === t.id ? 'on' : ''}" data-tab="${t.id}"><i>${t.icon}</i>${t.name}</button>`).join('')}</nav>
+          <div class="cl-panel">${body}</div>
+        </div>
+      </div>
+    </div>`;
+  };
+  $m.addEventListener('click', async (e) => {
+    if (e.target === $m || e.target.closest('[data-x]')) return close();
+    const t = e.target.closest('[data-tab],[data-av],[data-wear],[data-unwear],[data-shopgo],[data-save],[data-rand]');
+    if (!t) return;
+    sfxTap();
+    if (t.dataset.tab) { closet.tab = t.dataset.tab; const sc = $m.querySelector('.cl-panel'); draw(); if (sc) $m.querySelector('.cl-panel').scrollTop = 0; return; }
+    if (t.dataset.av) { const sc = $m.querySelector('.cl-panel')?.scrollTop || 0; closet.draft = { ...closet.draft, [t.dataset.av]: Number(t.dataset.v) }; draw(); $m.querySelector('.cl-panel').scrollTop = sc; return; }
+    if (t.dataset.rand !== undefined) { const r = {}; for (const k of Object.keys(AV_DEFAULT)) r[k] = Math.floor(Math.random() * AV_OPTS[k].length); closet.draft = r; return draw(); }
+    if (t.dataset.save !== undefined) {
+      try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
+      return draw();
+    }
+    if (t.dataset.shopgo !== undefined) {
+      if (dirty()) { try { await backend.saveProfile(user.uid, { av: closet.draft }); } catch {} }
+      profileListeners.delete(draw); $m.remove();
+      document.querySelectorAll('.hsheet').forEach(($s) => (($s.hidden = true)));
+      if (t.dataset.shopgo) shopUi.cat = t.dataset.shopgo;
+      nav('#/shop'); return;
+    }
+    const sc = $m.querySelector('.cl-panel')?.scrollTop || 0;
+    try {
+      if (t.dataset.wear) await backend.shop(user.uid, 'equip', t.dataset.wear);
+      if (t.dataset.unwear) await backend.shop(user.uid, 'equip', '', t.dataset.unwear);
+    } catch (err) { toast(err.message); }
+    draw(); const $pn = $m.querySelector('.cl-panel'); if ($pn) $pn.scrollTop = sc;
+  });
+  profileListeners.add(draw);
+  draw();
 }
 let nickEdit = null; // 닉네임 수정 중인 값 (null이면 수정 안 함)
 

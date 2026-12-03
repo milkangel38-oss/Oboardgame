@@ -17,6 +17,11 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ── 개인 정보 (private/{uid}): 아이디 · 생년월일 · 이메일 · 성별 → 본인만 읽고 쓸 수 있어요 ──
+    match /private/{uid} {
+      allow read, write: if signedIn() && me() == uid;
+    }
+
     // ── 게임 방 (rooms/{code}) ──
     // 방 코드를 아는 사람만 열 수 있어요 (방 목록 전체 조회는 막음).
     // 서버가 진행하는 게임(아발론·기억의 패·자객 마피아·거래소·유사도 게임): 게임 중에는 브라우저가 게임 상태를 못 바꾸고, 결과는 '중단'만 쓸 수 있어요

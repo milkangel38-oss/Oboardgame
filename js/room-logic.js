@@ -1,3 +1,4 @@
+import { cleanAv, hasArt, WEAR_SLOTS } from './avatar-maker.js';
 import { censor } from './badwords.js';
 // 방(Room) 규칙 — 테스트 모드와 Firebase 모드가 똑같이 이 함수들을 사용합니다.
 // 모든 함수는 room 객체를 받아 수정된 room을 돌려줍니다 (null = 방 삭제).
@@ -14,7 +15,9 @@ import { censor } from './badwords.js';
 
 function playerEntry(user, order) {
   const deco = (v) => (typeof v === 'string' && /^[a-z0-9_]{1,24}$/.test(v) ? v : ''); // 상점 꾸미기(테두리·말풍선) id
-  return { uid: user.uid, name: user.name, photo: user.photo || '', garnets: Math.max(0, Math.floor(Number(user.garnets) || 0)), frame: deco(user.frame), bubble: deco(user.bubble), ready: false, order, joinedAt: Date.now() };
+  const wear = {}; // 아바타 옷 (그림이 있는 아이템만)
+  for (const k of WEAR_SLOTS) if (hasArt(user.wear?.[k])) wear[k] = user.wear[k];
+  return { uid: user.uid, name: user.name, photo: user.photo || '', garnets: Math.max(0, Math.floor(Number(user.garnets) || 0)), frame: deco(user.frame), bubble: deco(user.bubble), av: cleanAv(user.av), wear, ready: false, order, joinedAt: Date.now() };
 }
 
 // ── AI 플레이어 ──

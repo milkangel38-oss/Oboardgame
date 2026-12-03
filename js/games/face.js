@@ -1,5 +1,6 @@
 // 게임 캐릭터의 얼굴 = 내 프로필 사진 (사진 · 캐릭터 · 이모지 · 이름 첫 글자)
 import { charSvg as avatarSvg } from '../avatars.js';
+import { avatarSvg as avatarMaker } from '../avatar-maker.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BG = ['#ff4f9a', '#ffb02e', '#3ddc84', '#3d7bff', '#9b5cff', '#ff6b4a', '#14c7c7'];
@@ -8,6 +9,8 @@ const BG = ['#ff4f9a', '#ffb02e', '#3ddc84', '#3d7bff', '#9b5cff', '#ff6b4a', '#
 export function faceHtml(p) {
   const photo = p?.photo || '';
   const pf = p?.uid ? ` data-pf="${esc(p.uid)}"` : '';
+  // 사람은 아바타 얼굴 (AI는 로봇 그대로)
+  if (p?.uid && !String(p.uid).startsWith('bot_')) return `<span class="pf avt"${pf}>${avatarMaker(p.av, p.wear || {}, 'bust')}</span>`;
   if (photo.startsWith('char:')) { const svg = avatarSvg(photo.slice(5)); if (svg) return `<span class="pf char"${pf}>${svg}</span>`; }
   if (photo.startsWith('emoji:')) {
     const [, emo, color] = photo.split(':');
