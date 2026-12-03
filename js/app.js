@@ -294,7 +294,7 @@ function openLogin(invited = false) {
       <p class="lp-t">${invited ? '친구가 당신을 <b>게임</b>에 초대했어요!' : '로그인하고 친구들과 함께 플레이하세요'}</p>
       ${backend.mode === 'mock' ? '<div class="notice">🧪 <b>테스트 모드</b> · 가입한 계정은 이 브라우저에만 저장돼요. 간편 로그인은 임시 플레이어로 들어가요.</div>' : ''}
       <form class="lp-form" data-loginform autocomplete="on">
-        <label class="lp-in"><span>아이디</span><input name="id" autocomplete="username" maxlength="16" placeholder="아이디" required></label>
+        <label class="lp-in"><span>아이디</span><input name="id" autocomplete="username" maxlength="12" placeholder="아이디" required></label>
         <label class="lp-in"><span>비밀번호</span><input name="pw" type="password" autocomplete="current-password" maxlength="32" placeholder="비밀번호" required></label>
         <p class="lp-err" data-err></p>
         <button class="lp-go" type="submit">로그인</button>
@@ -338,7 +338,7 @@ function openLogin(invited = false) {
       <button class="lp-back" data-back aria-label="로그인으로">‹ 로그인</button>
       <h3 class="lp-h">회원가입</h3>
       <form class="lp-form" data-joinform autocomplete="on" novalidate>
-        <label class="lp-in"><span>아이디</span><input name="id" autocomplete="username" maxlength="16" placeholder="영문 소문자·숫자 4~16자"><i data-m="id"></i></label>
+        <label class="lp-in"><span>아이디</span><input name="id" autocomplete="username" maxlength="12" placeholder="한글 6자 · 영문 12자까지"><i data-m="id"></i></label>
         <label class="lp-in"><span>비밀번호</span><input name="pw" type="password" autocomplete="new-password" maxlength="32" placeholder="영문+숫자 8자 이상"><i data-m="pw"></i></label>
         <label class="lp-in"><span>비밀번호 확인</span><input name="pw2" type="password" autocomplete="new-password" maxlength="32" placeholder="한 번 더 입력"><i data-m="pw2"></i></label>
         <label class="lp-in"><span>생년월일</span><input name="birth" type="date" min="1920-01-01" max="${today}"><i data-m="birth"></i></label>
@@ -359,7 +359,12 @@ function openLogin(invited = false) {
       const id = $f.id.value.trim(), pw = $f.pw.value, pw2 = $f.pw2.value, birth = $f.birth.value, email = $f.email.value.trim();
       const g = $f.querySelector('[name=gender]:checked')?.value || '';
       let ok = true;
-      ok = msg('id', !/^[a-z0-9_]{4,16}$/.test(id) ? '영문 소문자·숫자·밑줄(_) 4~16자로 정해 주세요' : '') && ok;
+      // 아이디: 영문·한글만, 2자 이상, 한글 1자 = 영문 2자로 쳐서 12칸까지 (게임 화면에서 이름이 너무 길지 않게)
+      const idW = [...id].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 2 : 1), 0);
+      ok = msg('id', !id ? '아이디를 입력해 주세요'
+        : !/^[A-Za-z가-힣]+$/.test(id) ? '영문과 한글만 쓸 수 있어요 (숫자·기호·띄어쓰기 안 됨)'
+        : [...id].length < 2 ? '2자 이상으로 정해 주세요'
+        : idW > 12 ? '너무 길어요 (한글 6자 · 영문 12자까지)' : '') && ok;
       ok = msg('pw', pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw) ? '영문과 숫자를 섞어 8자 이상' : '') && ok;
       ok = msg('pw2', pw2 !== pw || !pw2 ? '비밀번호가 서로 달라요' : '') && ok;
       let age = -1;

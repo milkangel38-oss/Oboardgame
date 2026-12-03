@@ -12,7 +12,12 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { randomCode } from './code.js';
 
-const idEmail = (id) => `${String(id).trim().toLowerCase()}@id.oboardgame.app`;
+// 한글 아이디는 메일 주소에 못 쓰니 글자를 16진수로 바꿔 넣어요 (영문만 있는 아이디는 그대로)
+const idEmail = (id) => {
+  const lc = String(id).trim().toLowerCase();
+  const local = /^[a-z0-9_]+$/.test(lc) ? lc : 'x-' + [...new TextEncoder().encode(lc)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${local}@id.oboardgame.app`;
+};
 function authMsg(e) {
   const c = e?.code || '';
   if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return '아이디 또는 비밀번호가 맞지 않아요';
