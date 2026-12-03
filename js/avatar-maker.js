@@ -23,7 +23,7 @@ export const HAIRS = [
   { id: 'h_hime', name: '히메컷', sex: 'f' },
   { id: 'h_band', name: '머리띠 롱', sex: 'f' },
   { id: 'h_wavelong', name: '내추럴 웨이브', sex: 'f' },
-  { id: 'h_ribbon', name: '리본 웨이브', sex: 'f' },
+  { id: 'h_ribbon', name: '볼륨 웨이브', sex: 'f' },
   { id: 'h_pony', name: '포니테일', sex: 'f' },
   { id: 'h_twin', name: '양갈래', sex: 'f' },
   { id: 'h_braid', name: '옆 땋은 머리', sex: 'f' },
