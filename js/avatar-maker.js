@@ -65,11 +65,11 @@ export const PX_FACES = [
   { id: 'f_3', name: '계란형' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC };
-export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0, eye: '', nose: '', mouth: '', face: '' };
+export const AV_DEFAULT = { v: 2, base: 'm', hair: 'h_m_dandy', hc: 0, eye: '', nose: '', mouth: '', face: '' };
 export const WEAR_SLOTS = ['top', 'bg'];
 export function cleanAv(av) {
   const base = av?.v === 2 && (av.base === 'f' || av.base === 'm') ? av.base : AV_DEFAULT.base;
-  const hair = av?.v === 2 && (av.hair === '' || HAIRS.some((h) => h.id === av.hair)) ? av.hair : (base === 'm' ? 'h_m_dandy' : AV_DEFAULT.hair);
+  const hair = av?.v === 2 && (av.hair === '' || HAIRS.some((h) => h.id === av.hair)) ? av.hair : (base === 'm' ? 'h_m_dandy' : 'h_longblack');
   const n = Number(av?.hc);
   const eye = av?.v === 2 && PX_EYES.some((e) => e.id === av.eye) ? av.eye : '';
   const nose = av?.v === 2 && PX_NOSES.some((e) => e.id === av.nose) ? av.nose : '';

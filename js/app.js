@@ -1433,11 +1433,13 @@ const AV_TABS = [
   { id: 'base', name: '기본형', icon: '🙂' }, { id: 'face', name: '얼굴형', icon: '😊' }, { id: 'eye', name: '눈', icon: '👀' }, { id: 'nose', name: '코', icon: '👃' }, { id: 'mouth', name: '입', icon: '👄' }, { id: 'hair', name: '헤어', icon: '💇' },
   ...SHOP_CATS.map((c) => ({ id: c.id, name: c.name, icon: c.icon, item: true })),
 ];
-const closet = { tab: 'base', draft: null, sex: '' };
+const closet = { tab: 'base', draft: null, sex: '', hairOf: {} };
+const DEF_HAIR = { f: 'h_longblack', m: 'h_m_dandy' };
 function openCloset() {
   if (!user) return;
   document.querySelector('.closet-pop')?.remove();
   closet.draft = cleanAv(profile?.av);
+  closet.hairOf = { ...DEF_HAIR, [closet.draft.base]: closet.draft.hair };   // 여자·남자 헤어를 따로 기억
   const $m = document.createElement('div');
   $m.className = 'closet-pop';
   document.body.appendChild($m);
@@ -1458,7 +1460,7 @@ function openCloset() {
     const grid = (key, title, mode = 'face') => `<h5>${title}</h5><div class="cl-grid">${AV_OPTS[key].map((n, i) => opt(key, i, n, thumb({ [key]: i }, wear, mode))).join('')}</div>`;
     const SEX = { f: '♀', m: '♂' };
     if (closet.tab === 'base') {
-      body = `<h5>기본형</h5><div class="cl-grid">${['f', 'm'].map((b) => `<button class="cl-opt ${av.base === b ? 'on' : ''}" data-avs="base" data-v="${b}"><span class="cl-th">${avatarImg({ ...av, base: b }, wear, 'face')}</span><small><i class="sx ${b}">${SEX[b]}</i> ${b === 'f' ? '여자' : '남자'}</small></button>`).join('')}</div>
+      body = `<h5>기본형</h5><div class="cl-grid">${['f', 'm'].map((b) => `<button class="cl-opt ${av.base === b ? 'on' : ''}" data-avs="base" data-v="${b}"><span class="cl-th">${avatarImg({ ...av, base: b, hair: closet.hairOf[b] ?? DEF_HAIR[b] }, wear, 'face')}</span><small><i class="sx ${b}">${SEX[b]}</i> ${b === 'f' ? '여자' : '남자'}</small></button>`).join('')}</div>
         <p class="cl-tip">얼굴형·눈·코·입은 😊 👀 👃 👄 탭에서 바꿀 수 있어요</p>`;
     } else if (closet.tab === 'eye') {
       body = `<h5>눈</h5><div class="cl-grid">
@@ -1531,10 +1533,12 @@ function openCloset() {
     if (t.dataset.av || t.dataset.avs !== undefined) {
       const sc = $m.querySelector('.cl-panel')?.scrollTop || 0;
       closet.draft = t.dataset.av ? { ...closet.draft, [t.dataset.av]: Number(t.dataset.v) } : { ...closet.draft, [t.dataset.avs]: t.dataset.v };
+      if (t.dataset.avs === 'base') closet.draft.hair = closet.hairOf[t.dataset.v] ?? DEF_HAIR[t.dataset.v];
+      if (t.dataset.avs === 'hair') closet.hairOf[closet.draft.base] = t.dataset.v;
       draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
     }
     if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
-    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS.filter((h) => h.sex === base); closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: Math.random() < 0.3 ? '' : EYES[Math.floor(Math.random() * EYES.length)].id, nose: Math.random() < 0.4 ? '' : PX_NOSES[Math.floor(Math.random() * PX_NOSES.length)].id, mouth: Math.random() < 0.3 ? '' : PX_MOUTHS[Math.floor(Math.random() * PX_MOUTHS.length)].id, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; return draw(); }
+    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS.filter((h) => h.sex === base); closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: Math.random() < 0.3 ? '' : EYES[Math.floor(Math.random() * EYES.length)].id, nose: Math.random() < 0.4 ? '' : PX_NOSES[Math.floor(Math.random() * PX_NOSES.length)].id, mouth: Math.random() < 0.3 ? '' : PX_MOUTHS[Math.floor(Math.random() * PX_MOUTHS.length)].id, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; closet.hairOf[base] = closet.draft.hair; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
       return draw();
