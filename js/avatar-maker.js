@@ -51,6 +51,7 @@ export const PX_MOUTHS = [
 ];
 export const PX_FACES = [
   { id: 'f_1', name: 'V라인' }, { id: 'f_2', name: '발그레 동글' }, { id: 'f_3', name: '계란형' }, { id: 'f_4', name: '통통 볼살' },
+  { id: 'f_5', name: '각진형' }, { id: 'f_6', name: '아기형' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC };
 export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0, eye: '', nose: '', mouth: '', face: '' };
@@ -298,8 +299,9 @@ function compose(av) {
   const b = PXA.img['base_' + av.base];
   const out = new ImageData(new Uint8ClampedArray(b.data), b.width, b.height);
   const o = out.data;
+  const faceCut = new Uint8Array(o.length / 4);
   for (const fid of [av.face, av.eye, av.nose, av.mouth]) { const ey = fid && PXA.img[fid];
-  if (ey) { const d = ey.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 1) o[i + 3] = 0; else if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } } }
+  if (ey) { const d = ey.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 1) { o[i + 3] = 0; faceCut[i >> 2] = 1; } else if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } } }
   const h = av.hair && PXA.img[av.hair];
   if (h) {
     const d = h.data, cdf = PXA.range[av.hair], lum = PXA.lum[av.hair];
@@ -318,6 +320,15 @@ function compose(av) {
       const [t0, p] = ramp[k - 1], [t1, q] = ramp[k], u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
       const c = p.map((v, j) => v + (q[j] - v) * u);
       o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255;
+    }
+  }
+  // 얼굴형이 좁아져 비게 된 턱 옆: 양옆에 머리카락이 있으면 뒷머리(그늘색)로 채워요
+  if (h && av.face) {
+    const W = out.width, T = HC[av.hc] || HC[0], back = rgb(shade(T, av.hc === 0 ? -0.35 : -0.45));
+    for (let k = 0; k < faceCut.length; k++) {
+      if (!faceCut[k] || o[k * 4 + 3]) continue; const y = (k / W) | 0, x = k % W; let L = false, R = false;
+      for (let dx = 1; dx < 30 && !(L && R); dx++) { if (x - dx >= 0 && h.data[(y * W + x - dx) * 4 + 3] > 1) L = true; if (x + dx < W && h.data[(y * W + x + dx) * 4 + 3] > 1) R = true; }
+      if (L && R) { o[k * 4] = back[0]; o[k * 4 + 1] = back[1]; o[k * 4 + 2] = back[2]; o[k * 4 + 3] = 255; }
     }
   }
   const cv = document.createElement('canvas'); cv.width = out.width; cv.height = out.height;
