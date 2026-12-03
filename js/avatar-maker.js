@@ -235,7 +235,7 @@ export function itemSvg(id) {
 }
 
 // ── 도트 그림 불러오기 · 합치기 (브라우저에서만) ──
-const PXA = { img: {}, range: {}, acc: {}, ready: false, comp: new Map() };
+const PXA = { img: {}, range: {}, acc: {}, lum: {}, ready: false, comp: new Map() };
 async function loadPx(name, url) {
   const im = new Image(); im.src = url; await im.decode();
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -256,18 +256,31 @@ export async function loadAvatarAssets() {
     const q = (arr, p) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))] || 0; };
     // 밝기 5% · 중간 · 95% → 어두운 그늘 · 고른 머리색 · 하이라이트
     // 밝기 순위표: 원래 머리가 검든 밝든 '이 머리 안에서 몇 번째로 밝은지'로 새 색을 칠해요
-    const all = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 1) all.push(Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]));
-    const cnt = new Float32Array(256); all.forEach((L) => cnt[L]++);
-    const cdf = new Float32Array(256); let run = 0; for (let L = 0; L < 256; L++) { cdf[L] = (run + cnt[L] / 2) / Math.max(1, all.length); run += cnt[L]; }
-    PXA.range[h.id] = cdf;
-    const sMed = q(sats, 0.5), hMed = q(hues, 0.5), vMed = q(vals, 0.5);
-    const acc = new Uint8Array(d.length / 4);
-    for (let i = 0, k = 0; i < d.length; i += 4, k++) {
-      if (d[i + 3] < 2) continue; const [hu, sa, v] = hsv(d[i], d[i + 1], d[i + 2]);
-      const dh = Math.min(Math.abs(hu - hMed), 360 - Math.abs(hu - hMed));
-      // 장식: 머리색과 색상이 확 다르거나, 어두운 머리 위의 밝고 선명한 색
-      if (v > 60 && sa > 0.3 && ((dh > 55 && sa > sMed + 0.1) || (vMed < 110 && v > vMed + 55 && sa > 0.35))) acc[k] = 1;
+    const W = PXA.img[h.id].width, N = d.length / 4, lum = new Uint8Array(N), on = (k) => k >= 0 && k < N && d[k * 4 + 3] > 1 && d[k * 4 + 3] !== 254;
+    for (let k = 0; k < N; k++) lum[k] = Math.round(0.3 * d[k * 4] + 0.59 * d[k * 4 + 1] + 0.11 * d[k * 4 + 2]);
+    const nbr = (k) => { const x = k % W, r = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const j = k + dy * W + dx; if (x + dx >= 0 && x + dx < W && on(j)) r.push(j); } return r; };
+    // 튀는 점 지우기: 혼자 동떨어진 어두운 점은 주변 밝기로
+    const L0 = lum.slice();
+    for (let k = 0; k < N; k++) {
+      if (!on(k)) continue; const nb = nbr(k); if (nb.length < 5) continue;
+      const v = nb.map((j) => L0[j]).sort((x, y) => x - y), med = v[v.length >> 1];
+      if (L0[k] < med - 35 && nb.filter((j) => L0[j] < L0[k] + 20).length <= 1) lum[k] = med;
     }
+    // 명암 차이가 작은 머리(원래 검은 머리)는 살짝 부드럽게 → 다른 색에서 얼룩덜룩하지 않게
+    const hv = []; for (let k = 0; k < N; k++) if (on(k)) hv.push(lum[k]); hv.sort((x, y) => x - y);
+    const lowc = (hv[Math.floor(hv.length * 0.9)] - hv[Math.floor(hv.length * 0.1)]) < 45;
+    if (lowc) { const L1 = lum.slice(); for (let k = 0; k < N; k++) { if (!on(k)) continue; const nb = nbr(k); let sum = L1[k] * 2, n = 2; nb.forEach((j) => { sum += L1[j]; n++; }); lum[k] = Math.round(sum / n); } }
+    PXA.lum[h.id] = lum;
+    // 밝기 기준: 중간(50%)을 고른 머리색에, 10%·90%를 그늘·하이라이트에 (폭이 너무 좁으면 넓혀서 얼룩 방지)
+    const lv = []; for (let k = 0; k < N; k++) if (on(k)) lv.push(lum[k]); lv.sort((x, y) => x - y);
+    const pq = (p) => lv[Math.min(lv.length - 1, Math.floor(lv.length * p))] || 0;
+    const md = pq(0.5), lo = Math.min(pq(0.1), md - 28), hi = Math.max(pq(0.92), md + 28);
+    const cdf = new Float32Array(256);
+    for (let L = 0; L < 256; L++) cdf[L] = L < md ? 0.5 * Math.max(0, (L - lo) / (md - lo)) : 0.5 + 0.5 * Math.min(1, (L - md) / (hi - md));
+    PXA.range[h.id] = cdf;
+    // 리본·머리끈 같은 장식은 그림에 알파 254로 표시해 뒀어요 → 원래 색 그대로
+    const acc = new Uint8Array(d.length / 4);
+    for (let i = 0, k = 0; i < d.length; i += 4, k++) if (d[i + 3] === 254) acc[k] = 1;
     PXA.acc[h.id] = acc;
   }
   PXA.ready = true;
@@ -284,10 +297,10 @@ function compose(av) {
   if (ey) { const d = ey.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } } }
   const h = av.hair && PXA.img[av.hair];
   if (h) {
-    const d = h.data, cdf = PXA.range[av.hair];
+    const d = h.data, cdf = PXA.range[av.hair], lum = PXA.lum[av.hair];
     const T = HC[av.hc] || HC[0], acc = PXA.acc[av.hair];
     const dk = av.hc === 0;
-    const ramp = [[0, rgb(shade(T, dk ? -0.6 : -0.74))], [0.07, rgb(shade(T, dk ? -0.3 : -0.48))], [0.3, rgb(shade(T, dk ? -0.08 : -0.2))], [0.62, rgb(dk ? shade(T, 0.08) : T)], [1, rgb(shade(T, dk ? 0.3 : 0.32))]];
+    const ramp = [[0, rgb(shade(T, dk ? -0.6 : -0.72))], [0.2, rgb(shade(T, dk ? -0.3 : -0.4))], [0.5, rgb(dk ? shade(T, 0.02) : T)], [1, rgb(shade(T, dk ? 0.3 : 0.34))]];
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3];
       if (a === 1) { o[i + 3] = 0; continue; }     // 기본형 머리 지우기
@@ -295,7 +308,7 @@ function compose(av) {
       if (acc[i >> 2]) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; continue; } // 장식은 그대로
       const px = i >> 2, W = h.width, x = px % W;
       const edge = [x > 0 ? i - 4 : -1, x < W - 1 ? i + 4 : -1, i - W * 4, i + W * 4].some((j) => j < 0 || j >= d.length || d[j + 3] < 2);
-      const t = edge ? 0 : cdf[Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2])];   // 머리 가장자리는 진한 테두리
+      const t = edge ? 0 : cdf[lum[px]];   // 머리 가장자리는 진한 테두리
       let k = 1; while (k < ramp.length - 1 && t > ramp[k][0]) k++;
       const [t0, p] = ramp[k - 1], [t1, q] = ramp[k], u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
       const c = p.map((v, j) => v + (q[j] - v) * u);
