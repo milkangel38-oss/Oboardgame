@@ -5,7 +5,7 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
-import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS, HAIRS, PX_EYES as EYES } from './avatar-maker.js';
+import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS, HAIRS, PX_EYES as EYES, PX_NOSES } from './avatar-maker.js';
 import { TITLES, titleById, titleProgress, RARITY, TOUR_GAMES } from './titles.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
@@ -1430,7 +1430,7 @@ function drawProfile() {
 
 // ───────── 옷장: 아바타 꾸미기 (얼굴·헤어는 무료, 옷·소품은 상점에서 산 것) ─────────
 const AV_TABS = [
-  { id: 'base', name: '기본형', icon: '🙂' }, { id: 'eye', name: '눈', icon: '👀' }, { id: 'hair', name: '헤어', icon: '💇' },
+  { id: 'base', name: '기본형', icon: '🙂' }, { id: 'eye', name: '눈', icon: '👀' }, { id: 'nose', name: '코', icon: '👃' }, { id: 'hair', name: '헤어', icon: '💇' },
   ...SHOP_CATS.map((c) => ({ id: c.id, name: c.name, icon: c.icon, item: true })),
 ];
 const closet = { tab: 'base', draft: null, sex: '' };
@@ -1459,11 +1459,15 @@ function openCloset() {
     const SEX = { f: '♀', m: '♂' };
     if (closet.tab === 'base') {
       body = `<h5>기본형</h5><div class="cl-grid">${['f', 'm'].map((b) => `<button class="cl-opt ${av.base === b ? 'on' : ''}" data-avs="base" data-v="${b}"><span class="cl-th">${avatarImg({ ...av, base: b }, wear, 'face')}</span><small><i class="sx ${b}">${SEX[b]}</i> ${b === 'f' ? '여자' : '남자'}</small></button>`).join('')}</div>
-        <p class="cl-tip">눈은 👀 눈 탭에서 바꿀 수 있어요</p>`;
+        <p class="cl-tip">눈·코는 👀 눈, 👃 코 탭에서 바꿀 수 있어요</p>`;
     } else if (closet.tab === 'eye') {
       body = `<h5>눈</h5><div class="cl-grid">
           <button class="cl-opt ${!av.eye ? 'on' : ''}" data-avs="eye" data-v=""><span class="cl-th">${avatarImg({ ...av, eye: '' }, wear, 'face')}</span><small>기본 눈</small></button>
           ${EYES.map((e) => `<button class="cl-opt ${av.eye === e.id ? 'on' : ''}" data-avs="eye" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, eye: e.id }, wear, 'face')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
+    } else if (closet.tab === 'nose') {
+      body = `<h5>코</h5><div class="cl-grid">
+          <button class="cl-opt ${!av.nose ? 'on' : ''}" data-avs="nose" data-v=""><span class="cl-th">${avatarImg({ ...av, nose: '' }, wear, 'face')}</span><small>기본 코</small></button>
+          ${PX_NOSES.map((e) => `<button class="cl-opt ${av.nose === e.id ? 'on' : ''}" data-avs="nose" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, nose: e.id }, wear, 'face')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
     } else if (closet.tab === 'hair') {
       const list = HAIRS.filter((h) => !closet.sex || h.sex === closet.sex);
       body = `<h5>머리색</h5><div class="cl-sw two hc">${AV_OPTS.hc.map((c, i) => `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>
@@ -1522,7 +1526,7 @@ function openCloset() {
       draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
     }
     if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
-    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS; closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: Math.random() < 0.3 ? '' : EYES[Math.floor(Math.random() * EYES.length)].id }; return draw(); }
+    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS; closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: Math.random() < 0.3 ? '' : EYES[Math.floor(Math.random() * EYES.length)].id, nose: Math.random() < 0.4 ? '' : PX_NOSES[Math.floor(Math.random() * PX_NOSES.length)].id }; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
       return draw();

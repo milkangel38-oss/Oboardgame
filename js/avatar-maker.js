@@ -40,15 +40,20 @@ export const PX_EYES = [
   { id: 'e_10', name: '촉촉한 눈' }, { id: 'e_11', name: '그윽한 눈' }, { id: 'e_12', name: '푸른 보석 눈' },
   { id: 'e_13', name: '날카로운 눈' },
 ];
+export const PX_NOSES = [
+  { id: 'n_1', name: '오똑한 코' }, { id: 'n_2', name: '동글 코' }, { id: 'n_3', name: '또렷한 코' },
+  { id: 'n_4', name: '선 코' }, { id: 'n_5', name: '콧대 코' },
+];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC };
-export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0, eye: '' };
+export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0, eye: '', nose: '' };
 export const WEAR_SLOTS = ['top', 'bg'];
 export function cleanAv(av) {
   const base = av?.v === 2 && (av.base === 'f' || av.base === 'm') ? av.base : AV_DEFAULT.base;
   const hair = av?.v === 2 && (av.hair === '' || HAIRS.some((h) => h.id === av.hair)) ? av.hair : (base === 'm' ? 'h_short' : AV_DEFAULT.hair);
   const n = Number(av?.hc);
   const eye = av?.v === 2 && PX_EYES.some((e) => e.id === av.eye) ? av.eye : '';
-  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye };
+  const nose = av?.v === 2 && PX_NOSES.some((e) => e.id === av.nose) ? av.nose : '';
+  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye, nose };
 }
 
 export function shade(hex, a) {
@@ -234,7 +239,7 @@ async function loadPx(name, url) {
 }
 export async function loadAvatarAssets() {
   if (PXA.ready) return;
-  await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`)), ...PX_EYES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`))]);
+  await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`)), ...PX_EYES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_NOSES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`))]);
   // 헤어마다: 밝기 범위(명암 살리기) + 리본·머리끈 같은 장식(머리 색과 다른 선명한 색)은 원래 색 그대로
   const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   for (const h of HAIRS) {
@@ -261,13 +266,13 @@ export async function loadAvatarAssets() {
 export const avatarReady = () => PXA.ready;
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 function compose(av) {
-  const key = `${av.base}|${av.hair}|${av.hc}|${av.eye}`;
+  const key = `${av.base}|${av.hair}|${av.hc}|${av.eye}|${av.nose}`;
   if (PXA.comp.has(key)) return PXA.comp.get(key);
   const b = PXA.img['base_' + av.base];
   const out = new ImageData(new Uint8ClampedArray(b.data), b.width, b.height);
   const o = out.data;
-  const ey = av.eye && PXA.img[av.eye];
-  if (ey) { const d = ey.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } }
+  for (const fid of [av.eye, av.nose]) { const ey = fid && PXA.img[fid];
+  if (ey) { const d = ey.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } } }
   const h = av.hair && PXA.img[av.hair];
   if (h) {
     const d = h.data, [lo, md, hi] = PXA.range[av.hair];
