@@ -5,7 +5,7 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
-import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
+import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS, HAIRS } from './avatar-maker.js';
 import { TITLES, titleById, titleProgress, RARITY, TOUR_GAMES } from './titles.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
@@ -740,7 +740,7 @@ function renderShop() {
     const cats = shopUi.cat === 'all' ? SHOP_CATS : SHOP_CATS.filter((c) => c.id === shopUi.cat);
     let html = '';
     for (const c of cats) {
-      if (c.id === 'top') html += block('👔 남자 의상', sale('top', 'm')) + block('👗 여자 의상', sale('top', 'f'));
+      if (c.id === 'top') html += '<h4 class="sh-sec">👕 의상</h4><p class="sh-empty">새 도트 의상을 만들고 있어요. 곧 들어와요!</p>';
       else if (c.id === 'title') {
         const ctx = { fame: !!fameMine() };
         const todo = TITLES.filter((t) => !titleProgress(profile, t, ctx).done);
@@ -1430,10 +1430,10 @@ function drawProfile() {
 
 // ───────── 옷장: 아바타 꾸미기 (얼굴·헤어는 무료, 옷·소품은 상점에서 산 것) ─────────
 const AV_TABS = [
-  { id: 'eyes', name: '눈', icon: '👁' }, { id: 'nose', name: '코', icon: '👃' }, { id: 'mouth', name: '입', icon: '👄' }, { id: 'hair', name: '헤어', icon: '💇' },
+  { id: 'base', name: '기본형', icon: '🙂' }, { id: 'hair', name: '헤어', icon: '💇' },
   ...SHOP_CATS.map((c) => ({ id: c.id, name: c.name, icon: c.icon, item: true })),
 ];
-const closet = { tab: 'eyes', draft: null };
+const closet = { tab: 'base', draft: null, sex: '' };
 function openCloset() {
   if (!user) return;
   document.querySelector('.closet-pop')?.remove();
@@ -1443,7 +1443,7 @@ function openCloset() {
   document.body.appendChild($m);
   const dirty = () => JSON.stringify(closet.draft) !== JSON.stringify(cleanAv(profile?.av));
   const close = async () => {
-    if (dirty() && !(await askConfirm('바꾼 얼굴·헤어를 저장하지 않고 닫을까요?', { ok: '그냥 닫기', cancel: '계속 꾸미기' }))) return;
+    if (dirty() && !(await askConfirm('바꾼 기본형·헤어를 저장하지 않고 닫을까요?', { ok: '그냥 닫기', cancel: '계속 꾸미기' }))) return;
     profileListeners.delete(draw); $m.remove();
   };
   const draw = () => {
@@ -1456,10 +1456,20 @@ function openCloset() {
     let body = '';
     const sw = (key, title) => `<h5>${title}</h5><div class="cl-sw ${key === 'hc' || key === 'skin' ? 'two' : ''}">${AV_OPTS[key].map((c, i) => `<button class="cl-dot ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
     const grid = (key, title, mode = 'face') => `<h5>${title}</h5><div class="cl-grid">${AV_OPTS[key].map((n, i) => opt(key, i, n, thumb({ [key]: i }, wear, mode))).join('')}</div>`;
-    if (closet.tab === 'eyes') body = grid('eyes', '눈 모양') + sw('ec', '눈동자 색');
-    else if (closet.tab === 'nose') body = grid('nose', '코') + sw('skin', '피부색');
-    else if (closet.tab === 'mouth') body = grid('mouth', '입');
-    else if (closet.tab === 'hair') body = sw('hc', '머리색') + grid('hair', '헤어스타일', 'bust');
+    const SEX = { f: '♀', m: '♂' };
+    if (closet.tab === 'base') {
+      body = `<h5>기본형</h5><div class="cl-grid">${['f', 'm'].map((b) => `<button class="cl-opt ${av.base === b ? 'on' : ''}" data-avs="base" data-v="${b}"><span class="cl-th">${avatarImg({ ...av, base: b }, wear, 'face')}</span><small><i class="sx ${b}">${SEX[b]}</i> ${b === 'f' ? '여자' : '남자'}</small></button>`).join('')}</div>
+        <p class="cl-tip">눈·코·입 모양은 곧 더 고를 수 있게 돼요</p>`;
+    } else if (closet.tab === 'hair') {
+      const list = HAIRS.filter((h) => !closet.sex || h.sex === closet.sex);
+      body = `<h5>머리색</h5><div class="cl-sw two">${['', ...AV_OPTS.hc].map((c, i) => i === 0 ? `<button class="cl-dot orig ${av.hc === 0 ? 'on' : ''}" data-av="hc" data-v="0" title="원래 색" aria-label="원래 색">원래</button>` : `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i}"></button>`).join('')}</div>
+        <h5 class="cl-h5row">헤어스타일 <span class="cl-sexf">${[['', '전체'], ['f', '♀ 여자'], ['m', '♂ 남자']].map(([k, t]) => `<button class="${closet.sex === k ? 'on' : ''}" data-sexf="${k}">${t}</button>`).join('')}</span></h5>
+        <div class="cl-grid">
+          <button class="cl-opt ${!av.hair ? 'on' : ''}" data-avs="hair" data-v=""><span class="cl-th">${avatarImg({ ...av, hair: '' }, wear, 'bust')}</span><small>민머리</small></button>
+          ${list.map((h) => `<button class="cl-opt ${av.hair === h.id ? 'on' : ''}" data-avs="hair" data-v="${h.id}"><span class="cl-th">${avatarImg({ ...av, hair: h.id }, wear, 'bust')}</span><small><i class="sx ${h.sex}">${SEX[h.sex]}</i> ${esc(h.name)}</small></button>`).join('')}
+          ${list.length ? '' : '<p class="cl-tip">아직 이 헤어가 없어요. 곧 추가돼요!</p>'}
+        </div>`;
+    }
     else if (closet.tab === 'title') {
       const ctx = { fame: !!fameMine() };
       const mine = TITLES.filter((t) => titleProgress(profile, t, ctx).done);
@@ -1471,13 +1481,14 @@ function openCloset() {
     } else {
       const cat = closet.tab;
       const eq = equipOf(profile);
-      const items = SHOP_ITEMS.filter((it) => it.cat === cat && (owned[it.id] || it.price === 0));
+      if (cat === 'top') { body = '<p class="cl-soon">👕 새 도트 의상을 만들고 있어요. 곧 옷장과 상점에 들어와요!</p>'; }
+      const items = cat === 'top' ? [] : SHOP_ITEMS.filter((it) => it.cat === cat && (owned[it.id] || it.price === 0));
       const view = (id) => cat === 'frame' ? avatarF({ ...me(), frame: id || '' }, 'lg')
         : cat === 'bubble' ? `<span class="bub${bubCls({ bubble: id })}">안녕!</span>`
         : avatarImg(av, { ...wear, [cat]: id || '' }, 'full');
       const cur = cat === 'top' || cat === 'bg' ? wear[cat] : eq[cat];
       const none = cat === 'top' ? '' : `<button class="cl-opt ${!cur ? 'on' : ''}" data-unwear="${cat}"><span class="cl-th ${cat}">${view('')}</span><small>${cat === 'bg' ? '기본' : '없음'}</small></button>`;
-      body = `<div class="cl-grid items">${none}
+      if (cat !== 'top') body = `<div class="cl-grid items">${none}
         ${items.map((it) => `<button class="cl-opt ${cur === it.id || (cat === 'top' && !cur && it.id === 'top_tee') ? 'on' : ''}" data-wear="${it.id}"><span class="cl-th ${cat}">${view(it.id)}</span><small>${esc(it.name)}</small></button>`).join('')}
       </div>${items.length || cat === 'top' ? '' : '<p class="cl-tip">아직 가진 아이템이 없어요.</p>'}<p class="cl-tip">더 많은 아이템은 <b>상점</b>에서 인장으로 살 수 있어요</p>`;
     }
@@ -1487,7 +1498,7 @@ function openCloset() {
       <div class="cl-body">
         <div class="cl-stage"><span class="cl-full">${avatarImg(av, wear, 'full')}</span>
           <div class="cl-btns"><button class="cl-save" data-save ${dirty() ? '' : 'disabled'}>💾 저장</button><button class="cl-shop" data-shopgo="">🛒 상점</button></div>
-          <button class="cl-rand" data-rand>🎲 랜덤 얼굴</button></div>
+          <button class="cl-rand" data-rand>🎲 랜덤 꾸미기</button></div>
         <div class="cl-side">
           <nav class="cl-tabs">${AV_TABS.map((t) => `<button class="${closet.tab === t.id ? 'on' : ''}" data-tab="${t.id}"><i>${t.icon}</i>${t.name}</button>`).join('')}</nav>
           <div class="cl-panel">${body}</div>
@@ -1497,12 +1508,17 @@ function openCloset() {
   };
   $m.addEventListener('click', async (e) => {
     if (e.target === $m || e.target.closest('[data-x]')) return close();
-    const t = e.target.closest('[data-tab],[data-av],[data-wear],[data-unwear],[data-shopgo],[data-save],[data-rand]');
+    const t = e.target.closest('[data-tab],[data-av],[data-avs],[data-sexf],[data-wear],[data-unwear],[data-shopgo],[data-save],[data-rand]');
     if (!t) return;
     sfxTap();
     if (t.dataset.tab) { closet.tab = t.dataset.tab; const sc = $m.querySelector('.cl-panel'); draw(); if (sc) $m.querySelector('.cl-panel').scrollTop = 0; return; }
-    if (t.dataset.av) { const sc = $m.querySelector('.cl-panel')?.scrollTop || 0; closet.draft = { ...closet.draft, [t.dataset.av]: Number(t.dataset.v) }; draw(); $m.querySelector('.cl-panel').scrollTop = sc; return; }
-    if (t.dataset.rand !== undefined) { const r = {}; for (const k of Object.keys(AV_DEFAULT)) r[k] = Math.floor(Math.random() * AV_OPTS[k].length); closet.draft = r; return draw(); }
+    if (t.dataset.av || t.dataset.avs !== undefined) {
+      const sc = $m.querySelector('.cl-panel')?.scrollTop || 0;
+      closet.draft = t.dataset.av ? { ...closet.draft, [t.dataset.av]: Number(t.dataset.v) } : { ...closet.draft, [t.dataset.avs]: t.dataset.v };
+      draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
+    }
+    if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
+    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS; closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.random() < 0.4 ? 0 : 1 + Math.floor(Math.random() * AV_OPTS.hc.length) }; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
       return draw();

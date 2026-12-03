@@ -7,30 +7,28 @@
 // avatarSvg(av, wear, 'bust')  얼굴 위주 (동그란 프로필 칸, 게임 화면 얼굴)
 // avatarSvg(av, wear, 'face')  얼굴만 크게 (옷장 고르기 칸)
 
-export const AV_OPTS = {
-  // 피부색 20가지: 윗줄 = 흰색 → 살색 → 갈색 6단계 + 빨강·주황 (연하게·진하게), 아랫줄 = 노랑·초록·파랑·남색·보라 (연하게·진하게)
-  skin: ['#fff4ec', '#ffe2c8', '#f4cba4', '#dcaa80', '#b47e56', '#7e5236',
-    '#ffc8c8', '#e87a7a', '#ffd8b0', '#f0a060',
-    '#fff0a8', '#e8cc58', '#cdeec0', '#7cc890', '#c8e2fa', '#78b0e8', '#b8c0ec', '#6a78c8', '#e2cdf4', '#a888d8'],
-  eyes: ['기본', '큰 눈', '웃는 눈', '날카로운 눈', '졸린 눈', '반짝 눈', '윙크', '동그란 눈', '처진 눈', '고양이 눈', '속눈썹 눈', '별 눈'],
-  ec: ['#3a4a8a', '#5a3a24', '#2a2630', '#3a8a5a', '#8a5a7a', '#a8802a', '#c03040', '#4aa8c8'],
-  nose: ['기본', '점 코', '오똑', '동글', '없음', '세모 코'],
-  mouth: ['미소', '활짝', '씩', '오!', '하하', '고양이', '무표정', '메롱', '헤헤', '삐죽', '깜짝', '송곳니'],
-  hair: ['뾰족 머리', '덮은 머리', '긴 생머리', '단발', '포니테일', '양갈래', '뽀글 머리', '똥머리', '옆가르마', '투블럭'],
-  // 머리색 20가지: 윗줄은 자연색(검정 → 갈색 → 금발 → 은발), 아랫줄은 무지개 순서
-  hc: ['#1c1618', '#3a2a26', '#5a3624', '#7a4a2a', '#9a6232', '#c08a48', '#e2b860', '#f2dca0', '#a8a8b4', '#e4e4ee',
-    '#c8402c', '#e8703a', '#f0a830', '#8ac040', '#3a9a5a', '#2a9a9a', '#4a9ad8', '#4a5ad0', '#7a4cc0', '#f08ab0'],
-};
-export const AV_DEFAULT = { skin: 1, eyes: 0, ec: 0, nose: 0, mouth: 0, hair: 0, hc: 0 };
+// ── 도트 아바타 (v2): 그림 생성기로 만든 기본형(여/남) 위에 같은 135칸 도트로 오려 낸 헤어를 겹쳐요 ──
+// av = { v: 2, base: 'f' | 'm', hair: 헤어 id ('' = 민머리), hc: 0(원래 색) | 1~20(머리색) }
+export const HAIRS = [
+  { id: 'h_longblack', name: '검정 긴 웨이브', sex: 'f' },
+  { id: 'h_straight', name: '긴 생머리', sex: 'f' },
+  { id: 'h_flip', name: '바깥 컬 단발', sex: 'f' },
+  { id: 'h_short', name: '숏컷', sex: 'f' },
+  { id: 'h_pony', name: '포니테일', sex: 'f' },
+  { id: 'h_twin', name: '양갈래', sex: 'f' },
+  { id: 'h_braid', name: '옆 땋은 머리', sex: 'f' },
+];
+// 머리색 20가지 (0번 = 그림 원래 색)
+const HC = ['#1c1618', '#3a2a26', '#5a3624', '#7a4a2a', '#9a6232', '#c08a48', '#e2b860', '#f2dca0', '#a8a8b4', '#e4e4ee',
+  '#c8402c', '#e8703a', '#f0a830', '#8ac040', '#3a9a5a', '#2a9a9a', '#4a9ad8', '#4a5ad0', '#7a4cc0', '#f08ab0'];
+export const AV_OPTS = { base: ['f', 'm'], hc: HC };
+export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0 };
 export const WEAR_SLOTS = ['top', 'bg'];
-
 export function cleanAv(av) {
-  const out = {};
-  for (const k of Object.keys(AV_DEFAULT)) {
-    const v = Number(av?.[k]);
-    out[k] = Number.isInteger(v) && v >= 0 && v < AV_OPTS[k].length ? v : AV_DEFAULT[k];
-  }
-  return out;
+  const base = av?.v === 2 && (av.base === 'f' || av.base === 'm') ? av.base : AV_DEFAULT.base;
+  const hair = av?.v === 2 && (av.hair === '' || HAIRS.some((h) => h.id === av.hair)) ? av.hair : (base === 'm' ? 'h_short' : AV_DEFAULT.hair);
+  const n = Number(av?.hc);
+  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n <= HC.length ? n : 0 };
 }
 
 export function shade(hex, a) {
@@ -177,6 +175,7 @@ export const IMG_TOPS = {
 };
 const IMG_DATA = {}; // 브라우저가 불러온 그림 (도트 변환 때 그림 안에 넣어야 해서 data: 주소로 바꿔 둬요)
 export async function loadWearImages() {
+  await loadAvatarAssets();
   await Promise.all(Object.entries(IMG_TOPS).map(async ([id, t]) => {
     if (IMG_DATA[id]) return;
     const b = await (await fetch(t.src)).blob();
@@ -205,49 +204,68 @@ export function itemSvg(id) {
   return '';
 }
 
-const HEADP = 'M29 36 Q29 13 50 12.5 Q71 13 71 36 L70 47 Q67 59 50 64 Q33 59 30 47Z';
+// ── 도트 그림 불러오기 · 합치기 (브라우저에서만) ──
+const PXA = { img: {}, range: {}, ready: false, comp: new Map() };
+async function loadPx(name, url) {
+  const im = new Image(); im.src = url; await im.decode();
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  PXA.img[name] = x.getImageData(0, 0, im.width, im.height);
+}
+export async function loadAvatarAssets() {
+  if (PXA.ready) return;
+  await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`))]);
+  // 헤어마다 밝기 범위 (머리색 바꿀 때 명암을 살리려고)
+  for (const h of HAIRS) {
+    const d = PXA.img[h.id].data; let lo = 255, hi = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 2) continue; const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; if (L < 35) continue; lo = Math.min(lo, L); hi = Math.max(hi, L); }
+    PXA.range[h.id] = [lo, Math.max(lo + 1, hi)];
+  }
+  PXA.ready = true;
+}
+export const avatarReady = () => PXA.ready;
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+function compose(av) {
+  const key = `${av.base}|${av.hair}|${av.hc}`;
+  if (PXA.comp.has(key)) return PXA.comp.get(key);
+  const b = PXA.img['base_' + av.base];
+  const out = new ImageData(new Uint8ClampedArray(b.data), b.width, b.height);
+  const o = out.data;
+  const h = av.hair && PXA.img[av.hair];
+  if (h) {
+    const d = h.data, [lo, hi] = PXA.range[av.hair];
+    const T = av.hc ? HC[av.hc - 1] : null;
+    const dark = T && rgb(shade(T, -0.62)), lowc = T && rgb(shade(T, -0.45)), mid = T && rgb(T), high = T && rgb(shade(T, 0.4));
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      if (a === 1) { o[i + 3] = 0; continue; }     // 기본형 머리 지우기
+      if (a < 2) continue;
+      if (!T) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; continue; }
+      const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      let c;
+      if (L < 35) c = dark;
+      else { const t = Math.min(1, Math.max(0, (L - lo) / (hi - lo))); const [p, q, u] = t < 0.5 ? [lowc, mid, t * 2] : [mid, high, (t - 0.5) * 2]; c = p.map((v, k) => v + (q[k] - v) * u); }
+      o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255;
+    }
+  }
+  const cv = document.createElement('canvas'); cv.width = out.width; cv.height = out.height;
+  cv.getContext('2d').putImageData(out, 0, 0);
+  const url = cv.toDataURL('image/png');
+  PXA.comp.set(key, url);
+  return url;
+}
+// 보기 방식: full = 상반신 전체, card/bust = 얼굴과 어깨, face = 얼굴만 크게 (모두 135칸 기준)
+const VIEW = { full: [0, 0, 135], card: [17, 2, 101], bust: [17, 2, 101], face: [33, 22, 70] };
 export function avatarSvg(avIn, wear = {}, mode = 'full', fixedId = false) {
   const av = cleanAv(avIn);
-  const P = fixedId ? 'avz' : `av${(SEQ = (SEQ + 1) % 1e9).toString(36)}`; // <img> 안에 넣을 땐 id가 안 겹쳐서 고정
-  const skin = AV_OPTS.skin[av.skin], skS = shade(skin, -0.12), skD = shade(skin, -0.24), skH = shade(skin, 0.55);
-  const hc = AV_OPTS.hc[av.hc], ec = AV_OPTS.ec[av.ec];
-  const hair = HAIR[av.hair](hc, shade(hc, -0.35), shade(hc, 0.45));
-  let topId = hasArt(wear?.top) && ITEM_ART[wear.top] === 'top' ? wear.top : '_top';
-  if (IMG_TOPS[topId] && !IMG_DATA[topId]) topId = '_top'; // 그림을 아직 못 불러왔으면 잠깐 기본 옷
-  const imgTop = IMG_TOPS[topId] || null;
+  const P = fixedId ? 'avz' : `av${(SEQ = (SEQ + 1) % 1e9).toString(36)}`;
+  const [vx, vy, vw] = VIEW[mode] || VIEW.full;
   const bgId = hasArt(wear?.bg) && ITEM_ART[wear.bg] === 'bg' ? wear.bg : '_bg';
-  // card: 동그란 칸에 옷·배경까지 보이게 (게임 화면 얼굴)
-  const [vx, vy, vw] = mode === 'face' ? [28, 22, 44] : mode === 'bust' ? [18, 4, 64] : mode === 'card' ? [11, 4, 82] : [3, 1, 96];
-  const r = `x="${vx}" y="${vy}" width="${vw}" height="${vw}"`;
-  const [bgDef, bgBody] = BGS[bgId](`${P}g`, r).split('|');
-  // 입체감: 앞머리 그림자(이마), 머리카락 결 그림자, 옷 어깨 하이라이트
-  const fp = (hair.front.match(/<path d="([^"]+)"/) || [])[1];
-  const bangShadow = fp ? `<path d="${fp}" fill="${skD}" opacity=".55" transform="translate(0 3)" clip-path="url(#${P}h)"/>` : '';
-  const hairDepth = fp ? `<path d="${fp}" fill="${shade(hc, -0.5)}" transform="translate(.8 1.6)"/>` : '';
-  return `<svg viewBox="${vx} ${vy} ${vw} ${vw}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${bgDef}<clipPath id="${P}h"><path d="${HEADP}"/></clipPath></defs>${bgBody}
-    ${hair.back}
-    ${imgTop ? '' : TOPS[topId]()}
-    ${imgTop ? '' : '<path d="M14 92 Q18 80 32 74.5" stroke="#fff" stroke-width="3.2" fill="none" opacity=".28" stroke-linecap="round"/>'}
-    <path d="M8 100 Q10 82 22 76 Q34 70 44 70 L56 70 Q66 70 78 76 Q90 82 92 100Z" fill="#000" opacity=".0"/>
-    <path d="M44 56 L56 56 L57 73 L43 73Z" fill="${skS}" ${L}/>
-    <path d="M44 64 Q50 68 56 64 L56 58 L44 58Z" fill="${skD}" opacity=".8"/>
-    ${imgTop ? `<image href="${IMG_DATA[topId]}" x="${imgTop.x}" y="${imgTop.y}" width="${imgTop.w}" height="${(imgTop.w * imgTop.ar).toFixed(2)}" preserveAspectRatio="none"/>` : ''}
-    <path d="M27.5 40 Q27 44 30 50 L33 48 Z" fill="${skin}" ${L}/><path d="M72.5 40 Q73 44 70 50 L67 48Z" fill="${skS}" ${L}/>
-    <path d="${HEADP}" fill="${skin}" ${L}/>
-    <path d="M66 40 L70 41 L69 48 Q66 58 50 63.5 Q60 56 63 47Z" fill="${skS}"/>
-    <path d="M62 44 L69.5 42 L69 47 Q66.5 56 56 61.5 Q63 53 64 47Z" fill="${skD}" opacity=".55"/>
-    <path d="M33 30 Q35 22 41 19" stroke="${skH}" stroke-width="2.2" fill="none" opacity=".8" stroke-linecap="round"/>
-    ${bangShadow}
-    <ellipse cx="38" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a8a" opacity=".35"/><ellipse cx="62" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a8a" opacity=".35"/>
-    <ellipse cx="36.4" cy="52.6" rx="1" ry=".6" fill="#fff" opacity=".7"/>
-    ${EYES[av.eyes](ec)}
-    ${BROW(shade(hc, -0.45))}
-    ${NOSE[av.nose](shade(skin, -0.35))}
-    <path d="M49.2 49.8 L49.8 52.6" stroke="${skH}" stroke-width="1" opacity=".8" stroke-linecap="round"/>
-    ${MOUTH[av.mouth]()}
-    ${hairDepth}
-    ${hair.front}
-  </svg>`;
+  const [bgDef, bgBody] = BGS[bgId](`${P}g`, 'x="0" y="0" width="100" height="100"').split('|');
+  const ready = PXA.ready && typeof document !== 'undefined';
+  const pic = ready ? `<image href="${compose(av)}" x="0" y="0" width="135" height="135" style="image-rendering:pixelated" preserveAspectRatio="none"/>`
+    : '<ellipse cx="67.5" cy="52" rx="26" ry="30" fill="#00000033"/><path d="M22 135 Q30 96 67.5 92 Q105 96 113 135Z" fill="#00000033"/>';
+  return `<svg viewBox="${vx} ${vy} ${vw} ${vw}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" shape-rendering="crispEdges"><defs>${bgDef}</defs><g transform="scale(1.35)">${bgBody}</g>${pic}</svg>`;
 }
 
 // ── 도트(픽셀) 변환: 그림을 작은 칸으로 찍어서 또렷한 도트 그림으로 만들어요 (브라우저에서만) ──
@@ -306,7 +324,7 @@ export function pxImg(svg, w, h, cls = '') {
   }
   return `<img class="pxav ${cls}" data-px="${key}" src="${url}" alt="" draggable="false">`;
 }
-const PX_RES = { full: 150, card: 96, bust: 96, face: 72 }; // 숫자가 클수록 매끈해요
+const PX_RES = { full: 135, card: 101, bust: 101, face: 70 }; // 도트 그림과 칸 수를 1:1로 맞춰요
 export function avatarImg(av, wear = {}, mode = 'full') { const n = PX_RES[mode] || 64; return pxImg(avatarSvg(av, wear, mode, true), n, n); }
 export function itemImg(id) {
   if (IMG_TOPS[id]) return `<img class="pxav wear" src="${IMG_TOPS[id].src}" alt="" draggable="false">`;
