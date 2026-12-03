@@ -5124,3 +5124,16 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 @media (max-width: 760px) { .sh-doll img.pxav { width: 120px; height: 120px; } .sh-pv-item.top img.pxav { width: 110px; height: 44px; } .sh-pv-item.bg img.pxav { width: 76px; height: 76px; } }
 @media (max-width: 680px) { .cl-full img.pxav { width: 120px; height: 120px; } }
 @media (max-width: 560px) { .mi-full img.pxav { width: 108px; height: 108px; } }
+
+/* 명예의 전당: 대리석 시상대 그림 위에 1·2·3위 (v11.68) */
+.wf-stage { position: relative; margin-top: 122px; aspect-ratio: 840 / 210; border-radius: 8px; background: url(/img/fame/podium.webp) center / 100% 100% no-repeat; box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
+.wf-stage .wf-slot { position: absolute; transform: translateX(-50%); display: grid; justify-items: center; gap: 1px; width: 30%; padding: 0; background: none; border: 0; }
+.wf-stage .wf-slot.silver { left: 17.5%; bottom: 76%; }
+.wf-stage .wf-slot.gold { left: 49.8%; bottom: 95.5%; }
+.wf-stage .wf-slot.bronze { left: 82.1%; bottom: 57%; }
+.wf-stage .wf-name { font-size: 12.5px; text-shadow: 0 1px 3px #000; }
+.wf-stage .wf-val { font-size: 11.5px; text-shadow: 0 1px 3px #000; }
+.wf-stage .wf-slot.gold .wf-av .avatar.lg, .wf-stage .wf-slot.gold .wf-av .afr.lg { width: 58px; height: 58px; }
+.wf-stage .wf-av .avatar.lg, .wf-stage .wf-av .afr.lg { width: 46px; height: 46px; }
+.sh-pv-item.top img.pxav.wear { image-rendering: auto; }
+@media (orientation: landscape) and (max-height: 520px) { .wf-stage { margin-top: 80px; } }

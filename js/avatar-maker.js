@@ -169,6 +169,21 @@ const TOPS = {
   top_cardigan: () => `${BODY('#f4a0b8', '#d87898')}<path d="M43 70 L50 100 L57 70 Q50 75 43 70Z" fill="#fbf6ee" ${Lt}/><circle cx="47.6" cy="84" r="1.1" fill="#fff" ${Lt}/><circle cx="46.4" cy="92" r="1.1" fill="#fff" ${Lt}/><path d="M20 86 L32 86 M68 86 L80 86" stroke="#d87898" stroke-width="1.4" opacity=".6"/>`,
   top_suit: () => `${BODY('#1e2030', '#12131e')}<path d="M42 70 L50 86 L58 70Z" fill="#f8f8f6" ${Lt}/><path d="M46 73 L50 75 L54 73 L54 77 L50 75 L46 77Z" fill="#1a1a1a" ${Lt}/><path d="M42 70 L50 86 L38 100 M58 70 L50 86 L62 100" stroke="#3a3c50" stroke-width="1.6" fill="none"/>`,
 };
+// ── 그림 의상 (그림 생성기로 만든 옷을 배경을 지워 겹쳐요) ── x·y·w: 100칸 그림 위 자리, ar: 세로/가로 비율
+export const IMG_TOPS = {
+  top_leather: { src: '/img/wear/leather.webp', x: 2, y: 59, w: 96, ar: 291 / 520 },
+  top_vest3: { src: '/img/wear/vest.webp', x: 9, y: 55, w: 82, ar: 390 / 520 },
+  top_hoodie_red: { src: '/img/wear/hoodie.webp', x: 1, y: 58, w: 98, ar: 263 / 520 },
+};
+const IMG_DATA = {}; // 브라우저가 불러온 그림 (도트 변환 때 그림 안에 넣어야 해서 data: 주소로 바꿔 둬요)
+export async function loadWearImages() {
+  await Promise.all(Object.entries(IMG_TOPS).map(async ([id, t]) => {
+    if (IMG_DATA[id]) return;
+    const b = await (await fetch(t.src)).blob();
+    IMG_DATA[id] = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+  }));
+}
+for (const id of Object.keys(IMG_TOPS)) TOPS[id] = () => '';
 // ── 배경 ──
 const BGS = {
   _bg: (id, r) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34418a"/><stop offset="1" stop-color="#222a60"/></linearGradient>|<rect ${r} fill="url(#${id})"/>`,
@@ -197,7 +212,9 @@ export function avatarSvg(avIn, wear = {}, mode = 'full', fixedId = false) {
   const skin = AV_OPTS.skin[av.skin], skS = shade(skin, -0.12), skD = shade(skin, -0.24), skH = shade(skin, 0.55);
   const hc = AV_OPTS.hc[av.hc], ec = AV_OPTS.ec[av.ec];
   const hair = HAIR[av.hair](hc, shade(hc, -0.35), shade(hc, 0.45));
-  const topId = hasArt(wear?.top) && ITEM_ART[wear.top] === 'top' ? wear.top : '_top';
+  let topId = hasArt(wear?.top) && ITEM_ART[wear.top] === 'top' ? wear.top : '_top';
+  if (IMG_TOPS[topId] && !IMG_DATA[topId]) topId = '_top'; // 그림을 아직 못 불러왔으면 잠깐 기본 옷
+  const imgTop = IMG_TOPS[topId] || null;
   const bgId = hasArt(wear?.bg) && ITEM_ART[wear.bg] === 'bg' ? wear.bg : '_bg';
   // card: 동그란 칸에 옷·배경까지 보이게 (게임 화면 얼굴)
   const [vx, vy, vw] = mode === 'face' ? [28, 22, 44] : mode === 'bust' ? [18, 4, 64] : mode === 'card' ? [11, 4, 82] : [3, 1, 96];
@@ -209,11 +226,12 @@ export function avatarSvg(avIn, wear = {}, mode = 'full', fixedId = false) {
   const hairDepth = fp ? `<path d="${fp}" fill="${shade(hc, -0.5)}" transform="translate(.8 1.6)"/>` : '';
   return `<svg viewBox="${vx} ${vy} ${vw} ${vw}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${bgDef}<clipPath id="${P}h"><path d="${HEADP}"/></clipPath></defs>${bgBody}
     ${hair.back}
-    ${TOPS[topId]()}
-    <path d="M14 92 Q18 80 32 74.5" stroke="#fff" stroke-width="3.2" fill="none" opacity=".28" stroke-linecap="round"/>
+    ${imgTop ? '' : TOPS[topId]()}
+    ${imgTop ? '' : '<path d="M14 92 Q18 80 32 74.5" stroke="#fff" stroke-width="3.2" fill="none" opacity=".28" stroke-linecap="round"/>'}
     <path d="M8 100 Q10 82 22 76 Q34 70 44 70 L56 70 Q66 70 78 76 Q90 82 92 100Z" fill="#000" opacity=".0"/>
     <path d="M44 56 L56 56 L57 73 L43 73Z" fill="${skS}" ${L}/>
     <path d="M44 64 Q50 68 56 64 L56 58 L44 58Z" fill="${skD}" opacity=".8"/>
+    ${imgTop ? `<image href="${IMG_DATA[topId]}" x="${imgTop.x}" y="${imgTop.y}" width="${imgTop.w}" height="${(imgTop.w * imgTop.ar).toFixed(2)}" preserveAspectRatio="none"/>` : ''}
     <path d="M27.5 40 Q27 44 30 50 L33 48 Z" fill="${skin}" ${L}/><path d="M72.5 40 Q73 44 70 50 L67 48Z" fill="${skS}" ${L}/>
     <path d="${HEADP}" fill="${skin}" ${L}/>
     <path d="M66 40 L70 41 L69 48 Q66 58 50 63.5 Q60 56 63 47Z" fill="${skS}"/>
@@ -291,6 +309,7 @@ export function pxImg(svg, w, h, cls = '') {
 const PX_RES = { full: 150, card: 96, bust: 96, face: 72 }; // 숫자가 클수록 매끈해요
 export function avatarImg(av, wear = {}, mode = 'full') { const n = PX_RES[mode] || 64; return pxImg(avatarSvg(av, wear, mode, true), n, n); }
 export function itemImg(id) {
+  if (IMG_TOPS[id]) return `<img class="pxav wear" src="${IMG_TOPS[id].src}" alt="" draggable="false">`;
   const svg = itemSvg(id);
   if (!svg) return '';
   return ITEM_ART[id] === 'top' ? pxImg(svg, 100, 40) : pxImg(svg, 64, 64);

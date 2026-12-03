@@ -5,7 +5,7 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
-import { avatarImg, itemImg, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
+import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
 import { TITLES, titleById, titleProgress, RARITY, TOUR_GAMES } from './titles.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
@@ -142,6 +142,8 @@ setInterval(() => pushPresence(), 30000);
 window.addEventListener('pagehide', () => pushPresence(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pushPresence(); });
 
+// 그림 의상 미리 불러오기 → 다 되면 화면을 다시 그려요
+loadWearImages().then(() => { profileListeners.forEach((fn) => fn()); document.querySelectorAll('[data-fame]').forEach(() => {}); }).catch(() => {});
 // 내 프로필(아바타·닉네임)이 처음 도착할 때까지 기다리기 (최대 3초) — 방에 들어갈 때 기본 모습으로 들어가지 않게
 let profileFirst = false;
 const profileWaiters = [];
@@ -733,7 +735,7 @@ function renderShop() {
         <div class="sh-info"><b>${esc(it.name)}</b><span class="sh-price ${poor ? 'poor' : ''}">${GARNET}<b>${it.price}</b></span></div>
       </article>`;
     };
-    const sale = (cat, sex) => SHOP_ITEMS.filter((it) => it.cat === cat && it.price > 0 && !owned[it.id] && (!sex || it.sex === sex));
+    const sale = (cat, sex) => SHOP_ITEMS.filter((it) => it.cat === cat && it.price > 0 && !owned[it.id] && (!sex || it.sex === sex || it.sex === 'u'));
     const block = (title, list, empty = '모두 가지고 있어요! 옷장에서 꾸며 보세요') => `<h4 class="sh-sec">${title}</h4><div class="sh-grid">${list.length ? list.map(card).join('') : `<p class="sh-empty">${empty}</p>`}</div>`;
     const cats = shopUi.cat === 'all' ? SHOP_CATS : SHOP_CATS.filter((c) => c.id === shopUi.cat);
     let html = '';
@@ -2407,15 +2409,14 @@ function fameHtml(game) {
   const MEDAL = [{ k: 'gold', n: '1' }, { k: 'silver', n: '2' }, { k: 'bronze', n: '3' }];
   const slot = (i) => {
     const r = list?.[i], m = MEDAL[i];
-    return `<li class="wf-slot ${m.k} ${r ? '' : 'none'}">
-      <span class="wf-who">${r ? `<span class="wf-av">${avatarF(r, 'lg')}</span>${ttlBadge(r.title)}<span class="wf-name">${esc(r.name)}</span><span class="wf-val">${esc(r.val)}</span>`
-        : `<span class="wf-av"><span class="avatar lg wf-empty">?</span></span><span class="wf-name">${list ? '도전자 대기 중' : '불러오는 중…'}</span><span class="wf-val">&nbsp;</span>`}</span>
-      <span class="wf-step"><b class="wf-medal">${m.n}</b></span>
-    </li>`;
+    return `<div class="wf-slot ${m.k} ${r ? '' : 'none'}">
+      ${r ? `<span class="wf-av">${avatarF(r, 'lg')}</span>${ttlBadge(r.title)}<span class="wf-name">${esc(r.name)}</span><span class="wf-val">${esc(r.val)}</span>`
+        : `<span class="wf-av"><span class="avatar lg wf-empty">?</span></span><span class="wf-name">${list ? '도전자 대기 중' : '불러오는 중…'}</span>`}
+    </div>`;
   };
   return `<section class="wfame" data-fame="${esc(game.id)}" aria-label="${esc(game.name)} 명예의 전당">
     <h3 class="wf-h"><span class="wf-laurel">❦</span>명예의 전당<span class="wf-laurel r">❦</span></h3>
-    <ol class="wf-podium">${slot(1)}${slot(0)}${slot(2)}</ol>
+    <div class="wf-stage">${slot(1)}${slot(0)}${slot(2)}</div>
   </section>`;
 }
 async function loadFame(game) {
