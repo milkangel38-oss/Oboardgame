@@ -1534,7 +1534,7 @@ function openCloset() {
       draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
     }
     if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
-    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS; closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: Math.random() < 0.3 ? '' : EYES[Math.floor(Math.random() * EYES.length)].id, nose: Math.random() < 0.4 ? '' : PX_NOSES[Math.floor(Math.random() * PX_NOSES.length)].id, mouth: Math.random() < 0.3 ? '' : PX_MOUTHS[Math.floor(Math.random() * PX_MOUTHS.length)].id, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; return draw(); }
+    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS.filter((h) => h.sex === base); closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: Math.random() < 0.3 ? '' : EYES[Math.floor(Math.random() * EYES.length)].id, nose: Math.random() < 0.4 ? '' : PX_NOSES[Math.floor(Math.random() * PX_NOSES.length)].id, mouth: Math.random() < 0.3 ? '' : PX_MOUTHS[Math.floor(Math.random() * PX_MOUTHS.length)].id, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
       return draw();

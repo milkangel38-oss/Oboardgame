@@ -28,6 +28,18 @@ export const HAIRS = [
   { id: 'h_twin', name: '양갈래', sex: 'f' },
   { id: 'h_braid', name: '옆 땋은 머리', sex: 'f' },
   { id: 'h_lowbun', name: '옆 똥머리', sex: 'f' },
+  { id: 'h_m_dandy', name: '댄디컷', sex: 'm' },
+  { id: 'h_m_twoblock', name: '투블럭', sex: 'm' },
+  { id: 'h_m_as', name: '애즈펌', sex: 'm' },
+  { id: 'h_m_gail', name: '가일컷', sex: 'm' },
+  { id: 'h_m_pomade', name: '포마드 올백', sex: 'm' },
+  { id: 'h_m_leaf', name: '리프컷', sex: 'm' },
+  { id: 'h_m_crop', name: '크롭컷', sex: 'm' },
+  { id: 'h_m_spin', name: '스핀스왈로펌', sex: 'm' },
+  { id: 'h_m_wolf', name: '울프컷', sex: 'm' },
+  { id: 'h_m_tied', name: '장발 묶음', sex: 'm' },
+  { id: 'h_m_spiky', name: '삐죽머리', sex: 'm' },
+  { id: 'h_m_buzz', name: '까까머리', sex: 'm' },
 ];
 // 머리색 20가지 (0번 = 검정이 기본)
 const HC = ['#1c1618', '#3a2a26', '#5a3624', '#7a4a2a', '#9a6232', '#c08a48', '#e2b860', '#f2dca0', '#a8a8b4', '#e4e4ee',
@@ -57,7 +69,7 @@ export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0, eye: ''
 export const WEAR_SLOTS = ['top', 'bg'];
 export function cleanAv(av) {
   const base = av?.v === 2 && (av.base === 'f' || av.base === 'm') ? av.base : AV_DEFAULT.base;
-  const hair = av?.v === 2 && (av.hair === '' || HAIRS.some((h) => h.id === av.hair)) ? av.hair : (base === 'm' ? 'h_short' : AV_DEFAULT.hair);
+  const hair = av?.v === 2 && (av.hair === '' || HAIRS.some((h) => h.id === av.hair)) ? av.hair : (base === 'm' ? 'h_m_dandy' : AV_DEFAULT.hair);
   const n = Number(av?.hc);
   const eye = av?.v === 2 && PX_EYES.some((e) => e.id === av.eye) ? av.eye : '';
   const nose = av?.v === 2 && PX_NOSES.some((e) => e.id === av.nose) ? av.nose : '';
