@@ -18,6 +18,7 @@ const idEmail = (id) => {
   const local = /^[a-z0-9_]+$/.test(lc) ? lc : 'x-' + [...new TextEncoder().encode(lc)].map((b) => b.toString(16).padStart(2, '0')).join('');
   return `${local}@id.oboardgame.app`;
 };
+const nickKey = (n) => String(n).trim().toLowerCase();
 function authMsg(e) {
   const c = e?.code || '';
   if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return '아이디 또는 비밀번호가 맞지 않아요';
@@ -77,16 +78,36 @@ export function createBackend(config) {
       catch (e) { throw new Error(authMsg(e)); }
     },
     // 회원가입: 계정 만들기 → 개인 정보(생년월일·이메일·성별)는 본인만 보는 private/{uid}에 저장
-    async signUp({ id, pw, birth, email, gender }) {
+    async signUp({ id, pw, nick, birth, email, gender }) {
       await persistReady;
+      if (!(await this.checkId(id))) throw new Error('이미 쓰고 있는 아이디예요');
+      if (!(await this.checkNick(nick))) throw new Error('이미 쓰고 있는 닉네임이에요');
       let cred;
       try { cred = await createUserWithEmailAndPassword(auth, idEmail(id), pw); }
       catch (e) { throw new Error(authMsg(e)); }
       const uid = cred.user.uid;
-      await updateProfile(cred.user, { displayName: id });
+      await updateProfile(cred.user, { displayName: nick });
+      await setDoc(doc(db, 'ids', String(id).trim().toLowerCase()), { uid, at: Date.now() });
+      await setDoc(doc(db, 'nicknames', nickKey(nick)), { uid, name: nick, at: Date.now() }).catch(() => {});
       await setDoc(doc(db, 'private', uid), { loginId: id, birth, email, gender, agreedAt: Date.now(), createdAt: Date.now() });
-      await setDoc(doc(db, 'users', uid), { name: id, updatedAt: Date.now() }, { merge: true });
+      await setDoc(doc(db, 'users', uid), { name: nick, updatedAt: Date.now() }, { merge: true });
       authCb?.(toUser(auth.currentUser)); // 닉네임 반영 후 다시 알림
+    },
+    // 아이디·닉네임 중복확인 (ids/{아이디}, nicknames/{닉네임} 등록부 — 로그인 전에도 확인할 수 있어요)
+    async checkId(id) { const snap = await getDoc(doc(db, 'ids', String(id).trim().toLowerCase())); return !snap.exists(); },
+    async checkNick(nick) { const snap = await getDoc(doc(db, 'nicknames', nickKey(nick))); return !snap.exists(); },
+    // 닉네임 바꾸기: 새 닉네임을 등록하고 옛 닉네임은 풀어요
+    async claimNick(uid, nick, old) {
+      const ref = doc(db, 'nicknames', nickKey(nick));
+      await runTransaction(db, async (t) => {
+        const snap = await t.get(ref);
+        if (snap.exists() && snap.data().uid !== uid) throw new Error('이미 쓰고 있는 닉네임이에요');
+        let oldRef = null;
+        if (old && nickKey(old) !== nickKey(nick)) { oldRef = doc(db, 'nicknames', nickKey(old)); const o = await t.get(oldRef); if (!o.exists() || o.data().uid !== uid) oldRef = null; }
+        t.set(ref, { uid, name: nick, at: Date.now() });
+        if (oldRef) t.delete(oldRef);
+      });
+      await setDoc(doc(db, 'users', uid), { name: nick, updatedAt: Date.now() }, { merge: true });
     },
     async getPrivate(uid) {
       try { const snap = await getDoc(doc(db, 'private', uid)); return snap.exists() ? snap.data() : null; } catch { return null; }

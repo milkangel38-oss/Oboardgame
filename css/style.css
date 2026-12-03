@@ -5038,3 +5038,18 @@ html.wroom-on .wleft > .wtable { grid-area: auto; }
   .cl-full { grid-row: span 2; } .cl-full svg { width: 110px; height: 146px; }
   .cl-panel { max-height: 46vh; } .cl-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); } .cl-th svg { width: 52px; height: 52px; }
 }
+
+/* 상반신 아바타 (v11.64): 정사각형 카드 */
+.mi-full svg { width: 150px; height: 150px; border-radius: 12px; }
+.sh-doll svg { width: 170px; height: 170px; border-radius: 14px; }
+.cl-full svg { width: 200px; height: 200px; border-radius: 14px; }
+.sh-pv-avt svg { width: 112px; height: 112px; border-radius: 12px; }
+.cl-grid.items .cl-th svg, .cl-grid.items .cl-th svg[viewBox="0 -4 100 124"] { width: 84px; height: 84px; border-radius: 10px; }
+@media (max-width: 760px) { .sh-doll svg { width: 120px; height: 120px; } .sh-pv-avt svg { width: 90px; height: 90px; } }
+@media (max-width: 680px) { .cl-full svg { width: 120px; height: 120px; } }
+@media (max-width: 560px) { .mi-full svg { width: 108px; height: 108px; } }
+.lp-dup { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.lp-chk { padding: 0 12px; border-radius: 9px; border: 1.5px solid rgba(241, 207, 134, .6); background: rgba(241, 207, 134, .1); color: #f1cf86; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.lp-chk:disabled { opacity: .5; }
+.lp-in > i.ok { color: #6ee0a0; }
+.lp-in > span small { font-weight: 600; color: #8a7a5a; margin-left: 4px; }

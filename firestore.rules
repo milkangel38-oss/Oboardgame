@@ -22,6 +22,19 @@ service cloud.firestore {
       allow read, write: if signedIn() && me() == uid;
     }
 
+    // ── 아이디 · 닉네임 등록부: 중복확인은 누구나(로그인 전에도), 등록은 본인 이름으로만 ──
+    match /ids/{id} {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.uid == me();
+      allow update, delete, list: if false;
+    }
+    match /nicknames/{n} {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.uid == me();
+      allow delete: if signedIn() && resource.data.uid == me();
+      allow update, list: if false;
+    }
+
     // ── 게임 방 (rooms/{code}) ──
     // 방 코드를 아는 사람만 열 수 있어요 (방 목록 전체 조회는 막음).
     // 서버가 진행하는 게임(아발론·기억의 패·자객 마피아·거래소·유사도 게임): 게임 중에는 브라우저가 게임 상태를 못 바꾸고, 결과는 '중단'만 쓸 수 있어요

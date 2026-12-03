@@ -11,6 +11,8 @@ const PROFILE_PREFIX = 'mbg:profile:'; // 사람마다 따로 저장 (여러 탭
 const USER_KEY = 'mbg:user';
 const ACCOUNTS_KEY = 'mbg:accounts'; // 테스트 모드 아이디 계정
 const PRIVATE_PREFIX = 'mbg:private:';
+const NICKS_KEY = 'mbg:nicks';
+const loadNicks = () => { try { return JSON.parse(localStorage.getItem(NICKS_KEY)) || {}; } catch { return {}; } };
 const loadAccounts = () => { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch { return {}; } };
 const PROVIDER_LABEL = { google: 'Google', naver: '네이버', guest: '게스트' };
 
@@ -74,15 +76,26 @@ export function createBackend() {
       sessionStorage.setItem(USER_KEY, JSON.stringify(user));
       authCb?.(user);
     },
-    async signUp({ id, pw, birth, email, gender }) {
+    async checkId(id) { return !loadAccounts()[String(id).trim().toLowerCase()]; },
+    async checkNick(nick) { return !loadNicks()[String(nick).trim().toLowerCase()]; },
+    async claimNick(uid, nick, old) {
+      const all = loadNicks(), k = String(nick).trim().toLowerCase();
+      if (all[k] && all[k] !== uid) throw new Error('이미 쓰고 있는 닉네임이에요');
+      if (old && all[String(old).trim().toLowerCase()] === uid) delete all[String(old).trim().toLowerCase()];
+      all[k] = uid; localStorage.setItem(NICKS_KEY, JSON.stringify(all));
+      saveProfile(uid, { ...(loadProfile(uid) || {}), name: nick, updatedAt: Date.now() });
+    },
+    async signUp({ id, pw, nick, birth, email, gender }) {
       const all = loadAccounts(), key = String(id).trim().toLowerCase();
       if (all[key]) throw new Error('이미 쓰고 있는 아이디예요');
+      if (loadNicks()[String(nick).trim().toLowerCase()]) throw new Error('이미 쓰고 있는 닉네임이에요');
       const uid = 'u_' + Math.random().toString(36).slice(2, 10);
       all[key] = { id, pw, uid };
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(all));
       localStorage.setItem(PRIVATE_PREFIX + uid, JSON.stringify({ loginId: id, birth, email, gender, agreedAt: Date.now() }));
-      saveProfile(uid, { ...(loadProfile(uid) || {}), name: id, updatedAt: Date.now() });
-      const user = { uid, name: id, photo: '', provider: 'id' };
+      const nicks = loadNicks(); nicks[String(nick).trim().toLowerCase()] = uid; localStorage.setItem(NICKS_KEY, JSON.stringify(nicks));
+      saveProfile(uid, { ...(loadProfile(uid) || {}), name: nick, updatedAt: Date.now() });
+      const user = { uid, name: nick, photo: '', provider: 'id' };
       sessionStorage.setItem(USER_KEY, JSON.stringify(user));
       authCb?.(user);
     },

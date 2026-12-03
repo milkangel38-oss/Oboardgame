@@ -280,6 +280,21 @@ async function doInstall() {
 }
 
 // 로그인 새 창: 포털 오른쪽 위 '로그인' 버튼 · 로그인이 필요한 버튼 · 초대 링크로 들어왔을 때
+// 아이디: 영문 4~12자 · 닉네임: 한글 1자 = 영문 2자로 쳐서 12칸까지 (한글 6자 · 영문 12자), 띄어쓰기·기호 없이
+function idErr(id) {
+  if (!id) return '아이디를 입력해 주세요';
+  if (!/^[A-Za-z]+$/.test(id)) return '영문만 쓸 수 있어요 (숫자·한글·기호·띄어쓰기 안 됨)';
+  if (id.length < 4) return '4자 이상으로 정해 주세요';
+  if (id.length > 12) return '영문 12자까지예요';
+  return '';
+}
+function nickErr(n) {
+  if (!n) return '닉네임을 입력해 주세요';
+  if (!/^[A-Za-z0-9가-힣]+$/.test(n)) return '한글·영문·숫자만 쓸 수 있어요 (띄어쓰기·기호 안 됨)';
+  if ([...n].length < 2) return '2자 이상으로 정해 주세요';
+  if ([...n].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 2 : 1), 0) > 12) return '너무 길어요 (한글 6자 · 영문 12자까지)';
+  return '';
+}
 function openLogin(invited = false) {
   if (user || document.querySelector('.login-pop')) return;
   const $m = document.createElement('div');
@@ -338,9 +353,10 @@ function openLogin(invited = false) {
       <button class="lp-back" data-back aria-label="로그인으로">‹ 로그인</button>
       <h3 class="lp-h">회원가입</h3>
       <form class="lp-form" data-joinform autocomplete="on" novalidate>
-        <label class="lp-in"><span>아이디</span><input name="id" autocomplete="username" maxlength="12" placeholder="한글 6자 · 영문 12자까지"><i data-m="id"></i></label>
+        <div class="lp-in"><span>아이디</span><div class="lp-dup"><input name="id" autocomplete="username" maxlength="12" placeholder="영문 4~12자"><button type="button" class="lp-chk" data-chk="id">중복확인</button></div><i data-m="id"></i></div>
         <label class="lp-in"><span>비밀번호</span><input name="pw" type="password" autocomplete="new-password" maxlength="32" placeholder="영문+숫자 8자 이상"><i data-m="pw"></i></label>
         <label class="lp-in"><span>비밀번호 확인</span><input name="pw2" type="password" autocomplete="new-password" maxlength="32" placeholder="한 번 더 입력"><i data-m="pw2"></i></label>
+        <div class="lp-in"><span>닉네임 <small>게임에서 보이는 이름</small></span><div class="lp-dup"><input name="nick" maxlength="12" placeholder="한글 6자 · 영문 12자까지"><button type="button" class="lp-chk" data-chk="nick">중복확인</button></div><i data-m="nick"></i></div>
         <label class="lp-in"><span>생년월일</span><input name="birth" type="date" min="1920-01-01" max="${today}"><i data-m="birth"></i></label>
         <label class="lp-in"><span>이메일</span><input name="email" type="email" autocomplete="email" maxlength="60" placeholder="name@example.com"><i data-m="email"></i></label>
         <div class="lp-in"><span>성별</span><div class="lp-seg" role="radiogroup">
@@ -354,17 +370,30 @@ function openLogin(invited = false) {
     </div>`;
     $m.querySelector('[data-back]').onclick = showLogin;
     const $f = $m.querySelector('[data-joinform]');
-    const msg = (k, t) => { const $i = $f.querySelector(`[data-m="${k}"]`); if ($i) $i.textContent = t || ''; return !t; };
+    const checked = { id: '', nick: '' }; // 중복확인을 통과한 값
+    const msg = (k, t, good) => { const $i = $f.querySelector(`[data-m="${k}"]`); if ($i) { $i.textContent = t || (good ? '✓ 사용할 수 있어요' : ''); $i.classList.toggle('ok', !t && !!good); } return !t; };
+    $f.querySelectorAll('[data-chk]').forEach(($b) => {
+      $b.onclick = async () => {
+        const k = $b.dataset.chk, v = $f[k].value.trim();
+        const bad = k === 'id' ? idErr(v) : nickErr(v);
+        if (bad) return msg(k, bad);
+        $b.disabled = true;
+        try {
+          const free = k === 'id' ? await backend.checkId(v) : await backend.checkNick(v);
+          if (free) { checked[k] = v.toLowerCase(); msg(k, '', true); }
+          else { checked[k] = ''; msg(k, k === 'id' ? '이미 쓰고 있는 아이디예요' : '이미 쓰고 있는 닉네임이에요'); }
+        } catch (err) { msg(k, '확인하지 못했어요. 잠시 후 다시 눌러 주세요'); }
+        $b.disabled = false;
+      };
+    });
+    ['id', 'nick'].forEach((k) => $f[k].addEventListener('input', () => { if (checked[k] && checked[k] !== $f[k].value.trim().toLowerCase()) { checked[k] = ''; msg(k, ''); } }));
     const check = () => {
       const id = $f.id.value.trim(), pw = $f.pw.value, pw2 = $f.pw2.value, birth = $f.birth.value, email = $f.email.value.trim();
       const g = $f.querySelector('[name=gender]:checked')?.value || '';
       let ok = true;
-      // 아이디: 영문·한글만, 2자 이상, 한글 1자 = 영문 2자로 쳐서 12칸까지 (게임 화면에서 이름이 너무 길지 않게)
-      const idW = [...id].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 2 : 1), 0);
-      ok = msg('id', !id ? '아이디를 입력해 주세요'
-        : !/^[A-Za-z가-힣]+$/.test(id) ? '영문과 한글만 쓸 수 있어요 (숫자·기호·띄어쓰기 안 됨)'
-        : [...id].length < 2 ? '2자 이상으로 정해 주세요'
-        : idW > 12 ? '너무 길어요 (한글 6자 · 영문 12자까지)' : '') && ok;
+      ok = msg('id', idErr(id) || (checked.id !== id.toLowerCase() ? '아이디 중복확인을 해 주세요' : ''), checked.id === id.toLowerCase()) && ok;
+      const nick = $f.nick.value.trim();
+      ok = msg('nick', nickErr(nick) || (checked.nick !== nick.toLowerCase() ? '닉네임 중복확인을 해 주세요' : ''), checked.nick === nick.toLowerCase()) && ok;
       ok = msg('pw', pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw) ? '영문과 숫자를 섞어 8자 이상' : '') && ok;
       ok = msg('pw2', pw2 !== pw || !pw2 ? '비밀번호가 서로 달라요' : '') && ok;
       let age = -1;
@@ -374,7 +403,7 @@ function openLogin(invited = false) {
       ok = msg('gender', !g ? '성별을 골라 주세요' : '') && ok;
       if (!$f.agree.checked) { ok = false; $m.querySelector('[data-err]').textContent = '개인정보 수집·이용에 동의해야 가입할 수 있어요'; }
       else $m.querySelector('[data-err]').textContent = '';
-      return ok ? { id, pw, birth, email, gender: g } : null;
+      return ok ? { id, pw, nick: $f.nick.value.trim(), birth, email, gender: g } : null;
     };
     $f.oninput = () => { if ($f.dataset.tried) check(); };
     $f.onsubmit = async (e) => {
@@ -384,12 +413,12 @@ function openLogin(invited = false) {
       if (!data) return;
       busy(true);
       markStarted();
-      try { await backend.signUp(data); toast(`${data.id}님, 환영해요! 🎉`); }
+      try { await backend.signUp(data); toast(`${data.nick}님, 환영해요! 🎉`); }
       catch (err) { $m.querySelector('[data-err]').textContent = err.message; busy(false); }
     };
     setTimeout(() => $f.id.focus({ preventScroll: true }), 50);
   };
-  $m.onclick = (e) => { if (e.target === $m || e.target.closest('[data-x]')) $m.remove(); };
+  $m.onclick = (e) => { if (e.target.closest('[data-x]')) $m.remove(); }; // 바깥을 눌러도 닫히지 않아요 (X 버튼으로만)
   showLogin();
   document.body.appendChild($m);
 }
@@ -621,6 +650,7 @@ const SHOP_SVG = `<svg class="shop-ic" viewBox="0 0 64 64" aria-hidden="true">
 </svg>`;
 const shopUi = { cat: 'all', try: null, busy: false };
 function renderShop() {
+  hidePreview();
   document.documentElement.classList.add('portal-on');
   $app.innerHTML = `<main class="portal shop">
     <header class="pt-head"><div class="pt-wrap pt-head-in">
@@ -671,9 +701,9 @@ function renderShop() {
     const items = SHOP_ITEMS.filter((it) => shopUi.cat === 'all' || it.cat === shopUi.cat);
     const soon = (shopUi.cat === 'all' ? SHOP_CATS.filter((c) => !SHOP_ITEMS.some((it) => it.cat === c.id)) : SHOP_ITEMS.some((it) => it.cat === shopUi.cat) ? [] : [SHOP_CATS.find((c) => c.id === shopUi.cat)]);
     $p.querySelector('[data-grid]').innerHTML = items.map((it) => {
-      const mine = !!owned[it.id], on = eq[it.cat] === it.id, poor = !mine && have < it.price;
+      const mine = !!owned[it.id] || it.price === 0, on = eq[it.cat] === it.id, poor = !mine && have < it.price;
       const isAv = WEAR_SLOTS.includes(it.cat);
-      const prev = isAv ? `<span class="sh-pv-avt ${['hat', 'glasses'].includes(it.cat) ? 'bust' : ''}">${avatarSvg(my.av, { ...my.wear, [it.cat]: it.id }, ['hat', 'glasses'].includes(it.cat) ? 'bust' : 'full')}</span>`
+      const prev = isAv ? `<span class="sh-pv-avt">${avatarSvg(my.av, { ...my.wear, [it.cat]: it.id }, 'full')}</span>`
         : it.cat === 'frame' ? `<span class="sh-pv-av">${avatarF({ ...my, frame: it.id }, 'lg')}</span>`
         : it.cat === 'bubble' ? `<span class="bub${bubCls({ bubble: it.id })}">반가워요!</span>`
         : it.img ? `<img src="${esc(it.img)}" alt="">` : '';
@@ -681,7 +711,7 @@ function renderShop() {
         ${it.tag ? `<span class="sh-tag">${esc(it.tag)}</span>` : ''}
         <div class="sh-pv">${prev}</div>
         <div class="sh-info"><b>${esc(it.name)}</b><small>${esc(it.desc || '')}</small></div>
-        <div class="sh-buy">${mine ? `<span class="sh-own">보유 중</span>` : `<span class="sh-price ${poor ? 'poor' : ''}">${GARNET}<b>${it.price}</b></span>`}
+        <div class="sh-buy">${mine ? `<span class="sh-own">${it.price === 0 ? '무료' : '보유 중'}</span>` : `<span class="sh-price ${poor ? 'poor' : ''}">${GARNET}<b>${it.price}</b></span>`}
           ${on ? `<button class="sh-btn on" data-off="${it.cat}">장착 중</button>` : mine ? `<button class="sh-btn" data-equip="${it.id}">장착</button>` : `<button class="sh-btn buy ${poor ? 'poor' : ''}" data-buy="${it.id}">구매</button>`}</div>
       </article>`;
     }).join('') + soon.map((c) => `<article class="sh-item soon"><div class="sh-pv"><span class="sh-lock">${c.icon}</span></div><div class="sh-info"><b>${c.name}</b><small>곧 새 아이템이 들어와요</small></div><div class="sh-buy"><span class="sh-own">준비 중</span></div></article>`).join('');
@@ -1348,10 +1378,14 @@ function drawProfile() {
     $i.oninput = () => (nickEdit = $i.value);
     const save = async () => {
       const name = $i.value.trim();
-      if (!name) return toast('닉네임을 입력해 주세요');
       if (name === my.name) { nickEdit = null; return drawProfile(); }
+      const bad = nickErr(name);
+      if (bad) return toast(bad);
       $form.querySelectorAll('button').forEach((b) => (b.disabled = true));
-      try { await backend.saveProfile(user.uid, { name }); nickEdit = null; drawProfile(); toast(`닉네임을 '${name}'(으)로 바꿨어요`); }
+      try {
+        if (backend.claimNick) await backend.claimNick(user.uid, name, my.name); else await backend.saveProfile(user.uid, { name });
+        nickEdit = null; drawProfile(); toast(`닉네임을 '${name}'(으)로 바꿨어요`);
+      }
       catch (e) { toast('저장하지 못했어요: ' + e.message); $form.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
     };
     $form.querySelector('[data-nicksave]').onclick = save;
@@ -1362,10 +1396,10 @@ function drawProfile() {
 
 // ───────── 옷장: 아바타 꾸미기 (얼굴·헤어는 무료, 옷·소품은 상점에서 산 것) ─────────
 const AV_TABS = [
-  { id: 'face', name: '얼굴', icon: '🙂' }, { id: 'hair', name: '헤어', icon: '💇' },
+  { id: 'eyes', name: '눈', icon: '👁' }, { id: 'nose', name: '코', icon: '👃' }, { id: 'mouth', name: '입', icon: '👄' }, { id: 'hair', name: '헤어', icon: '💇' },
   ...SHOP_CATS.filter((c) => c.avatar).map((c) => ({ id: c.id, name: c.name, icon: c.icon, item: true })),
 ];
-const closet = { tab: 'face', draft: null };
+const closet = { tab: 'eyes', draft: null };
 function openCloset() {
   if (!user) return;
   document.querySelector('.closet-pop')?.remove();
@@ -1386,25 +1420,20 @@ function openCloset() {
     const thumb = (over, w = wear, mode = 'face') => `<span class="cl-th">${avatarSvg({ ...av, ...over }, w, mode)}</span>`;
     const opt = (key, i, label, body) => `<button class="cl-opt ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" title="${esc(label)}">${body}<small>${esc(label)}</small></button>`;
     let body = '';
-    if (closet.tab === 'face') {
-      body = `<h5>피부색</h5><div class="cl-sw">${AV_OPTS.skin.map((c, i) => `<button class="cl-dot ${av.skin === i ? 'on' : ''}" data-av="skin" data-v="${i}" style="--c:${c}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>
-        <h5>얼굴형</h5><div class="cl-grid">${AV_OPTS.face.map((n, i) => opt('face', i, n, thumb({ face: i }))).join('')}</div>
-        <h5>눈</h5><div class="cl-grid">${AV_OPTS.eyes.map((n, i) => opt('eyes', i, n, thumb({ eyes: i }))).join('')}</div>
-        <h5>눈동자 색</h5><div class="cl-sw">${AV_OPTS.ec.map((c, i) => `<button class="cl-dot ${av.ec === i ? 'on' : ''}" data-av="ec" data-v="${i}" style="--c:${c}" aria-label="눈동자 색 ${i + 1}"></button>`).join('')}</div>
-        <h5>눈썹</h5><div class="cl-grid">${AV_OPTS.brows.map((n, i) => opt('brows', i, n, thumb({ brows: i }))).join('')}</div>
-        <h5>입</h5><div class="cl-grid">${AV_OPTS.mouth.map((n, i) => opt('mouth', i, n, thumb({ mouth: i }))).join('')}</div>
-        <h5>볼</h5><div class="cl-grid">${AV_OPTS.cheek.map((n, i) => opt('cheek', i, n, thumb({ cheek: i }))).join('')}</div>`;
-    } else if (closet.tab === 'hair') {
-      body = `<h5>머리색</h5><div class="cl-sw">${AV_OPTS.hc.map((c, i) => `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>
-        <h5>헤어스타일</h5><div class="cl-grid">${AV_OPTS.hair.map((n, i) => opt('hair', i, n, thumb({ hair: i }, { ...wear, hat: '' }, 'bust'))).join('')}</div>`;
-    } else {
+    const sw = (key, title) => `<h5>${title}</h5><div class="cl-sw">${AV_OPTS[key].map((c, i) => `<button class="cl-dot ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
+    const grid = (key, title, mode = 'face') => `<h5>${title}</h5><div class="cl-grid">${AV_OPTS[key].map((n, i) => opt(key, i, n, thumb({ [key]: i }, wear, mode))).join('')}</div>`;
+    if (closet.tab === 'eyes') body = grid('eyes', '눈 모양') + sw('ec', '눈동자 색');
+    else if (closet.tab === 'nose') body = grid('nose', '코') + sw('skin', '피부색');
+    else if (closet.tab === 'mouth') body = grid('mouth', '입');
+    else if (closet.tab === 'hair') body = sw('hc', '머리색') + grid('hair', '헤어스타일', 'bust');
+    else {
       const cat = closet.tab;
       const items = SHOP_ITEMS.filter((it) => it.cat === cat);
-      const view = (id) => avatarSvg(av, { ...wear, [cat]: id || '' }, cat === 'shoes' || cat === 'bottom' || cat === 'hand' || cat === 'bg' || cat === 'top' ? 'full' : 'bust');
+      const view = (id) => avatarSvg(av, { ...wear, [cat]: id || '' }, 'full');
       body = `<div class="cl-grid items">
-        <button class="cl-opt ${!wear[cat] ? 'on' : ''}" data-unwear="${cat}"><span class="cl-th">${view('')}</span><small>${cat === 'top' || cat === 'bottom' || cat === 'shoes' ? '기본' : '없음'}</small></button>
-        ${items.map((it) => owned[it.id]
-          ? `<button class="cl-opt ${wear[cat] === it.id ? 'on' : ''}" data-wear="${it.id}"><span class="cl-th">${view(it.id)}</span><small>${esc(it.name)}</small></button>`
+        ${cat === 'bg' ? `<button class="cl-opt ${!wear[cat] ? 'on' : ''}" data-unwear="${cat}"><span class="cl-th">${view('')}</span><small>기본</small></button>` : ''}
+        ${items.map((it) => owned[it.id] || it.price === 0
+          ? `<button class="cl-opt ${wear[cat] === it.id || (!wear[cat] && it.id === 'top_tee') ? 'on' : ''}" data-wear="${it.id}"><span class="cl-th">${view(it.id)}</span><small>${esc(it.name)}</small></button>`
           : `<button class="cl-opt locked" data-shopgo="${cat}" title="상점에서 살 수 있어요"><span class="cl-th">${view(it.id)}</span><small>🔒 ${GARNET}${it.price}</small></button>`).join('')}
       </div><p class="cl-tip">🔒 잠긴 아이템은 <b>상점</b>에서 인장으로 살 수 있어요</p>`;
     }
