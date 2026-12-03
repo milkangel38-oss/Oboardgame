@@ -5110,3 +5110,17 @@ html.wroom-on .wleft > .wtable { grid-area: auto; }
 .sh-ttl { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: rgba(20, 12, 6, .8); border: 1px solid rgba(201, 168, 104, .3); color: #c9b48a; font-size: 12.5px; }
 .sh-ttl .ttl { margin: 0; justify-self: start; font-size: 12px; } .sh-ttl .mi-bar { max-width: none; } .sh-ttl small { color: #8a7a5a; }
 @media (max-width: 760px) { .sh-shelf .sh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sh-item { grid-template-rows: 96px auto; } .sh-pv-item.top svg { width: 110px; height: 44px; } .sh-pv-item.bg svg { width: 76px; height: 76px; } }
+
+/* 도트 아바타 (v11.66): 작은 칸에 꽉 차게, 크게 볼 땐 도트가 또렷하게 */
+img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.avatar.avt img.pxav, .pf.avt img.pxav { border-radius: inherit; }
+.mi-full img.pxav { width: 150px; height: 150px; border-radius: 12px; }
+.sh-doll img.pxav { width: 170px; height: 170px; border-radius: 14px; }
+.cl-full img.pxav { width: 200px; height: 200px; border-radius: 14px; }
+.cl-th img.pxav { width: 60px; height: 60px; border-radius: 50%; }
+.cl-grid.items .cl-th img.pxav { width: 84px; height: 84px; border-radius: 10px; }
+.sh-pv-item.top img.pxav { width: 130px; height: 52px; object-fit: contain; }
+.sh-pv-item.bg img.pxav { width: 96px; height: 96px; border-radius: 12px; box-shadow: 0 0 0 2px rgba(241, 207, 134, .4); }
+@media (max-width: 760px) { .sh-doll img.pxav { width: 120px; height: 120px; } .sh-pv-item.top img.pxav { width: 110px; height: 44px; } .sh-pv-item.bg img.pxav { width: 76px; height: 76px; } }
+@media (max-width: 680px) { .cl-full img.pxav { width: 120px; height: 120px; } }
+@media (max-width: 560px) { .mi-full img.pxav { width: 108px; height: 108px; } }

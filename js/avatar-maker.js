@@ -8,7 +8,9 @@
 // avatarSvg(av, wear, 'face')  얼굴만 크게 (옷장 고르기 칸)
 
 export const AV_OPTS = {
-  skin: ['#ffe2c8', '#f6d0ae', '#e5b48c', '#c98e66', '#9c6644'],
+  // 피부색 20가지: 윗줄은 밝은 색 → 어두운 색, 아랫줄은 다양한 톤 + 판타지 색
+  skin: ['#fff0e4', '#ffe2c8', '#fad6b8', '#f6d0ae', '#ecc29c', '#e5b48c', '#d8a27a', '#c98e66', '#ac7550', '#8a5a3c',
+    '#ffd8d0', '#f8c8b8', '#f2d2a8', '#dcc09a', '#c8a888', '#b08868', '#d8f0d0', '#d0e4f8', '#e4d8f4', '#d4d4dc'],
   eyes: ['기본', '큰 눈', '웃는 눈', '날카로운 눈', '졸린 눈', '반짝 눈', '윙크', '동그란 눈', '처진 눈', '고양이 눈', '속눈썹 눈', '별 눈'],
   ec: ['#3a4a8a', '#5a3a24', '#2a2630', '#3a8a5a', '#8a5a7a', '#a8802a', '#c03040', '#4aa8c8'],
   nose: ['기본', '점 코', '오똑', '동글', '없음', '세모 코'],
@@ -18,7 +20,7 @@ export const AV_OPTS = {
   hc: ['#1c1618', '#3a2a26', '#5a3624', '#7a4a2a', '#9a6232', '#c08a48', '#e2b860', '#f2dca0', '#a8a8b4', '#e4e4ee',
     '#c8402c', '#e8703a', '#f0a830', '#8ac040', '#3a9a5a', '#2a9a9a', '#4a9ad8', '#4a5ad0', '#7a4cc0', '#f08ab0'],
 };
-export const AV_DEFAULT = { skin: 0, eyes: 0, ec: 0, nose: 0, mouth: 0, hair: 0, hc: 0 };
+export const AV_DEFAULT = { skin: 1, eyes: 0, ec: 0, nose: 0, mouth: 0, hair: 0, hc: 0 };
 export const WEAR_SLOTS = ['top', 'bg'];
 
 export function cleanAv(av) {
@@ -183,35 +185,112 @@ export const slotOfArt = (id) => (hasArt(id) ? ITEM_ART[id] : '');
 // 상점 진열용: 옷만 / 배경만 그린 그림
 export function itemSvg(id) {
   if (ITEM_ART[id] === 'top') return `<svg viewBox="0 62 100 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${TOPS[id]()}<path d="M44 66 L56 66 L57 73 L43 73Z" fill="#00000022"/></svg>`;
-  if (ITEM_ART[id] === 'bg') { const P = `it${(SEQ = (SEQ + 1) % 1e9).toString(36)}`; const [d, b] = BGS[id](`${P}g`, 'x="0" y="0" width="100" height="100"').split('|'); return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${d}</defs>${b}</svg>`; }
+  if (ITEM_ART[id] === 'bg') { const P = 'itz'; const [d, b] = BGS[id](`${P}g`, 'x="0" y="0" width="100" height="100"').split('|'); return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${d}</defs>${b}</svg>`; }
   return '';
 }
 
-export function avatarSvg(avIn, wear = {}, mode = 'full') {
+const HEADP = 'M29 36 Q29 13 50 12.5 Q71 13 71 36 L70 47 Q67 59 50 64 Q33 59 30 47Z';
+export function avatarSvg(avIn, wear = {}, mode = 'full', fixedId = false) {
   const av = cleanAv(avIn);
-  const P = `av${(SEQ = (SEQ + 1) % 1e9).toString(36)}`;
-  const skin = AV_OPTS.skin[av.skin], skS = shade(skin, -0.12);
+  const P = fixedId ? 'avz' : `av${(SEQ = (SEQ + 1) % 1e9).toString(36)}`; // <img> 안에 넣을 땐 id가 안 겹쳐서 고정
+  const skin = AV_OPTS.skin[av.skin], skS = shade(skin, -0.12), skD = shade(skin, -0.24), skH = shade(skin, 0.55);
   const hc = AV_OPTS.hc[av.hc], ec = AV_OPTS.ec[av.ec];
   const hair = HAIR[av.hair](hc, shade(hc, -0.35), shade(hc, 0.45));
   const topId = hasArt(wear?.top) && ITEM_ART[wear.top] === 'top' ? wear.top : '_top';
   const bgId = hasArt(wear?.bg) && ITEM_ART[wear.bg] === 'bg' ? wear.bg : '_bg';
   // card: 동그란 칸에 옷·배경까지 보이게 (게임 화면 얼굴)
-  const [vx, vy, vw] = mode === 'face' ? [28, 22, 44] : mode === 'bust' ? [18, 4, 64] : mode === 'card' ? [8, 6, 84] : [0, 0, 100];
+  const [vx, vy, vw] = mode === 'face' ? [28, 22, 44] : mode === 'bust' ? [18, 4, 64] : mode === 'card' ? [11, 4, 82] : [3, 1, 96];
   const r = `x="${vx}" y="${vy}" width="${vw}" height="${vw}"`;
   const [bgDef, bgBody] = BGS[bgId](`${P}g`, r).split('|');
-  return `<svg viewBox="${vx} ${vy} ${vw} ${vw}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${bgDef}</defs>${bgBody}
+  // 입체감: 앞머리 그림자(이마), 머리카락 결 그림자, 옷 어깨 하이라이트
+  const fp = (hair.front.match(/<path d="([^"]+)"/) || [])[1];
+  const bangShadow = fp ? `<path d="${fp}" fill="${skD}" opacity=".55" transform="translate(0 3)" clip-path="url(#${P}h)"/>` : '';
+  const hairDepth = fp ? `<path d="${fp}" fill="${shade(hc, -0.5)}" transform="translate(.8 1.6)"/>` : '';
+  return `<svg viewBox="${vx} ${vy} ${vw} ${vw}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${bgDef}<clipPath id="${P}h"><path d="${HEADP}"/></clipPath></defs>${bgBody}
     ${hair.back}
     ${TOPS[topId]()}
+    <path d="M14 92 Q18 80 32 74.5" stroke="#fff" stroke-width="3.2" fill="none" opacity=".28" stroke-linecap="round"/>
+    <path d="M8 100 Q10 82 22 76 Q34 70 44 70 L56 70 Q66 70 78 76 Q90 82 92 100Z" fill="#000" opacity=".0"/>
     <path d="M44 56 L56 56 L57 73 L43 73Z" fill="${skS}" ${L}/>
-    <path d="M44 64 Q50 68 56 64 L56 58 L44 58Z" fill="${shade(skin, -0.22)}" opacity=".7"/>
-    <path d="M27.5 40 Q27 44 30 50 L33 48 Z" fill="${skin}" ${L}/><path d="M72.5 40 Q73 44 70 50 L67 48Z" fill="${skin}" ${L}/>
-    <path d="M29 36 Q29 13 50 12.5 Q71 13 71 36 L70 47 Q67 59 50 64 Q33 59 30 47Z" fill="${skin}" ${L}/>
-    <path d="M66 40 L70 41 L69 48 Q66 58 50 63.5 Q60 56 63 47Z" fill="${skS}" opacity=".75"/>
-    <ellipse cx="38" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a8a" opacity=".28"/><ellipse cx="62" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a8a" opacity=".28"/>
+    <path d="M44 64 Q50 68 56 64 L56 58 L44 58Z" fill="${skD}" opacity=".8"/>
+    <path d="M27.5 40 Q27 44 30 50 L33 48 Z" fill="${skin}" ${L}/><path d="M72.5 40 Q73 44 70 50 L67 48Z" fill="${skS}" ${L}/>
+    <path d="${HEADP}" fill="${skin}" ${L}/>
+    <path d="M66 40 L70 41 L69 48 Q66 58 50 63.5 Q60 56 63 47Z" fill="${skS}"/>
+    <path d="M62 44 L69.5 42 L69 47 Q66.5 56 56 61.5 Q63 53 64 47Z" fill="${skD}" opacity=".55"/>
+    <path d="M33 30 Q35 22 41 19" stroke="${skH}" stroke-width="2.2" fill="none" opacity=".8" stroke-linecap="round"/>
+    ${bangShadow}
+    <ellipse cx="38" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a8a" opacity=".35"/><ellipse cx="62" cy="53.5" rx="3.6" ry="1.8" fill="#ff8a8a" opacity=".35"/>
+    <ellipse cx="36.4" cy="52.6" rx="1" ry=".6" fill="#fff" opacity=".7"/>
     ${EYES[av.eyes](ec)}
     ${BROW(shade(hc, -0.45))}
     ${NOSE[av.nose](shade(skin, -0.35))}
+    <path d="M49.2 49.8 L49.8 52.6" stroke="${skH}" stroke-width="1" opacity=".8" stroke-linecap="round"/>
     ${MOUTH[av.mouth]()}
+    ${hairDepth}
     ${hair.front}
   </svg>`;
+}
+
+// ── 도트(픽셀) 변환: 그림을 작은 칸으로 찍어서 또렷한 도트 그림으로 만들어요 (브라우저에서만) ──
+// 4배 크기로 그린 뒤 4×4 칸마다 가장 많은 색 하나를 골라요 → 번짐 없는 깔끔한 도트
+const PX = { cache: new Map(), queue: [], busy: false };
+function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length.toString(36); }
+async function pixelate(svg, w, h) {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const K = 4, W = w * K, H = h * K;
+  const big = document.createElement('canvas'); big.width = W; big.height = H;
+  const bx = big.getContext('2d', { willReadFrequently: true });
+  bx.drawImage(img, 0, 0, W, H);
+  const src = bx.getImageData(0, 0, W, H).data;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const ox = out.getContext('2d');
+  const od = ox.createImageData(w, h);
+  const vals = new Uint32Array(K * K);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let n = 0;
+    for (let dy = 0; dy < K; dy++) for (let dx = 0; dx < K; dx++) {
+      const i = ((y * K + dy) * W + (x * K + dx)) * 4;
+      // 색을 살짝 묶어서(4단계 버림) 비슷한 색끼리 같은 표로 세요
+      vals[n++] = ((src[i] >> 2) << 18) | ((src[i + 1] >> 2) << 12) | ((src[i + 2] >> 2) << 6) | (src[i + 3] >> 2);
+    }
+    let best = vals[0], bc = 0;
+    for (let a = 0; a < n; a++) { let c = 0; for (let b = 0; b < n; b++) if (vals[b] === vals[a]) c++; if (c > bc) { bc = c; best = vals[a]; } }
+    const o = (y * w + x) * 4;
+    od.data[o] = ((best >> 18) & 63) << 2; od.data[o + 1] = ((best >> 12) & 63) << 2; od.data[o + 2] = ((best >> 6) & 63) << 2; od.data[o + 3] = (best & 63) >= 32 ? 255 : 0;
+  }
+  ox.putImageData(od, 0, 0);
+  return out.toDataURL('image/png');
+}
+async function pump() {
+  if (PX.busy) return;
+  PX.busy = true;
+  while (PX.queue.length) {
+    const { key, svg, w, h } = PX.queue.shift();
+    try {
+      const url = await pixelate(svg, w, h);
+      PX.cache.set(key, url);
+      document.querySelectorAll(`img[data-px="${key}"]`).forEach((im) => { im.src = url; });
+    } catch { PX.cache.set(key, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)); }
+    if (PX.queue.length && PX.queue.length % 6 === 0) await new Promise((r) => setTimeout(r, 0)); // 화면이 멈추지 않게 조금씩
+  }
+  PX.busy = false;
+}
+// 도트 그림 <img> (처음엔 원본 그림을 보여 주고, 도트가 다 되면 바꿔 끼워요)
+export function pxImg(svg, w, h, cls = '') {
+  const key = hashStr(svg + w + 'x' + h);
+  let url = PX.cache.get(key);
+  if (!url) {
+    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    if (!PX.queue.some((q) => q.key === key)) { PX.queue.push({ key, svg, w, h }); setTimeout(pump, 0); }
+  }
+  return `<img class="pxav ${cls}" data-px="${key}" src="${url}" alt="" draggable="false">`;
+}
+const PX_RES = { full: 96, card: 64, bust: 64, face: 48 };
+export function avatarImg(av, wear = {}, mode = 'full') { const n = PX_RES[mode] || 64; return pxImg(avatarSvg(av, wear, mode, true), n, n); }
+export function itemImg(id) {
+  const svg = itemSvg(id);
+  if (!svg) return '';
+  return ITEM_ART[id] === 'top' ? pxImg(svg, 100, 40) : pxImg(svg, 64, 64);
 }

@@ -5,7 +5,7 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
-import { avatarSvg, itemSvg, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
+import { avatarImg, itemImg, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
 import { TITLES, titleById, titleProgress, RARITY, TOUR_GAMES } from './titles.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
@@ -79,7 +79,7 @@ const AVATAR_COLORS = ['#ff4f9a', '#ffb02e', '#3ddc84', '#3d7bff', '#9b5cff', '#
 const wearOf = (p) => { if (p?.wear) return p.wear; const eq = equipOf(p); return Object.fromEntries(WEAR_SLOTS.filter((k) => eq[k]).map((k) => [k, eq[k]])); };
 function avatar(p, size = '') {
   // 사람은 모두 아바타 얼굴 (AI는 로봇 그대로)
-  if (p?.uid && !R.isBot(p.uid)) return `<span class="avatar avt ${size}">${avatarSvg(p.av, wearOf(p), 'card')}</span>`;
+  if (p?.uid && !R.isBot(p.uid)) return `<span class="avatar avt ${size}">${avatarImg(p.av, wearOf(p), 'card')}</span>`;
   const photo = p?.photo || '';
   const cls = `avatar ${size}`;
   if (photo.startsWith('char:')) {
@@ -309,9 +309,10 @@ async function doInstall() {
 // 아이디: 영문 4~12자 · 닉네임: 한글 1자 = 영문 2자로 쳐서 12칸까지 (한글 6자 · 영문 12자), 띄어쓰기·기호 없이
 function idErr(id) {
   if (!id) return '아이디를 입력해 주세요';
-  if (!/^[A-Za-z]+$/.test(id)) return '영문만 쓸 수 있어요 (숫자·한글·기호·띄어쓰기 안 됨)';
+  if (!/^[A-Za-z0-9]+$/.test(id)) return '영문과 숫자만 쓸 수 있어요 (한글·기호·띄어쓰기 안 됨)';
+  if (!/^[A-Za-z]/.test(id)) return '영문으로 시작해 주세요';
   if (id.length < 4) return '4자 이상으로 정해 주세요';
-  if (id.length > 12) return '영문 12자까지예요';
+  if (id.length > 12) return '12자까지예요';
   return '';
 }
 function nickErr(n) {
@@ -379,8 +380,8 @@ function openLogin(invited = false) {
       <button class="lp-back" data-back aria-label="로그인으로">‹ 로그인</button>
       <h3 class="lp-h">회원가입</h3>
       <form class="lp-form" data-joinform autocomplete="on" novalidate>
-        <div class="lp-in"><span>아이디</span><div class="lp-dup"><input name="id" autocomplete="username" maxlength="12" placeholder="영문 4~12자"><button type="button" class="lp-chk" data-chk="id">중복확인</button></div><i data-m="id"></i></div>
-        <label class="lp-in"><span>비밀번호</span><input name="pw" type="password" autocomplete="new-password" maxlength="32" placeholder="영문+숫자 8자 이상"><i data-m="pw"></i></label>
+        <div class="lp-in"><span>아이디</span><div class="lp-dup"><input name="id" autocomplete="username" maxlength="12" placeholder="영문+숫자 4~12자"><button type="button" class="lp-chk" data-chk="id">중복확인</button></div><i data-m="id"></i></div>
+        <label class="lp-in"><span>비밀번호</span><input name="pw" type="password" autocomplete="new-password" maxlength="32" placeholder="영문+숫자+특수기호 8자 이상"><i data-m="pw"></i></label>
         <label class="lp-in"><span>비밀번호 확인</span><input name="pw2" type="password" autocomplete="new-password" maxlength="32" placeholder="한 번 더 입력"><i data-m="pw2"></i></label>
         <div class="lp-in"><span>닉네임 <small>게임에서 보이는 이름</small></span><div class="lp-dup"><input name="nick" maxlength="12" placeholder="한글 6자 · 영문 12자까지"><button type="button" class="lp-chk" data-chk="nick">중복확인</button></div><i data-m="nick"></i></div>
         <label class="lp-in"><span>생년월일</span><input name="birth" type="date" min="1920-01-01" max="${today}"><i data-m="birth"></i></label>
@@ -420,7 +421,7 @@ function openLogin(invited = false) {
       ok = msg('id', idErr(id) || (checked.id !== id.toLowerCase() ? '아이디 중복확인을 해 주세요' : ''), checked.id === id.toLowerCase()) && ok;
       const nick = $f.nick.value.trim();
       ok = msg('nick', nickErr(nick) || (checked.nick !== nick.toLowerCase() ? '닉네임 중복확인을 해 주세요' : ''), checked.nick === nick.toLowerCase()) && ok;
-      ok = msg('pw', pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/\d/.test(pw) ? '영문과 숫자를 섞어 8자 이상' : '') && ok;
+      ok = msg('pw', pw.length < 8 ? '8자 이상으로 정해 주세요' : !/[a-zA-Z]/.test(pw) || !/\d/.test(pw) || !/[^A-Za-z0-9]/.test(pw) ? '영문 + 숫자 + 특수기호(!@#$ 등)를 모두 넣어 주세요' : /\s/.test(pw) ? '띄어쓰기는 쓸 수 없어요' : '') && ok;
       ok = msg('pw2', pw2 !== pw || !pw2 ? '비밀번호가 서로 달라요' : '') && ok;
       let age = -1;
       if (/^\d{4}-\d{2}-\d{2}$/.test(birth)) { const b = new Date(birth), n = new Date(); age = n.getFullYear() - b.getFullYear() - ((n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) ? 1 : 0); }
@@ -712,7 +713,7 @@ function renderShop() {
     $p.querySelector('[data-me]').innerHTML = `
       <div class="sh-stage">
         <span class="sh-try-bub"><span class="bub${bubCls(look)}">안녕하세요! 한 판 해요 🎲</span></span>
-        <span class="sh-doll">${avatarSvg(look.av, look.wear, 'full')}</span>
+        <span class="sh-doll">${avatarImg(look.av, look.wear, 'full')}</span>
         <span class="sh-mini">${avatarF(look, 'lg')}<span>${ttlBadge(my.title)}<b class="sh-myname">${esc(my.name)}</b></span></span>
         ${tryIt ? `<span class="sh-trying">👀 <b>${esc(tryIt.name)}</b> 미리보기</span>` : '<span class="sh-trying muted">아이템을 누르면 미리 볼 수 있어요</span>'}
       </div>
@@ -723,7 +724,7 @@ function renderShop() {
     $p.querySelector('[data-cathint]').textContent = shopUi.cat === 'all' ? '아이템을 누르면 왼쪽에서 미리 보고 살 수 있어요' : SHOP_CATS.find((c) => c.id === shopUi.cat)?.hint || '';
     const card = (it) => {
       const poor = have < it.price;
-      const prev = it.cat === 'top' || it.cat === 'bg' ? `<span class="sh-pv-item ${it.cat}">${itemSvg(it.id)}</span>`
+      const prev = it.cat === 'top' || it.cat === 'bg' ? `<span class="sh-pv-item ${it.cat}">${itemImg(it.id)}</span>`
         : it.cat === 'frame' ? `<span class="afr fr-${it.id} lg"><span class="avatar lg sh-blank"></span></span>`
         : it.cat === 'bubble' ? `<span class="bub${bubCls({ bubble: it.id })}">반가워요!</span>` : '';
       return `<article class="sh-item ${shopUi.try === it.id ? 'trying' : ''}" data-pick="${it.id}" role="button" tabindex="0">
@@ -1349,7 +1350,7 @@ function drawProfile() {
   $p.innerHTML = `
     <div class="mi-top">
       <div class="mi-av">
-        <span class="mi-full">${avatarSvg(my.av, my.wear, 'full')}</span>
+        <span class="mi-full">${avatarImg(my.av, my.wear, 'full')}</span>
         <button class="mi-closet" data-closet>👗 옷장</button>
       </div>
       <div class="mi-info">
@@ -1448,10 +1449,10 @@ function openCloset() {
     const owned = profile?.owned || {};
     const wear = wearOf(profile);
     const av = closet.draft;
-    const thumb = (over, w = wear, mode = 'face') => `<span class="cl-th">${avatarSvg({ ...av, ...over }, w, mode)}</span>`;
+    const thumb = (over, w = wear, mode = 'face') => `<span class="cl-th">${avatarImg({ ...av, ...over }, w, mode)}</span>`;
     const opt = (key, i, label, body) => `<button class="cl-opt ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" title="${esc(label)}">${body}<small>${esc(label)}</small></button>`;
     let body = '';
-    const sw = (key, title) => `<h5>${title}</h5><div class="cl-sw ${key === 'hc' ? 'two' : ''}">${AV_OPTS[key].map((c, i) => `<button class="cl-dot ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
+    const sw = (key, title) => `<h5>${title}</h5><div class="cl-sw ${key === 'hc' || key === 'skin' ? 'two' : ''}">${AV_OPTS[key].map((c, i) => `<button class="cl-dot ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
     const grid = (key, title, mode = 'face') => `<h5>${title}</h5><div class="cl-grid">${AV_OPTS[key].map((n, i) => opt(key, i, n, thumb({ [key]: i }, wear, mode))).join('')}</div>`;
     if (closet.tab === 'eyes') body = grid('eyes', '눈 모양') + sw('ec', '눈동자 색');
     else if (closet.tab === 'nose') body = grid('nose', '코') + sw('skin', '피부색');
@@ -1471,7 +1472,7 @@ function openCloset() {
       const items = SHOP_ITEMS.filter((it) => it.cat === cat && (owned[it.id] || it.price === 0));
       const view = (id) => cat === 'frame' ? avatarF({ ...me(), frame: id || '' }, 'lg')
         : cat === 'bubble' ? `<span class="bub${bubCls({ bubble: id })}">안녕!</span>`
-        : avatarSvg(av, { ...wear, [cat]: id || '' }, 'full');
+        : avatarImg(av, { ...wear, [cat]: id || '' }, 'full');
       const cur = cat === 'top' || cat === 'bg' ? wear[cat] : eq[cat];
       const none = cat === 'top' ? '' : `<button class="cl-opt ${!cur ? 'on' : ''}" data-unwear="${cat}"><span class="cl-th ${cat}">${view('')}</span><small>${cat === 'bg' ? '기본' : '없음'}</small></button>`;
       body = `<div class="cl-grid items">${none}
@@ -1482,7 +1483,7 @@ function openCloset() {
       <button class="lp-x" data-x aria-label="닫기">✕</button>
       <h3 class="cl-h">👗 옷장 <small>내 아바타 꾸미기</small></h3>
       <div class="cl-body">
-        <div class="cl-stage"><span class="cl-full">${avatarSvg(av, wear, 'full')}</span>
+        <div class="cl-stage"><span class="cl-full">${avatarImg(av, wear, 'full')}</span>
           <div class="cl-btns"><button class="cl-save" data-save ${dirty() ? '' : 'disabled'}>💾 저장</button><button class="cl-shop" data-shopgo="">🛒 상점</button></div>
           <button class="cl-rand" data-rand>🎲 랜덤 얼굴</button></div>
         <div class="cl-side">

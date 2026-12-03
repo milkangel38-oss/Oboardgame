@@ -1,6 +1,6 @@
 // 게임 캐릭터의 얼굴 = 내 프로필 사진 (사진 · 캐릭터 · 이모지 · 이름 첫 글자)
 import { charSvg as avatarSvg } from '../avatars.js';
-import { avatarSvg as avatarMaker } from '../avatar-maker.js';
+import { avatarImg as avatarMaker } from '../avatar-maker.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BG = ['#ff4f9a', '#ffb02e', '#3ddc84', '#3d7bff', '#9b5cff', '#ff6b4a', '#14c7c7'];
