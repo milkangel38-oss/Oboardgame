@@ -25,8 +25,11 @@ export const SHOP_CATS = [
 
 export const SHOP_ITEMS = [
   // ── 아바타: 모자 ──
+  { id: 'hat_gat', cat: 'hat', name: '선비 갓', price: 45, desc: '대나무로 엮은 검은 갓', tag: 'NEW' },
+  { id: 'hat_binyeo', cat: 'hat', name: '금비녀', price: 25, desc: '쪽머리에 꽂는 금빛 비녀', tag: 'NEW' },
+  { id: 'hat_jokduri', cat: 'hat', name: '족두리', price: 60, desc: '오색 구슬 장식', tag: 'NEW' },
   { id: 'hat_beanie', cat: 'hat', name: '털실 비니', price: 20, desc: '포근한 빨간 털모자' },
-  { id: 'hat_cat', cat: 'hat', name: '고양이 머리띠', price: 30, desc: '냥냥 귀여움 두 배', tag: 'NEW' },
+  { id: 'hat_cat', cat: 'hat', name: '고양이 머리띠', price: 30, desc: '냥냥 귀여움 두 배' },
   { id: 'hat_wizard', cat: 'hat', name: '마법사 모자', price: 50, desc: '별이 반짝이는 고깔' },
   { id: 'hat_crown', cat: 'hat', name: '황금 왕관', price: 90, desc: '오늘의 승자는 나', tag: 'HOT' },
   // ── 아바타: 안경 ──
@@ -34,6 +37,10 @@ export const SHOP_ITEMS = [
   { id: 'gl_sun', cat: 'glasses', name: '선글라스', price: 25, desc: '포커페이스 완성' },
   { id: 'gl_mono', cat: 'glasses', name: '신사 외눈안경', price: 35, desc: '흠, 흥미롭군요' },
   // ── 아바타: 상의 ──
+  { id: 'top_hanbok', cat: 'top', name: '다홍 치마저고리', price: 60, desc: '고운 다홍치마에 고름까지', tag: 'NEW' },
+  { id: 'top_dopo', cat: 'top', name: '선비 도포', price: 55, desc: '하얀 도포에 세조대', tag: 'NEW' },
+  { id: 'top_durumagi', cat: 'top', name: '쪽빛 두루마기', price: 50, desc: '푸른 쪽물을 들인 두루마기', tag: 'NEW' },
+  { id: 'top_armor', cat: 'top', name: '무관 갑옷', price: 70, desc: '붉은 가슴받이의 무사 복장', tag: 'NEW' },
   { id: 'top_stripe', cat: 'top', name: '줄무늬 티셔츠', price: 20, desc: '산뜻한 파란 줄무늬' },
   { id: 'top_hoodie', cat: 'top', name: '초록 후드티', price: 25, desc: '편안한 게임용 후드' },
   { id: 'top_suit', cat: 'top', name: '신사 조끼', price: 45, desc: '나비넥타이까지 한 벌' },
@@ -42,13 +49,17 @@ export const SHOP_ITEMS = [
   { id: 'bot_jeans', cat: 'bottom', name: '청바지', price: 15, desc: '어디에나 잘 어울려요' },
   { id: 'bot_skirt', cat: 'bottom', name: '체크 치마', price: 20, desc: '빨간 체크무늬' },
   // ── 아바타: 신발 ──
+  { id: 'sh_kkot', cat: 'shoes', name: '꽃신', price: 25, desc: '꽃 장식이 달린 고운 신', tag: 'NEW' },
   { id: 'sh_boots', cat: 'shoes', name: '가죽 부츠', price: 20, desc: '모험가의 신발' },
   { id: 'sh_gold', cat: 'shoes', name: '황금 구두', price: 50, desc: '걸을 때마다 반짝' },
   // ── 아바타: 소품 ──
+  { id: 'hand_fan', cat: 'hand', name: '합죽선', price: 20, desc: '선비의 부채', tag: 'NEW' },
+  { id: 'hand_spear', cat: 'hand', name: '무관의 창', price: 55, desc: '붉은 술이 달린 창', tag: 'NEW' },
   { id: 'hand_dice', cat: 'hand', name: '행운의 주사위', price: 15, desc: '6이 나올 것 같아요' },
   { id: 'hand_cards', cat: 'hand', name: '카드 부채', price: 25, desc: '패를 쥔 승부사' },
-  { id: 'hand_wand', cat: 'hand', name: '마법 지팡이', price: 45, desc: '별이 달린 지팡이', tag: 'NEW' },
+  { id: 'hand_wand', cat: 'hand', name: '마법 지팡이', price: 45, desc: '별이 달린 지팡이' },
   // ── 아바타: 배경 ──
+  { id: 'bg_palace', cat: 'bg', name: '궁궐', price: 40, desc: '단청 기와 아래에서', tag: 'NEW' },
   { id: 'bg_library', cat: 'bg', name: '도서관', price: 25, desc: '책장이 가득한 서재' },
   { id: 'bg_casino', cat: 'bg', name: '카지노', price: 30, desc: '붉은 융단의 게임장' },
   { id: 'bg_star', cat: 'bg', name: '별밤', price: 35, desc: '초승달이 뜬 밤하늘' },

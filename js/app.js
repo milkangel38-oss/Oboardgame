@@ -1390,6 +1390,7 @@ function openCloset() {
       body = `<h5>피부색</h5><div class="cl-sw">${AV_OPTS.skin.map((c, i) => `<button class="cl-dot ${av.skin === i ? 'on' : ''}" data-av="skin" data-v="${i}" style="--c:${c}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>
         <h5>얼굴형</h5><div class="cl-grid">${AV_OPTS.face.map((n, i) => opt('face', i, n, thumb({ face: i }))).join('')}</div>
         <h5>눈</h5><div class="cl-grid">${AV_OPTS.eyes.map((n, i) => opt('eyes', i, n, thumb({ eyes: i }))).join('')}</div>
+        <h5>눈동자 색</h5><div class="cl-sw">${AV_OPTS.ec.map((c, i) => `<button class="cl-dot ${av.ec === i ? 'on' : ''}" data-av="ec" data-v="${i}" style="--c:${c}" aria-label="눈동자 색 ${i + 1}"></button>`).join('')}</div>
         <h5>눈썹</h5><div class="cl-grid">${AV_OPTS.brows.map((n, i) => opt('brows', i, n, thumb({ brows: i }))).join('')}</div>
         <h5>입</h5><div class="cl-grid">${AV_OPTS.mouth.map((n, i) => opt('mouth', i, n, thumb({ mouth: i }))).join('')}</div>
         <h5>볼</h5><div class="cl-grid">${AV_OPTS.cheek.map((n, i) => opt('cheek', i, n, thumb({ cheek: i }))).join('')}</div>`;
