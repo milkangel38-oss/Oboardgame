@@ -37,7 +37,8 @@ export const PX_EYES = [
   { id: 'e_1', name: '고양이 눈' }, { id: 'e_2', name: '처진 눈' }, { id: 'e_3', name: '눈웃음' },
   { id: 'e_4', name: '졸린 눈' }, { id: 'e_5', name: '반짝이 별 눈' }, { id: 'e_6', name: '시크한 눈' },
   { id: 'e_7', name: '초롱초롱 눈' }, { id: 'e_8', name: '긴 속눈썹' }, { id: 'e_9', name: '윙크' },
-  { id: 'e_10', name: '촉촉한 눈' },
+  { id: 'e_10', name: '촉촉한 눈' }, { id: 'e_11', name: '그윽한 눈' }, { id: 'e_12', name: '푸른 보석 눈' },
+  { id: 'e_13', name: '날카로운 눈' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC };
 export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0, eye: '' };
