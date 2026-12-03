@@ -1462,7 +1462,7 @@ function openCloset() {
         <p class="cl-tip">눈·코·입 모양은 곧 더 고를 수 있게 돼요</p>`;
     } else if (closet.tab === 'hair') {
       const list = HAIRS.filter((h) => !closet.sex || h.sex === closet.sex);
-      body = `<h5>머리색</h5><div class="cl-sw two">${['', ...AV_OPTS.hc].map((c, i) => i === 0 ? `<button class="cl-dot orig ${av.hc === 0 ? 'on' : ''}" data-av="hc" data-v="0" title="원래 색" aria-label="원래 색">원래</button>` : `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i}"></button>`).join('')}</div>
+      body = `<h5>머리색</h5><div class="cl-sw two hc">${AV_OPTS.hc.map((c, i) => `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>
         <h5 class="cl-h5row">헤어스타일 <span class="cl-sexf">${[['', '전체'], ['f', '♀ 여자'], ['m', '♂ 남자']].map(([k, t]) => `<button class="${closet.sex === k ? 'on' : ''}" data-sexf="${k}">${t}</button>`).join('')}</span></h5>
         <div class="cl-grid">
           <button class="cl-opt ${!av.hair ? 'on' : ''}" data-avs="hair" data-v=""><span class="cl-th">${avatarImg({ ...av, hair: '' }, wear, 'bust')}</span><small>민머리</small></button>
@@ -1518,7 +1518,7 @@ function openCloset() {
       draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
     }
     if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
-    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS; closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.random() < 0.4 ? 0 : 1 + Math.floor(Math.random() * AV_OPTS.hc.length) }; return draw(); }
+    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS; closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length) }; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
       return draw();

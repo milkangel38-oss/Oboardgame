@@ -8,17 +8,25 @@
 // avatarSvg(av, wear, 'face')  얼굴만 크게 (옷장 고르기 칸)
 
 // ── 도트 아바타 (v2): 그림 생성기로 만든 기본형(여/남) 위에 같은 135칸 도트로 오려 낸 헤어를 겹쳐요 ──
-// av = { v: 2, base: 'f' | 'm', hair: 헤어 id ('' = 민머리), hc: 0(원래 색) | 1~20(머리색) }
+// av = { v: 2, base: 'f' | 'm', hair: 헤어 id ('' = 민머리), hc: 머리색 번호 0~19 (0 = 검정) }
 export const HAIRS = [
-  { id: 'h_longblack', name: '검정 긴 웨이브', sex: 'f' },
+  { id: 'h_longblack', name: '긴 웨이브', sex: 'f' },
   { id: 'h_straight', name: '긴 생머리', sex: 'f' },
+  { id: 'h_blunt', name: '일자 단발', sex: 'f' },
+  { id: 'h_layerbob', name: '층 단발', sex: 'f' },
   { id: 'h_flip', name: '바깥 컬 단발', sex: 'f' },
+  { id: 'h_mushroom', name: '버섯 단발', sex: 'f' },
   { id: 'h_short', name: '숏컷', sex: 'f' },
+  { id: 'h_hime', name: '히메컷', sex: 'f' },
+  { id: 'h_band', name: '머리띠 롱', sex: 'f' },
+  { id: 'h_wavelong', name: '내추럴 웨이브', sex: 'f' },
+  { id: 'h_ribbon', name: '리본 웨이브', sex: 'f' },
   { id: 'h_pony', name: '포니테일', sex: 'f' },
   { id: 'h_twin', name: '양갈래', sex: 'f' },
   { id: 'h_braid', name: '옆 땋은 머리', sex: 'f' },
+  { id: 'h_lowbun', name: '옆 똥머리', sex: 'f' },
 ];
-// 머리색 20가지 (0번 = 그림 원래 색)
+// 머리색 20가지 (0번 = 검정이 기본)
 const HC = ['#1c1618', '#3a2a26', '#5a3624', '#7a4a2a', '#9a6232', '#c08a48', '#e2b860', '#f2dca0', '#a8a8b4', '#e4e4ee',
   '#c8402c', '#e8703a', '#f0a830', '#8ac040', '#3a9a5a', '#2a9a9a', '#4a9ad8', '#4a5ad0', '#7a4cc0', '#f08ab0'];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC };
@@ -28,7 +36,7 @@ export function cleanAv(av) {
   const base = av?.v === 2 && (av.base === 'f' || av.base === 'm') ? av.base : AV_DEFAULT.base;
   const hair = av?.v === 2 && (av.hair === '' || HAIRS.some((h) => h.id === av.hair)) ? av.hair : (base === 'm' ? 'h_short' : AV_DEFAULT.hair);
   const n = Number(av?.hc);
-  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n <= HC.length ? n : 0 };
+  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0 };
 }
 
 export function shade(hex, a) {
@@ -205,7 +213,7 @@ export function itemSvg(id) {
 }
 
 // ── 도트 그림 불러오기 · 합치기 (브라우저에서만) ──
-const PXA = { img: {}, range: {}, ready: false, comp: new Map() };
+const PXA = { img: {}, range: {}, acc: {}, ready: false, comp: new Map() };
 async function loadPx(name, url) {
   const im = new Image(); im.src = url; await im.decode();
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -215,11 +223,26 @@ async function loadPx(name, url) {
 export async function loadAvatarAssets() {
   if (PXA.ready) return;
   await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`))]);
-  // 헤어마다 밝기 범위 (머리색 바꿀 때 명암을 살리려고)
+  // 헤어마다: 밝기 범위(명암 살리기) + 리본·머리끈 같은 장식(머리 색과 다른 선명한 색)은 원래 색 그대로
+  const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   for (const h of HAIRS) {
-    const d = PXA.img[h.id].data; let lo = 255, hi = 0;
-    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 2) continue; const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; if (L < 35) continue; lo = Math.min(lo, L); hi = Math.max(hi, L); }
-    PXA.range[h.id] = [lo, Math.max(lo + 1, hi)];
+    const d = PXA.img[h.id].data; const Ls = [], hues = [], sats = [], vals = [];
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 2) continue; const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; if (L < 30) continue;
+      Ls.push(L); const [hu, sa, v] = hsv(d[i], d[i + 1], d[i + 2]); hues.push(hu); sats.push(sa); vals.push(v);
+    }
+    const q = (arr, p) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))] || 0; };
+    // 밝기 5% · 중간 · 95% → 어두운 그늘 · 고른 머리색 · 하이라이트
+    PXA.range[h.id] = [q(Ls, 0.05), q(Ls, 0.5), Math.max(q(Ls, 0.5) + 1, q(Ls, 0.95))];
+    const sMed = q(sats, 0.5), hMed = q(hues, 0.5), vMed = q(vals, 0.5);
+    const acc = new Uint8Array(d.length / 4);
+    for (let i = 0, k = 0; i < d.length; i += 4, k++) {
+      if (d[i + 3] < 2) continue; const [hu, sa, v] = hsv(d[i], d[i + 1], d[i + 2]);
+      const dh = Math.min(Math.abs(hu - hMed), 360 - Math.abs(hu - hMed));
+      // 장식: 머리색과 색상이 확 다르거나, 어두운 머리 위의 밝고 선명한 색
+      if (v > 60 && sa > 0.3 && ((dh > 55 && sa > sMed + 0.1) || (vMed < 110 && v > vMed + 55 && sa > 0.35))) acc[k] = 1;
+    }
+    PXA.acc[h.id] = acc;
   }
   PXA.ready = true;
 }
@@ -233,18 +256,21 @@ function compose(av) {
   const o = out.data;
   const h = av.hair && PXA.img[av.hair];
   if (h) {
-    const d = h.data, [lo, hi] = PXA.range[av.hair];
-    const T = av.hc ? HC[av.hc - 1] : null;
-    const dark = T && rgb(shade(T, -0.62)), lowc = T && rgb(shade(T, -0.45)), mid = T && rgb(T), high = T && rgb(shade(T, 0.4));
+    const d = h.data, [lo, md, hi] = PXA.range[av.hair];
+    const T = HC[av.hc] || HC[0], acc = PXA.acc[av.hair];
+    const dark = rgb(shade(T, -0.62)), lowc = rgb(shade(T, -0.42)), mid = rgb(T), high = rgb(shade(T, 0.3));
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3];
       if (a === 1) { o[i + 3] = 0; continue; }     // 기본형 머리 지우기
       if (a < 2) continue;
-      if (!T) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; continue; }
+      if (acc[i >> 2]) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; continue; } // 장식은 그대로
       const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
       let c;
       if (L < 35) c = dark;
-      else { const t = Math.min(1, Math.max(0, (L - lo) / (hi - lo))); const [p, q, u] = t < 0.5 ? [lowc, mid, t * 2] : [mid, high, (t - 0.5) * 2]; c = p.map((v, k) => v + (q[k] - v) * u); }
+      else {
+        const t = L < md ? 0.5 * Math.max(0, (L - lo) / Math.max(1, md - lo)) : 0.5 + 0.5 * Math.min(1, (L - md) / Math.max(1, hi - md));
+        const [p, q, u] = t < 0.5 ? [lowc, mid, t * 2] : [mid, high, (t - 0.5) * 2]; c = p.map((v, k) => v + (q[k] - v) * u);
+      }
       o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255;
     }
   }

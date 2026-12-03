@@ -11,7 +11,7 @@ def load_base(src_path):
 def align(src, ed):
     face=src[330:600,330:700]   # 눈·코·입 (머리카락이 덮지 않는 곳)
     best=None
-    for sc in np.arange(0.9,1.12,0.004):
+    for sc in np.arange(0.8,1.25,0.005):
         big=cv2.resize(ed,(int(ed.shape[1]*sc),int(ed.shape[0]*sc)),interpolation=cv2.INTER_LINEAR)
         r=cv2.matchTemplate(big,face,cv2.TM_CCOEFF_NORMED); _,v,_,loc=cv2.minMaxLoc(r)
         if best is None or v>best[0]: best=(v,sc,loc)
@@ -25,13 +25,9 @@ def extract(src,bg,xs,ys,edit_path,kind):
     bl=lambda a: cv2.GaussianBlur(a.astype(np.float32),(0,0),2.5)
     diff=np.abs(bl(w)-bl(src)).sum(2)>60
     wi=w.astype(int)
-    isbg=(np.abs(wi-bg).sum(2)<40)
-    m=diff&~isbg
-    if kind=='hair':
-        sat=wi.max(2)-wi.min(2)
-        gray=(sat<22)&(wi.sum(2)>420)                    # 회색 민소매
-        skin=(np.abs(wi-np.array([246,214,190])).sum(2)<60)
-        m&=~gray&~skin
+    isbg=(np.abs(wi-bg).sum(2)<35)                       # 수정 그림의 배경
+    changed=np.abs(wi-src.astype(int)).sum(2)>40          # 원본과 실제로 색이 달라진 곳만
+    m=diff&~isbg&changed
     m=m.astype(np.uint8)
     m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8))
     out=np.zeros((len(ys),len(xs),4),np.uint8); r=max(1,int(P*0.2)); hh=int(P/2)
@@ -40,7 +36,7 @@ def extract(src,bg,xs,ys,edit_path,kind):
             cell=m[int(y)-hh:int(y)+hh+1,int(x)-hh:int(x)+hh+1]
             if cell.size and cell.mean()>0.5:
                 c=np.median(w[int(y)-r:int(y)+r+1,int(x)-r:int(x)+r+1].reshape(-1,3),0)
-                if (c[1]-c[0]>28) and (c[1]-c[2]>5) and c[1]>150: continue   # 민트 배경 조각
+                if np.abs(c-bg).sum()<35: continue   # 배경 조각
                 out[j,i,:3]=c; out[j,i,3]=255
     # 따로 떨어진 작은 조각은 지워요
     a=(out[:,:,3]>0).astype(np.uint8); k,lab,st,_=cv2.connectedComponentsWithStats(a,8)

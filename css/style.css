@@ -5152,3 +5152,6 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 .cl-opt small .sx { font-size: 15px; line-height: 1; font-family: 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols', sans-serif; }
 .cl-opt small { text-align: center; justify-content: center; flex-wrap: wrap; }
 @media (max-width: 680px) { .cl-sw.two { grid-template-columns: auto repeat(10, 23px); gap: 4px; } .cl-sw.two .cl-dot { width: 23px; height: 23px; } }
+
+.cl-sw.two.hc { grid-template-columns: repeat(10, 34px); }
+@media (max-width: 680px) { .cl-sw.two.hc { grid-template-columns: repeat(10, 23px); } }

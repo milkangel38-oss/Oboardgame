@@ -21,9 +21,9 @@ def crisp(rgb,p,bg=None,keep_largest=True):
     return out,(ox,oy,xs,ys)
 def dewm(path):
     im=cv2.imread(path); h,w=im.shape[:2]
-    y0,x0=int(h*0.83),int(w*0.83); B=im[y0:int(h*0.94),x0:int(w*0.94)].astype(int)
+    y0,x0=int(h*0.83),int(w*0.83); B=im[y0:int(h*0.995),x0:int(w*0.995)].astype(int)
     bgc=np.median(im[y0:y0+40,int(w*0.80):int(w*0.82)].reshape(-1,3),0)
-    m=np.zeros((h,w),np.uint8); m[y0:int(h*0.94),x0:int(w*0.94)]=((B.sum(2)>bgc.sum()+18)&(np.abs(B-bgc).sum(2)>20)).astype(np.uint8)*255
+    m=np.zeros((h,w),np.uint8); m[y0:int(h*0.995),x0:int(w*0.995)]=((B.sum(2)>bgc.sum()+18)&(np.abs(B-bgc).sum(2)>20)).astype(np.uint8)*255
     m=cv2.dilate(m,np.ones((5,5),np.uint8)); im=cv2.inpaint(im,m,5,cv2.INPAINT_TELEA)
     return cv2.cvtColor(im,cv2.COLOR_BGR2RGB)
 if __name__=='__main__':
