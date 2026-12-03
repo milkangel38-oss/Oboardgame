@@ -268,13 +268,15 @@ export async function loadAvatarAssets() {
     }
     // 명암 차이가 작은 머리(원래 검은 머리)는 살짝 부드럽게 → 다른 색에서 얼룩덜룩하지 않게
     const hv = []; for (let k = 0; k < N; k++) if (on(k)) hv.push(lum[k]); hv.sort((x, y) => x - y);
-    const lowc = (hv[Math.floor(hv.length * 0.9)] - hv[Math.floor(hv.length * 0.1)]) < 45;
-    if (lowc) { const L1 = lum.slice(); for (let k = 0; k < N; k++) { if (!on(k)) continue; const nb = nbr(k); let sum = L1[k] * 2, n = 2; nb.forEach((j) => { sum += L1[j]; n++; }); lum[k] = Math.round(sum / n); } }
+    const lowc = (hv[Math.floor(hv.length * 0.9)] - hv[Math.floor(hv.length * 0.1)]) < 45, md0 = hv[hv.length >> 1];
+    if (lowc) { // 정수리(이마 위)의 어두운 얼룩만 고르게: 머리 결(줄무늬)은 그대로 둬요
+      for (let k = 0; k < W * 26; k++) if (on(k) && lum[k] < md0) lum[k] = Math.round((lum[k] + md0 * 2) / 3);
+    }
     PXA.lum[h.id] = lum;
     // 밝기 기준: 중간(50%)을 고른 머리색에, 10%·90%를 그늘·하이라이트에 (폭이 너무 좁으면 넓혀서 얼룩 방지)
     const lv = []; for (let k = 0; k < N; k++) if (on(k)) lv.push(lum[k]); lv.sort((x, y) => x - y);
     const pq = (p) => lv[Math.min(lv.length - 1, Math.floor(lv.length * p))] || 0;
-    const md = pq(0.5), lo = Math.min(pq(0.1), md - 28), hi = Math.max(pq(0.92), md + 28);
+    const md = pq(0.5), lo = Math.min(pq(0.08), md - 16), hi = Math.max(pq(0.92), md + 20);
     const cdf = new Float32Array(256);
     for (let L = 0; L < 256; L++) cdf[L] = L < md ? 0.5 * Math.max(0, (L - lo) / (md - lo)) : 0.5 + 0.5 * Math.min(1, (L - md) / (hi - md));
     PXA.range[h.id] = cdf;
