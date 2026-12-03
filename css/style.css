@@ -4917,3 +4917,14 @@ html.gbg-on .room-body > .stage.panel, html.gbg-on .room-body > .players.panel {
 html.wroom-on .wleft > .wtable { grid-area: auto; }
 @media (min-width: 761px) { html.wroom-on .room-body { grid-template-rows: auto 1fr; } }
 .wf-h { margin-bottom: 18px; }
+
+/* 카드게임 테이블: 초록 펠트 → 게임별 그림 (v11.60) */
+.sp-felt, .sp-table .sp-felt { background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 40%, rgba(20, 4, 8, .35)), url(/img/table/seedpoker.webp) center / 100% 100% no-repeat, #4a1420; }
+.sp-felt::before { border-color: rgba(232, 200, 130, .25); }
+.tc-table { background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(4, 6, 18, .4)), url(/img/table/tichu.webp) center / cover no-repeat, #141a33; box-shadow: inset 0 0 0 3px #3a0f10, inset 0 0 0 6px #8a1e22, inset 0 0 0 7.5px rgba(232, 180, 90, .7); }
+.lx-floor { background: url(/img/table/lexio.webp) center / cover no-repeat, #11201f; box-shadow: inset 0 0 0 3px #2a140a, inset 0 0 0 6px #5a3018, inset 0 0 0 7.5px rgba(212, 166, 64, .6); }
+
+/* 대기실 원탁 가운데: 옛 그림 대신 게임 썸네일 */
+.wt-art.thumb { width: 46%; aspect-ratio: 16 / 10; }
+.wt-art.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (orientation: landscape) and (max-height: 520px) { .wt-art.thumb { width: 36%; } }

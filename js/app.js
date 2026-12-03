@@ -2099,7 +2099,7 @@ function roundTable(room, game, players, isHost, emptySeats) {
   if (players.length >= game.minPlayers && players.length < game.maxPlayers) { seats.push({ add: true }); if (aiOk) seats.push({ bot: true }); }
   const n = seats.length;
   return `<section class="wtable" aria-label="참가자 ${players.length}/${game.maxPlayers}">
-    <div class="wt-board"><div class="wt-art">${game.art}</div><div class="wt-name"><i></i>${esc(game.name)}<i></i></div>
+    <div class="wt-board">${THUMBS.has(game.id) ? `<div class="wt-art thumb"><img src="/img/thumb/${game.id}.webp" alt=""></div>` : `<div class="wt-art">${game.art}</div>`}<div class="wt-name"><i></i>${esc(game.name)}<i></i></div>
       <div class="wt-count">${players.length} / ${game.maxPlayers}명</div></div>
     ${seats.map((s, i) => {
       const a = (-90 + (i * 360) / n) * Math.PI / 180;
