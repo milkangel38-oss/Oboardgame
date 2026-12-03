@@ -18,6 +18,11 @@ const GAMES = {
   hiddenword: { min: 2, max: 8, server: true }, // 히든 워드 (1위 = 인원수)
   typing: { min: 6, max: 2 },
   underdog: { min: 2, max: 3 },
+  omok: { min: 2, max: 1 },
+  janggi: { min: 2, max: 1 },
+  skullking: { min: 2, max: 3 },
+  parade: { min: 2, max: 3 },
+  drawrelay: { min: 4, max: 10, minus: 10 }, // 그림 이어그리기 (협동, 맞히면 +, 틀리면 −)
 };
 const BEST_KEYS = { merge: 20000 }; // 혼자 하는 게임 최고 기록: 받을 수 있는 최대 점수
 const PER_HOUR = 20;                // 한 시간에 기록할 수 있는 판 수 (조작 방지용 상한, ghist 30개 안에서 셀 수 있게)
@@ -73,6 +78,8 @@ function recordFor(room, prof, uid, now = Date.now(), srv = null) {
   if (garnets > 0) g.wins += 1; // 인장을 받으면 승, 못 받으면 패
   g.garnets += garnets;
   const total = Math.max(0, (Number(p.garnets) || 0) + garnets);
+  const streak = garnets > 0 ? (Number(p.streak) || 0) + 1 : 0; // 연승 (칭호용)
+  const bestStreak = Math.max(Number(p.bestStreak) || 0, streak);
   return {
     data: {
       stats: { ...stats, [room.gameId]: g },
@@ -81,8 +88,9 @@ function recordFor(room, prof, uid, now = Date.now(), srv = null) {
       lastMatch: key,
       recentMatches: [key, ...recent].slice(0, RECENT),
       rl: { day, g: rl.g + Math.max(0, garnets) },
+      streak, bestStreak,
     },
-    fields: ['stats', 'garnets', 'ghist', 'lastMatch', 'recentMatches', 'rl'],
+    fields: ['stats', 'garnets', 'ghist', 'lastMatch', 'recentMatches', 'rl', 'streak', 'bestStreak'],
     garnets, total,
   };
 }

@@ -17,7 +17,7 @@ function playerEntry(user, order) {
   const deco = (v) => (typeof v === 'string' && /^[a-z0-9_]{1,24}$/.test(v) ? v : ''); // 상점 꾸미기(테두리·말풍선) id
   const wear = {}; // 아바타 옷 (그림이 있는 아이템만)
   for (const k of WEAR_SLOTS) if (hasArt(user.wear?.[k])) wear[k] = user.wear[k];
-  return { uid: user.uid, name: user.name, photo: user.photo || '', garnets: Math.max(0, Math.floor(Number(user.garnets) || 0)), frame: deco(user.frame), bubble: deco(user.bubble), av: cleanAv(user.av), wear, ready: false, order, joinedAt: Date.now() };
+  return { uid: user.uid, name: user.name, photo: user.photo || '', garnets: Math.max(0, Math.floor(Number(user.garnets) || 0)), frame: deco(user.frame), bubble: deco(user.bubble), title: deco(user.title), av: cleanAv(user.av), wear, ready: false, order, joinedAt: Date.now() };
 }
 
 // ── AI 플레이어 ──

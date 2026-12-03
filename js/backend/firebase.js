@@ -209,17 +209,17 @@ export function createBackend(config) {
     },
     async topScores(key, n = 10) {
       const snap = await getDocs(query(collection(db, 'users'), orderBy(`best.${key}`, 'desc'), limit(n)));
-      return snap.docs.map((d) => { const p = d.data(); return { uid: d.id, name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', score: Number(p.best?.[key]) || 0 }; });
+      return snap.docs.map((d) => { const p = d.data(); return { uid: d.id, name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', score: Number(p.best?.[key]) || 0, equip: p.equip, owned: p.owned, av: p.av }; });
     },
 
     // 상점: 사기 · 장착 (인장이 오가서 서버가 처리해요)
-    async shop(uid, act, id, cat) {
-      return this.callApi('/api/shop', { act, id, cat });
+    async shop(uid, act, id, cat, game) {
+      return this.callApi('/api/shop', { act, id, cat, game });
     },
     // 게임별 명예의 전당: 그 게임에서 가장 많이 이긴 사람
     async topWins(gameId, n = 3) {
       const snap = await getDocs(query(collection(db, 'users'), orderBy(`stats.${gameId}.wins`, 'desc'), limit(n)));
-      return snap.docs.map((d) => { const p = d.data(); return { uid: d.id, name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', wins: Number(p.stats?.[gameId]?.wins) || 0, plays: Number(p.stats?.[gameId]?.plays) || 0, equip: p.equip, owned: p.owned }; }).filter((x) => x.wins > 0);
+      return snap.docs.map((d) => { const p = d.data(); return { uid: d.id, name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', wins: Number(p.stats?.[gameId]?.wins) || 0, plays: Number(p.stats?.[gameId]?.plays) || 0, equip: p.equip, owned: p.owned, av: p.av }; }).filter((x) => x.wins > 0);
     },
 
     // 나에게 친구 요청을 보낸 사람들 (그 사람의 reqOut에 내가 있음)

@@ -16,6 +16,7 @@ function box() {
 }
 
 function show(card, game, mode) {
+  if (!card.isConnected) return; // 그 사이 화면이 바뀌었으면 띄우지 않아요
   const el = box();
   el.querySelector('.gpv-title').textContent = `${game.emoji || '🎮'} ${game.name} 미리보기`;
   el.querySelector('img').src = `img/preview/${game.id}.jpg?v=${APP_VERSION}`; // 버전이 바뀌면 새 그림으로

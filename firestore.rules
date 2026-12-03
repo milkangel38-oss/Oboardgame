@@ -7,7 +7,7 @@ service cloud.firestore {
     // ── 프로필 · 전적 (users/{uid}) ──
     // 누구나(로그인한 사람) 볼 수 있고, 본인 것만 고칠 수 있어요.
     // 단, 가넷·전적·최고 기록·상점 아이템은 서버(/api/record, /api/best, /api/shop)만 바꿀 수 있어요 (조작 방지).
-    function valueKeys() { return ['garnets', 'stats', 'ghist', 'lastMatch', 'recentMatches', 'rl', 'best', 'bestAt', 'owned', 'equip', 'spent']; }
+    function valueKeys() { return ['garnets', 'stats', 'ghist', 'lastMatch', 'recentMatches', 'rl', 'best', 'bestAt', 'owned', 'equip', 'spent', 'streak', 'bestStreak']; }
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if signedIn() && me() == uid

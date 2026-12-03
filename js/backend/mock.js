@@ -207,7 +207,8 @@ export function createBackend() {
       g.garnets += garnets;
       const total = Math.max(0, (p.garnets || 0) + garnets);
       const ghist = [{ at: Date.now(), game: gameId, place, g: garnets, total }, ...(p.ghist || [])].slice(0, 30); // 최근 인장 내역
-      saveProfile(uid, { ...p, stats: { ...stats, [gameId]: g }, garnets: total, ghist, lastMatch: matchKey });
+      const streak = garnets > 0 ? (p.streak || 0) + 1 : 0;
+      saveProfile(uid, { ...p, stats: { ...stats, [gameId]: g }, garnets: total, ghist, lastMatch: matchKey, streak, bestStreak: Math.max(p.bestStreak || 0, streak) });
     },
 
     // 친구 DM (테스트 모드: localStorage 'og-dm:<a>__<b>')
@@ -284,9 +285,10 @@ export function createBackend() {
       return best;
     },
     // 상점: 서버와 같은 규칙(shop-items.js)으로 브라우저에서 처리
-    async shop(uid, act, id, cat) {
+    async shop(uid, act, id, cat, game) {
       const p = loadProfile(uid) || {};
-      const r = shopApply(p, act, id, cat);
+      const fame = id === 'ttl_fame' && game ? (await this.topWins(game, 1))[0]?.uid === uid : false;
+      const r = shopApply(p, act, id, cat, Date.now(), { fame });
       saveProfile(uid, { ...p, ...r.data, updatedAt: Date.now() });
       return r;
     },
@@ -298,7 +300,7 @@ export function createBackend() {
         if (!k.startsWith(PROFILE_PREFIX)) continue;
         const p = loadProfile(k.slice(PROFILE_PREFIX.length));
         const w = Number(p?.stats?.[gameId]?.wins) || 0;
-        if (w > 0) out.push({ uid: k.slice(PROFILE_PREFIX.length), name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', wins: w, plays: Number(p.stats[gameId].plays) || 0, equip: p.equip, owned: p.owned });
+        if (w > 0) out.push({ uid: k.slice(PROFILE_PREFIX.length), name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', wins: w, plays: Number(p.stats[gameId].plays) || 0, equip: p.equip, owned: p.owned, av: p.av });
       }
       return out.sort((a, b) => b.wins - a.wins).slice(0, n);
     },
@@ -309,7 +311,7 @@ export function createBackend() {
         const k = localStorage.key(i);
         if (!k.startsWith(PROFILE_PREFIX)) continue;
         const p = loadProfile(k.slice(PROFILE_PREFIX.length));
-        if (p?.best?.[key]) out.push({ uid: k.slice(PROFILE_PREFIX.length), name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', score: p.best[key] });
+        if (p?.best?.[key]) out.push({ uid: k.slice(PROFILE_PREFIX.length), name: p.name || p.authName || '이름 없음', photo: p.photo || p.authPhoto || '', score: p.best[key], equip: p.equip, owned: p.owned, av: p.av });
       }
       return out.sort((a, b) => b.score - a.score).slice(0, n);
     },

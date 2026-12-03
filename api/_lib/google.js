@@ -146,6 +146,14 @@ async function transact(fn, tries = 4) {
   return false;
 }
 
+// 게임별 가장 많이 이긴 사람 (명예의 전당 1위) uid
+async function topWinner(gameId) {
+  if (!/^[a-z]+$/.test(gameId)) return '';
+  const j = await call(`${base()}:runQuery`, { method: 'POST', body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: 'users' }], orderBy: [{ field: { fieldPath: `stats.${gameId}.wins` }, direction: 'DESCENDING' }], limit: 1 } }) });
+  const d = Array.isArray(j) ? j.find((x) => x.document) : null;
+  return d ? d.document.name.split('/').pop() : '';
+}
 function httpError(status, message) { const e = new Error(message); e.status = status; return e; }
 function send(res, status, body) {
   res.statusCode = status;
@@ -161,4 +169,4 @@ async function readJson(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return {}; }
 }
 
-module.exports = { rtdbGet, accessToken, verifyIdToken, uidFrom, getDoc, transact, enc, dec, decFields, httpError, send, readJson, projectId };
+module.exports = { topWinner, rtdbGet, accessToken, verifyIdToken, uidFrom, getDoc, transact, enc, dec, decFields, httpError, send, readJson, projectId };

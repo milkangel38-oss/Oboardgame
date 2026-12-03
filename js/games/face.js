@@ -10,7 +10,7 @@ export function faceHtml(p) {
   const photo = p?.photo || '';
   const pf = p?.uid ? ` data-pf="${esc(p.uid)}"` : '';
   // 사람은 아바타 얼굴 (AI는 로봇 그대로)
-  if (p?.uid && !String(p.uid).startsWith('bot_')) return `<span class="pf avt"${pf}>${avatarMaker(p.av, p.wear || {}, 'bust')}</span>`;
+  if (p?.uid && !String(p.uid).startsWith('bot_')) return `<span class="pf avt"${pf}>${avatarMaker(p.av, p.wear || {}, 'card')}</span>`;
   if (photo.startsWith('char:')) { const svg = avatarSvg(photo.slice(5)); if (svg) return `<span class="pf char"${pf}>${svg}</span>`; }
   if (photo.startsWith('emoji:')) {
     const [, emo, color] = photo.split(':');

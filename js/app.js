@@ -5,7 +5,8 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
-import { avatarSvg, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
+import { avatarSvg, itemSvg, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS } from './avatar-maker.js';
+import { TITLES, titleById, titleProgress, RARITY, TOUR_GAMES } from './titles.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
 import { startBgm, stopBgm, bgmWanted, bgmPlaying } from './bgm.js';
@@ -32,7 +33,7 @@ const recordRetries = new Map();
 function me() {
   if (!user) return null;
   const eq = equipOf(profile);
-  return { uid: user.uid, name: profile?.name || user.name, photo: profile?.photo || user.photo, garnets: profile?.garnets || 0, frame: eq.frame || '', bubble: eq.bubble || '', av: cleanAv(profile?.av), wear: wearOf(profile) };
+  return { uid: user.uid, name: profile?.name || user.name, photo: profile?.photo || user.photo, garnets: profile?.garnets || 0, frame: eq.frame || '', bubble: eq.bubble || '', title: eq.title || '', av: cleanAv(profile?.av), wear: wearOf(profile) };
 }
 // 상점 꾸미기: 장착한 테두리를 두른 프로필 / 말풍선 꾸밈 이름 (목록에 있는 아이템만 인정)
 const okItem = (id, cat) => (id && itemById(id)?.cat === cat ? id : '');
@@ -41,6 +42,25 @@ function avatarF(p, size = '') {
   return fr ? `<span class="afr fr-${fr} ${size}">${avatar(p, size)}</span>` : avatar(p, size);
 }
 const bubCls = (p) => { const b = okItem(p?.bubble, 'bubble'); return b ? ` bb-${b}` : ''; };
+// 칭호 배지 (이름 위에 붙어요)
+function ttlBadge(id) { const t = titleById(id); return t ? `<span class="ttl r-${t.rarity}" title="${esc(RARITY[t.rarity])} 칭호 · ${esc(t.how)}">${esc(t.name)}</span>` : ''; }
+// 내가 명예의 전당 1위인 게임 (칭호 '명예의 전당'용) — 한 번만 찾아요
+const myFame = { uid: '', game: '', loading: false, done: false };
+function fameMine() {
+  if (!user) return '';
+  if (myFame.uid !== user.uid) Object.assign(myFame, { uid: user.uid, game: '', loading: false, done: false });
+  if (!myFame.done && !myFame.loading && backend.topWins) {
+    myFame.loading = true;
+    (async () => {
+      for (const g of TOUR_GAMES.filter((x) => x !== 'merge')) {
+        try { const top = await backend.topWins(g, 1); if (top[0]?.uid === user.uid) { myFame.game = g; break; } } catch {}
+      }
+      myFame.loading = false; myFame.done = true;
+      if (myFame.game) profileListeners.forEach((fn) => fn());
+    })();
+  }
+  return myFame.game;
+}
 
 // ───────── 유틸 ─────────
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,7 +79,7 @@ const AVATAR_COLORS = ['#ff4f9a', '#ffb02e', '#3ddc84', '#3d7bff', '#9b5cff', '#
 const wearOf = (p) => { if (p?.wear) return p.wear; const eq = equipOf(p); return Object.fromEntries(WEAR_SLOTS.filter((k) => eq[k]).map((k) => [k, eq[k]])); };
 function avatar(p, size = '') {
   // 사람은 모두 아바타 얼굴 (AI는 로봇 그대로)
-  if (p?.uid && !R.isBot(p.uid)) return `<span class="avatar avt ${size}">${avatarSvg(p.av, wearOf(p), 'bust')}</span>`;
+  if (p?.uid && !R.isBot(p.uid)) return `<span class="avatar avt ${size}">${avatarSvg(p.av, wearOf(p), 'card')}</span>`;
   const photo = p?.photo || '';
   const cls = `avatar ${size}`;
   if (photo.startsWith('char:')) {
@@ -122,6 +142,10 @@ setInterval(() => pushPresence(), 30000);
 window.addEventListener('pagehide', () => pushPresence(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pushPresence(); });
 
+// 내 프로필(아바타·닉네임)이 처음 도착할 때까지 기다리기 (최대 3초) — 방에 들어갈 때 기본 모습으로 들어가지 않게
+let profileFirst = false;
+const profileWaiters = [];
+const profileReady = () => (profileFirst ? Promise.resolve() : new Promise((res) => { profileWaiters.push(res); setTimeout(res, 3000); }));
 backend.onAuth((u) => {
   const changed = u?.uid !== user?.uid;
   user = u;
@@ -130,8 +154,10 @@ backend.onAuth((u) => {
     profileUnsub?.();
     profile = null;
     let lastSig = '';
+    profileFirst = false;
     profileUnsub = u ? backend.watchProfile(u.uid, (p) => {
       profile = p;
+      if (!profileFirst) { profileFirst = true; profileWaiters.splice(0).forEach((f) => f()); }
       const sig = JSON.stringify(p, (k, v) => (k === 'presence' || k === 'updatedAt' ? undefined : v));
       if (sig === lastSig) return; // 접속 신호만 바뀐 경우
       lastSig = sig;
@@ -663,7 +689,7 @@ function renderShop() {
       <section class="sh-main">
         <nav class="sh-tabs" data-tabs></nav>
         <p class="sh-cathint" data-cathint></p>
-        <div class="sh-grid" data-grid></div>
+        <div class="sh-shelf" data-grid></div>
         <p class="sh-note">${GARNET}<span><b>O의 인장</b>은 게임에서만 얻는 무료 포인트예요. 돈으로 살 수 없고, 상점에서 써도 <b>티어는 내려가지 않아요</b>.</span></p>
       </section>
     </div>
@@ -679,67 +705,72 @@ function renderShop() {
     $p.querySelector('[data-wallet]').textContent = have;
     // 왼쪽: 내 모습 미리보기 (고른 아이템을 입혀 봐요)
     const tryIt = shopUi.try && itemById(shopUi.try);
-    const look = { ...my, frame: eq.frame || '', bubble: eq.bubble || '' };
+    const look = { ...my, frame: eq.frame || '', bubble: eq.bubble || '', wear: { ...my.wear } };
     if (tryIt?.cat === 'frame') look.frame = tryIt.id;
     if (tryIt?.cat === 'bubble') look.bubble = tryIt.id;
-    look.wear = { ...my.wear };
     if (tryIt && WEAR_SLOTS.includes(tryIt.cat)) look.wear[tryIt.cat] = tryIt.id;
-    const worn = SHOP_CATS.filter((c) => eq[c.id]);
     $p.querySelector('[data-me]').innerHTML = `
       <div class="sh-stage">
         <span class="sh-try-bub"><span class="bub${bubCls(look)}">안녕하세요! 한 판 해요 🎲</span></span>
         <span class="sh-doll">${avatarSvg(look.av, look.wear, 'full')}</span>
-        <span class="sh-mini">${avatarF(look, 'lg')}<b class="sh-myname">${esc(my.name)}</b></span>
-        ${tryIt ? `<span class="sh-trying">👀 <b>${esc(tryIt.name)}</b> 입어 보는 중</span>` : '<span class="sh-trying muted">아이템을 누르면 미리 입어 볼 수 있어요</span>'}
+        <span class="sh-mini">${avatarF(look, 'lg')}<span>${ttlBadge(my.title)}<b class="sh-myname">${esc(my.name)}</b></span></span>
+        ${tryIt ? `<span class="sh-trying">👀 <b>${esc(tryIt.name)}</b> 미리보기</span>` : '<span class="sh-trying muted">아이템을 누르면 미리 볼 수 있어요</span>'}
       </div>
-      <button class="mi-closet sh-closet" data-closet>👗 옷장에서 얼굴·헤어 꾸미기</button>
-      <ul class="sh-eq">${worn.length ? worn.map((c) => { const it = itemById(eq[c.id]); return `<li><span>${c.icon} ${c.name}</span><b>${esc(it.name)}</b><button class="sh-off" data-off="${c.id}" title="해제">해제</button></li>`; }).join('') : '<li class="sh-eq-none">아직 장착한 아이템이 없어요</li>'}</ul>`;
-    // 오른쪽: 종류 탭 + 진열장
+      <button class="mi-closet sh-closet" data-closet>👗 옷장 (가진 아이템 입기)</button>`;
+    // 오른쪽: 종류 탭 + 진열장 (이미 가진 건 안 보여요)
     const tabs = [{ id: 'all', name: '전체', icon: '✦' }, ...SHOP_CATS];
     $p.querySelector('[data-tabs]').innerHTML = tabs.map((t) => `<button class="${shopUi.cat === t.id ? 'on' : ''}" data-cat="${t.id}"><i>${t.icon}</i>${t.name}</button>`).join('');
-    $p.querySelector('[data-cathint]').textContent = shopUi.cat === 'all' ? '인장을 모아 나만의 모습으로 꾸며 보세요' : SHOP_CATS.find((c) => c.id === shopUi.cat)?.hint || '';
-    const items = SHOP_ITEMS.filter((it) => shopUi.cat === 'all' || it.cat === shopUi.cat);
-    const soon = (shopUi.cat === 'all' ? SHOP_CATS.filter((c) => !SHOP_ITEMS.some((it) => it.cat === c.id)) : SHOP_ITEMS.some((it) => it.cat === shopUi.cat) ? [] : [SHOP_CATS.find((c) => c.id === shopUi.cat)]);
-    $p.querySelector('[data-grid]').innerHTML = items.map((it) => {
-      const mine = !!owned[it.id] || it.price === 0, on = eq[it.cat] === it.id, poor = !mine && have < it.price;
-      const isAv = WEAR_SLOTS.includes(it.cat);
-      const prev = isAv ? `<span class="sh-pv-avt">${avatarSvg(my.av, { ...my.wear, [it.cat]: it.id }, 'full')}</span>`
-        : it.cat === 'frame' ? `<span class="sh-pv-av">${avatarF({ ...my, frame: it.id }, 'lg')}</span>`
-        : it.cat === 'bubble' ? `<span class="bub${bubCls({ bubble: it.id })}">반가워요!</span>`
-        : it.img ? `<img src="${esc(it.img)}" alt="">` : '';
-      return `<article class="sh-item ${mine ? 'mine' : ''} ${on ? 'on' : ''} ${shopUi.try === it.id ? 'trying' : ''}" data-try="${it.id}">
+    $p.querySelector('[data-cathint]').textContent = shopUi.cat === 'all' ? '아이템을 누르면 왼쪽에서 미리 보고 살 수 있어요' : SHOP_CATS.find((c) => c.id === shopUi.cat)?.hint || '';
+    const card = (it) => {
+      const poor = have < it.price;
+      const prev = it.cat === 'top' || it.cat === 'bg' ? `<span class="sh-pv-item ${it.cat}">${itemSvg(it.id)}</span>`
+        : it.cat === 'frame' ? `<span class="afr fr-${it.id} lg"><span class="avatar lg sh-blank"></span></span>`
+        : it.cat === 'bubble' ? `<span class="bub${bubCls({ bubble: it.id })}">반가워요!</span>` : '';
+      return `<article class="sh-item ${shopUi.try === it.id ? 'trying' : ''}" data-pick="${it.id}" role="button" tabindex="0">
         ${it.tag ? `<span class="sh-tag">${esc(it.tag)}</span>` : ''}
         <div class="sh-pv">${prev}</div>
-        <div class="sh-info"><b>${esc(it.name)}</b><small>${esc(it.desc || '')}</small></div>
-        <div class="sh-buy">${mine ? `<span class="sh-own">${it.price === 0 ? '무료' : '보유 중'}</span>` : `<span class="sh-price ${poor ? 'poor' : ''}">${GARNET}<b>${it.price}</b></span>`}
-          ${on ? `<button class="sh-btn on" data-off="${it.cat}">장착 중</button>` : mine ? `<button class="sh-btn" data-equip="${it.id}">장착</button>` : `<button class="sh-btn buy ${poor ? 'poor' : ''}" data-buy="${it.id}">구매</button>`}</div>
+        <div class="sh-info"><b>${esc(it.name)}</b><span class="sh-price ${poor ? 'poor' : ''}">${GARNET}<b>${it.price}</b></span></div>
       </article>`;
-    }).join('') + soon.map((c) => `<article class="sh-item soon"><div class="sh-pv"><span class="sh-lock">${c.icon}</span></div><div class="sh-info"><b>${c.name}</b><small>곧 새 아이템이 들어와요</small></div><div class="sh-buy"><span class="sh-own">준비 중</span></div></article>`).join('');
+    };
+    const sale = (cat, sex) => SHOP_ITEMS.filter((it) => it.cat === cat && it.price > 0 && !owned[it.id] && (!sex || it.sex === sex));
+    const block = (title, list, empty = '모두 가지고 있어요! 옷장에서 꾸며 보세요') => `<h4 class="sh-sec">${title}</h4><div class="sh-grid">${list.length ? list.map(card).join('') : `<p class="sh-empty">${empty}</p>`}</div>`;
+    const cats = shopUi.cat === 'all' ? SHOP_CATS : SHOP_CATS.filter((c) => c.id === shopUi.cat);
+    let html = '';
+    for (const c of cats) {
+      if (c.id === 'top') html += block('👔 남자 의상', sale('top', 'm')) + block('👗 여자 의상', sale('top', 'f'));
+      else if (c.id === 'title') {
+        const ctx = { fame: !!fameMine() };
+        const todo = TITLES.filter((t) => !titleProgress(profile, t, ctx).done);
+        html += `<h4 class="sh-sec">🏷 칭호 <small>인장으로 살 수 없고, 게임 기록으로 얻어요</small></h4><div class="sh-titles">${todo.length ? todo.map((t) => { const g = titleProgress(profile, t, ctx); return `<div class="sh-ttl">${ttlBadge(t.id)}<span>${esc(t.how)}</span><span class="mi-bar"><i style="width:${Math.round((g.now / g.goal) * 100)}%"></i></span><small>${g.now.toLocaleString()} / ${g.goal.toLocaleString()}</small></div>`; }).join('') : '<p class="sh-empty">모든 칭호를 얻었어요! 👑</p>'}</div>`;
+      } else html += block(`${c.icon} ${c.name}`, sale(c.id));
+    }
+    $p.querySelector('[data-grid]').innerHTML = html;
   };
   const act = async (fn) => {
     if (shopUi.busy) return;
     shopUi.busy = true;
     try { const r = await fn(); if (r?.msg) toast(r.msg); } catch (e) { toast(e.message); } finally { shopUi.busy = false; draw(); }
   };
+  const pick = async (id) => {
+    const it = itemById(id);
+    if (!it) return;
+    sfxTap();
+    shopUi.try = it.id;
+    draw();
+    const have = profile?.garnets || 0;
+    if (have < it.price) return toast(`인장이 ${it.price - have}개 모자라요. 게임에서 인장을 모아 보세요!`);
+    const ok = await askConfirm(`${it.name}\n인장 ${it.price}개로 살까요?\n(남는 인장: ${have - it.price}개)`, { ok: '구매하기', title: '🛒 구매 확인' });
+    if (!ok) return;
+    return act(async () => { const r = await backend.shop(user.uid, 'buy', it.id); sfxCoins(5); shopUi.try = null; const c = it.name.charCodeAt(it.name.length - 1) - 0xac00; return { msg: `${it.name}${c >= 0 && c <= 11171 && c % 28 ? '을' : '를'} 샀어요! 옷장에 넣고 바로 착용했어요 👗` }; });
+  };
   $p.addEventListener('click', async (e) => {
     if (e.target.closest('[data-closet]')) { sfxTap(); return openCloset(); }
-    const t = e.target.closest('[data-cat],[data-buy],[data-equip],[data-off],[data-try]');
+    const t = e.target.closest('[data-cat],[data-pick]');
     if (!t) return;
     if (t.dataset.cat) { sfxTap(); shopUi.cat = t.dataset.cat; return draw(); }
-    if (t.dataset.buy) {
-      const it = itemById(t.dataset.buy);
-      shopUi.try = it.id;
-      draw();
-      const have = profile?.garnets || 0;
-      if (have < it.price) return toast(`인장이 ${it.price - have}개 모자라요. 게임에서 인장을 모아 보세요!`);
-      const ok = await askConfirm(`${it.name}\n인장 ${it.price}개로 살까요?\n(남는 인장: ${have - it.price}개)`, { ok: '구매하기', title: '🛒 구매 확인' });
-      if (!ok) return;
-      return act(async () => { const r = await backend.shop(user.uid, 'buy', it.id); sfxCoins(5); shopUi.try = null; return r; });
-    }
-    if (t.dataset.equip) { sfxTap(); return act(() => backend.shop(user.uid, 'equip', t.dataset.equip)); }
-    if (t.dataset.off) { sfxTap(); return act(() => backend.shop(user.uid, 'equip', '', t.dataset.off)); }
-    if (t.dataset.try) { sfxTap(); shopUi.try = shopUi.try === t.dataset.try ? null : t.dataset.try; draw(); }
+    if (t.dataset.pick) return pick(t.dataset.pick);
   });
+  $p.addEventListener('keydown', (e) => { const t = e.target.closest?.('[data-pick]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(t.dataset.pick); } });
   draw();
   profileListeners.add(draw);
   setPresence({ state: 'lobby' });
@@ -1324,7 +1355,7 @@ function drawProfile() {
       <div class="mi-info">
         <div class="mi-name">${nickEdit !== null
           ? `<span class="nick-form" data-nickform><input maxlength="12" value="${esc(nickEdit)}" aria-label="새 닉네임"><button class="btn sm primary" data-nicksave>저장</button><button class="btn sm ghost" data-nickcancel>취소</button></span>`
-          : `<b>${esc(my.name)}</b><button class="nick-btn" data-nick title="게임에서 보이는 이름 바꾸기">✎ 닉네임</button>`}</div>
+          : `${ttlBadge(my.title)}<b>${esc(my.name)}</b><button class="nick-btn" data-nick title="게임에서 보이는 이름 바꾸기">✎ 닉네임</button>`}</div>
         <dl class="mi-dl">
           <dt>아이디</dt><dd>${loginId ? esc(loginId) : `<span class="muted">${esc(prov)}</span>`}</dd>
           <dt>성별</dt><dd>${gender || (myPrivate ? `<span class="mi-gset"><button data-gender="m">남자</button><button data-gender="f">여자</button></span>` : '…')}</dd>
@@ -1397,7 +1428,7 @@ function drawProfile() {
 // ───────── 옷장: 아바타 꾸미기 (얼굴·헤어는 무료, 옷·소품은 상점에서 산 것) ─────────
 const AV_TABS = [
   { id: 'eyes', name: '눈', icon: '👁' }, { id: 'nose', name: '코', icon: '👃' }, { id: 'mouth', name: '입', icon: '👄' }, { id: 'hair', name: '헤어', icon: '💇' },
-  ...SHOP_CATS.filter((c) => c.avatar).map((c) => ({ id: c.id, name: c.name, icon: c.icon, item: true })),
+  ...SHOP_CATS.map((c) => ({ id: c.id, name: c.name, icon: c.icon, item: true })),
 ];
 const closet = { tab: 'eyes', draft: null };
 function openCloset() {
@@ -1420,22 +1451,32 @@ function openCloset() {
     const thumb = (over, w = wear, mode = 'face') => `<span class="cl-th">${avatarSvg({ ...av, ...over }, w, mode)}</span>`;
     const opt = (key, i, label, body) => `<button class="cl-opt ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" title="${esc(label)}">${body}<small>${esc(label)}</small></button>`;
     let body = '';
-    const sw = (key, title) => `<h5>${title}</h5><div class="cl-sw">${AV_OPTS[key].map((c, i) => `<button class="cl-dot ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
+    const sw = (key, title) => `<h5>${title}</h5><div class="cl-sw ${key === 'hc' ? 'two' : ''}">${AV_OPTS[key].map((c, i) => `<button class="cl-dot ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" style="--c:${c}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
     const grid = (key, title, mode = 'face') => `<h5>${title}</h5><div class="cl-grid">${AV_OPTS[key].map((n, i) => opt(key, i, n, thumb({ [key]: i }, wear, mode))).join('')}</div>`;
     if (closet.tab === 'eyes') body = grid('eyes', '눈 모양') + sw('ec', '눈동자 색');
     else if (closet.tab === 'nose') body = grid('nose', '코') + sw('skin', '피부색');
     else if (closet.tab === 'mouth') body = grid('mouth', '입');
     else if (closet.tab === 'hair') body = sw('hc', '머리색') + grid('hair', '헤어스타일', 'bust');
-    else {
+    else if (closet.tab === 'title') {
+      const ctx = { fame: !!fameMine() };
+      const mine = TITLES.filter((t) => titleProgress(profile, t, ctx).done);
+      const cur = equipOf(profile).title;
+      body = `<div class="cl-ttls">
+        <button class="cl-opt ttlopt ${!cur ? 'on' : ''}" data-unwear="title"><small>칭호 안 달기</small></button>
+        ${mine.map((t) => `<button class="cl-opt ttlopt ${cur === t.id ? 'on' : ''}" data-wear="${t.id}">${ttlBadge(t.id)}<small>${esc(t.how)}</small></button>`).join('')}
+      </div><p class="cl-tip">얻은 칭호 <b>${mine.length}</b> / ${TITLES.length} · 남은 칭호와 조건은 <b>상점 → 칭호</b>에서 볼 수 있어요</p>`;
+    } else {
       const cat = closet.tab;
-      const items = SHOP_ITEMS.filter((it) => it.cat === cat);
-      const view = (id) => avatarSvg(av, { ...wear, [cat]: id || '' }, 'full');
-      body = `<div class="cl-grid items">
-        ${cat === 'bg' ? `<button class="cl-opt ${!wear[cat] ? 'on' : ''}" data-unwear="${cat}"><span class="cl-th">${view('')}</span><small>기본</small></button>` : ''}
-        ${items.map((it) => owned[it.id] || it.price === 0
-          ? `<button class="cl-opt ${wear[cat] === it.id || (!wear[cat] && it.id === 'top_tee') ? 'on' : ''}" data-wear="${it.id}"><span class="cl-th">${view(it.id)}</span><small>${esc(it.name)}</small></button>`
-          : `<button class="cl-opt locked" data-shopgo="${cat}" title="상점에서 살 수 있어요"><span class="cl-th">${view(it.id)}</span><small>🔒 ${GARNET}${it.price}</small></button>`).join('')}
-      </div><p class="cl-tip">🔒 잠긴 아이템은 <b>상점</b>에서 인장으로 살 수 있어요</p>`;
+      const eq = equipOf(profile);
+      const items = SHOP_ITEMS.filter((it) => it.cat === cat && (owned[it.id] || it.price === 0));
+      const view = (id) => cat === 'frame' ? avatarF({ ...me(), frame: id || '' }, 'lg')
+        : cat === 'bubble' ? `<span class="bub${bubCls({ bubble: id })}">안녕!</span>`
+        : avatarSvg(av, { ...wear, [cat]: id || '' }, 'full');
+      const cur = cat === 'top' || cat === 'bg' ? wear[cat] : eq[cat];
+      const none = cat === 'top' ? '' : `<button class="cl-opt ${!cur ? 'on' : ''}" data-unwear="${cat}"><span class="cl-th ${cat}">${view('')}</span><small>${cat === 'bg' ? '기본' : '없음'}</small></button>`;
+      body = `<div class="cl-grid items">${none}
+        ${items.map((it) => `<button class="cl-opt ${cur === it.id || (cat === 'top' && !cur && it.id === 'top_tee') ? 'on' : ''}" data-wear="${it.id}"><span class="cl-th ${cat}">${view(it.id)}</span><small>${esc(it.name)}</small></button>`).join('')}
+      </div>${items.length || cat === 'top' ? '' : '<p class="cl-tip">아직 가진 아이템이 없어요.</p>'}<p class="cl-tip">더 많은 아이템은 <b>상점</b>에서 인장으로 살 수 있어요</p>`;
     }
     $m.innerHTML = `<div class="cl-box" role="dialog" aria-label="옷장">
       <button class="lp-x" data-x aria-label="닫기">✕</button>
@@ -1472,7 +1513,7 @@ function openCloset() {
     }
     const sc = $m.querySelector('.cl-panel')?.scrollTop || 0;
     try {
-      if (t.dataset.wear) await backend.shop(user.uid, 'equip', t.dataset.wear);
+      if (t.dataset.wear) await backend.shop(user.uid, 'equip', t.dataset.wear, '', t.dataset.wear === 'ttl_fame' ? fameMine() : undefined);
       if (t.dataset.unwear) await backend.shop(user.uid, 'equip', '', t.dataset.unwear);
     } catch (err) { toast(err.message); }
     draw(); const $pn = $m.querySelector('.cl-panel'); if ($pn) $pn.scrollTop = sc;
@@ -1671,7 +1712,7 @@ function renderRoom(code) {
       if (room.status !== 'waiting') return message('이미 게임이 진행 중이에요', '게임이 끝나고 방장이 새 게임을 열면 다시 들어올 수 있어요.');
       if (!joining) {
         joining = true;
-        backend.mutateRoom(code, (r) => R.join(r, me(), game))
+        profileReady().then(() => backend.mutateRoom(code, (r) => R.join(r, me(), game)))
           .catch((e) => { joinError = e.message; message(e.message); })
           .finally(() => (joining = false));
       }
@@ -2346,7 +2387,7 @@ function roundTable(room, game, players, isHost, emptySeats) {
       const bot = R.isBot(p.uid);
       const tag = host ? '방장' : bot ? 'AI' : (p.ready ? 'READY' : '대기');
       return `<div class="seat wseat ${bot ? 'bot' : ''} ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" data-uid="${esc(p.uid)}" style="${pos}" title="${esc(p.name)}">
-        <span class="seat-av">${avatarF(p, 'lg')}${host ? '<span class="crown">👑</span>' : ''}</span>
+        ${ttlBadge(p.title)}<span class="seat-av">${avatarF(p, 'lg')}${host ? '<span class="crown">👑</span>' : ''}</span>
         <span class="seat-name">${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
         <span class="seat-tag">${tag}</span>
         ${isHost && p.uid !== user.uid ? `<button class="seat-kick" ${bot ? 'data-unbot' : 'data-kick'}="${esc(p.uid)}" title="${esc(p.name)} ${bot ? '빼기' : '님 내보내기'}" aria-label="${esc(p.name)} 빼기">✕</button>` : ''}
@@ -2366,13 +2407,13 @@ function fameHtml(game) {
   const slot = (i) => {
     const r = list?.[i], m = MEDAL[i];
     return `<li class="wf-slot ${m.k} ${r ? '' : 'none'}">
-      <span class="wf-medal"><b>${m.n}</b></span>
-      ${r ? `<span class="wf-av">${avatarF(r, 'lg')}</span><span class="wf-name">${esc(r.name)}</span><span class="wf-val">${esc(r.val)}</span>`
-        : `<span class="wf-av"><span class="avatar lg">?</span></span><span class="wf-name">${list ? '도전자를 기다려요' : '불러오는 중…'}</span><span class="wf-val">&nbsp;</span>`}
+      <span class="wf-who">${r ? `<span class="wf-av">${avatarF(r, 'lg')}</span>${ttlBadge(r.title)}<span class="wf-name">${esc(r.name)}</span><span class="wf-val">${esc(r.val)}</span>`
+        : `<span class="wf-av"><span class="avatar lg wf-empty">?</span></span><span class="wf-name">${list ? '도전자 대기 중' : '불러오는 중…'}</span><span class="wf-val">&nbsp;</span>`}</span>
+      <span class="wf-step"><b class="wf-medal">${m.n}</b></span>
     </li>`;
   };
   return `<section class="wfame" data-fame="${esc(game.id)}" aria-label="${esc(game.name)} 명예의 전당">
-    <h3 class="wf-h"><span class="wf-laurel">❦</span>명예의 전당<span class="wf-laurel r">❦</span><small>${game.solo ? '최고 점수' : '가장 많이 이긴 사람'}</small></h3>
+    <h3 class="wf-h"><span class="wf-laurel">❦</span>명예의 전당<span class="wf-laurel r">❦</span></h3>
     <ol class="wf-podium">${slot(1)}${slot(0)}${slot(2)}</ol>
   </section>`;
 }
@@ -2381,7 +2422,7 @@ async function loadFame(game) {
   c.loading = true;
   try {
     const raw = game.solo ? await backend.topScores(game.id, 3) : await backend.topWins?.(game.id, 3);
-    c.list = (raw || []).slice(0, 3).map((r) => ({ ...r, ...equipOf(r), val: game.solo ? `${Number(r.score).toLocaleString()}점` : `${r.wins}승` }));
+    c.list = (raw || []).slice(0, 3).map((r) => ({ ...r, ...equipOf(r), wear: wearOf(r), val: game.solo ? `${Number(r.score).toLocaleString()}점` : `${r.wins}승` }));
   } catch (e) { console.warn('명예의 전당을 불러오지 못했어요', e); c.list = c.list || []; }
   c.at = Date.now(); c.loading = false;
   const $f = document.querySelector(`[data-fame="${game.id}"]`);
@@ -2494,7 +2535,7 @@ function drawRoom($main, room, game) {
             return `<li class="seat ${p.uid === user.uid ? 'is-me' : ''} ${host ? 'host' : ''} ${!host && room.status === 'waiting' && p.ready ? 'ready' : ''} ${profile?.friends?.[p.uid] ? 'friend' : ''}" title="${esc(p.name)}${p.uid === user.uid ? '' : ' · 우클릭(길게 누르기)으로 친구 요청'}" ${bot ? '' : `data-person="${esc(p.uid)}"`} data-pname="${esc(p.name)}" data-pphoto="${esc(p.photo || '')}">
               ${gameChat ? `<span class="seat-bubble" data-bub="${esc(p.uid)}"></span>` : ''}
               <span class="seat-av">${avatarF(p, gameChat ? 'lg' : '')}${host ? '<span class="crown">👑</span>' : ''}</span>
-              <span class="seat-name">${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
+              <span class="seat-name">${ttlBadge(p.title)}${profile?.friends?.[p.uid] ? '<i class="fr-mark">♥</i>' : ''}${esc(p.name)}</span>
               ${tag ? `<span class="seat-tag">${tag}</span>` : ''}
               ${isHost && room.status !== 'playing' && p.uid !== user.uid ? `<button class="seat-kick" ${bot ? 'data-unbot' : 'data-kick'}="${esc(p.uid)}" title="${esc(p.name)}님 내보내기" aria-label="${esc(p.name)}님 내보내기">✕</button>` : ''}
             </li>`;

@@ -9,12 +9,14 @@
 
 export const AV_OPTS = {
   skin: ['#ffe2c8', '#f6d0ae', '#e5b48c', '#c98e66', '#9c6644'],
-  eyes: ['기본', '큰 눈', '웃는 눈', '날카로운 눈', '졸린 눈', '반짝 눈', '윙크', '동그란 눈'],
+  eyes: ['기본', '큰 눈', '웃는 눈', '날카로운 눈', '졸린 눈', '반짝 눈', '윙크', '동그란 눈', '처진 눈', '고양이 눈', '속눈썹 눈', '별 눈'],
   ec: ['#3a4a8a', '#5a3a24', '#2a2630', '#3a8a5a', '#8a5a7a', '#a8802a', '#c03040', '#4aa8c8'],
-  nose: ['기본', '점 코', '오똑', '동글', '없음'],
-  mouth: ['미소', '활짝', '씩', '오!', '하하', '고양이', '무표정', '메롱'],
+  nose: ['기본', '점 코', '오똑', '동글', '없음', '세모 코'],
+  mouth: ['미소', '활짝', '씩', '오!', '하하', '고양이', '무표정', '메롱', '헤헤', '삐죽', '깜짝', '송곳니'],
   hair: ['뾰족 머리', '덮은 머리', '긴 생머리', '단발', '포니테일', '양갈래', '뽀글 머리', '똥머리', '옆가르마', '투블럭'],
-  hc: ['#2c2224', '#5a3624', '#8a5430', '#c8904a', '#e8c25a', '#c8402c', '#f08ab0', '#4a6ad8', '#6e4cc0', '#d8d8e2'],
+  // 머리색 20가지: 윗줄은 자연색(검정 → 갈색 → 금발 → 은발), 아랫줄은 무지개 순서
+  hc: ['#1c1618', '#3a2a26', '#5a3624', '#7a4a2a', '#9a6232', '#c08a48', '#e2b860', '#f2dca0', '#a8a8b4', '#e4e4ee',
+    '#c8402c', '#e8703a', '#f0a830', '#8ac040', '#3a9a5a', '#2a9a9a', '#4a9ad8', '#4a5ad0', '#7a4cc0', '#f08ab0'],
 };
 export const AV_DEFAULT = { skin: 0, eyes: 0, ec: 0, nose: 0, mouth: 0, hair: 0, hc: 0 };
 export const WEAR_SLOTS = ['top', 'bg'];
@@ -63,6 +65,19 @@ const EYES = [
   (ec) => EYE_BASE(40, ec, 0) + EYE_BASE(60, ec, 1) + [40, 60].map((x) => `<path d="M${x + 1.6} 43.2 l.6 1.4 1.4 .6 -1.4 .6 -.6 1.4 -.6 -1.4 -1.4 -.6 1.4 -.6Z" fill="#fff"/>`).join(''),
   (ec) => EYE_BASE(40, ec, 0) + ARC_UP(60),
   (ec) => [40, 60].map((x) => `<circle cx="${x}" cy="46.4" r="4.6" fill="#fff" ${Lt}/><circle cx="${x}" cy="46.8" r="3.2" fill="${ec}"/><circle cx="${x}" cy="46.8" r="1.6" fill="#140c10"/><circle cx="${x + 1.3}" cy="45.2" r="1.1" fill="#fff"/>`).join(''),
+  // 8 처진 눈
+  (ec) => [40, 60].map((x, i) => { const d = i ? -1 : 1; return `<path d="M${x - 5.4} ${43 - d * 1.2} Q${x} 41 ${x + 5.4} ${43 + d * 1.2} L${x + 4.8} 50 Q${x} 51.6 ${x - 4.8} 50Z" fill="#fff"/><ellipse cx="${x}" cy="47" rx="3.3" ry="4" fill="${ec}"/><ellipse cx="${x}" cy="47" rx="1.5" ry="2" fill="#140c10"/><circle cx="${x + 1.2}" cy="45.4" r="1.1" fill="#fff"/>
+    <path d="M${x - 6.2} ${43.2 - d * 1.6} Q${x} 40.4 ${x + 6.2} ${43.2 + d * 1.6}" stroke="${O}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; }).join(''),
+  // 9 고양이 눈
+  (ec) => [40, 60].map((x, i) => { const d = i ? 1 : -1; return `<path d="M${x - 5.4} 47 Q${x - 1} 41.6 ${x + 5.6} ${42.6 + d}" fill="none"/><path d="M${x - 5.4} 47.4 Q${x} 41 ${x + 5.6} ${43 - (i ? 0 : 1.6) + (i ? -1.6 : 0)} Q${x + 3} 51 ${x - 5.4} 47.4Z" fill="#fff"/>
+    <ellipse cx="${x}" cy="46.6" rx="3.2" ry="3.8" fill="${ec}"/><ellipse cx="${x}" cy="46.6" rx=".8" ry="3" fill="#140c10"/><circle cx="${x + 1.3}" cy="45" r=".9" fill="#fff"/>
+    <path d="M${x - 5.8} 47.6 Q${x} 40.4 ${x + 6.6} ${42.4 - 1}" stroke="${O}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; }).join(''),
+  // 10 속눈썹 눈
+  (ec) => [40, 60].map((x, i) => EYE_BASE(x, ec, i, { lash: 3.2 }) + `<path d="M${x + (i ? -6 : 6)} 43.4 l${i ? -2.4 : 2.4} -1.4 M${x + (i ? -5 : 5)} 41.8 l${i ? -1.8 : 1.8} -2" stroke="${O}" stroke-width="1.3" stroke-linecap="round"/>`).join(''),
+  // 11 별 눈
+  (ec) => [40, 60].map((x, i) => `<path d="M${x - 5.5} 42.5 Q${x} 39.5 ${x + 5.5} 42.5 L${x + 5} 50 Q${x} 52 ${x - 5} 50Z" fill="#fff"/><ellipse cx="${x}" cy="46.6" rx="3.6" ry="4.4" fill="${ec}"/>
+    <path d="M${x} 43.2 l1 2.2 2.4 .3 -1.8 1.6 .5 2.4 -2.1 -1.2 -2.1 1.2 .5 -2.4 -1.8 -1.6 2.4 -.3Z" fill="#fff6a8"/>
+    <path d="M${x - 6.4} 43.6 Q${x} 38.4 ${x + 6.4} 43" stroke="${O}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`).join(''),
 ];
 const BROW = (c) => `<path d="M33.5 37.5 Q39 34.5 45.5 36.5 M54.5 36.5 Q61 34.5 66.5 37.5" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
 // ── 코 (가운데 50, 52) ──
@@ -72,6 +87,7 @@ const NOSE = [
   (s) => `<path d="M50.2 48.5 L51.8 54.4 Q50.6 55.4 49.2 54.8" stroke="${s}" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M51.8 50 L52.8 54" stroke="${s}" stroke-width="1.4" opacity=".35"/>`,
   (s) => `<path d="M48.4 54.2 Q50.2 55.6 52 54.2" stroke="${s}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`,
   () => '',
+  (s) => `<path d="M50.2 51.5 L52 54.6 L48.6 54.6Z" fill="${s}" opacity=".55"/>`,
 ];
 // ── 입 (가운데 50, 58.5) ──
 const MOUTH = [
@@ -83,6 +99,10 @@ const MOUTH = [
   () => `<path d="M46.2 58 Q48.1 59.8 50 58 Q51.9 59.8 53.8 58" stroke="#9a4a40" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
   () => `<path d="M47.4 58.8 L52.6 58.8" stroke="#9a4a40" stroke-width="1.3" stroke-linecap="round"/>`,
   () => `<path d="M47 58 Q50 59.6 53 58" stroke="#9a4a40" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M48.8 58.8 Q48.8 62.6 50.4 62.6 Q52 62.6 51.6 58.8Z" fill="#ff7c8c" stroke="#9a4a40" stroke-width=".7"/>`,
+  () => `<path d="M46.8 57.6 Q50 61.4 53.2 57.6Z" fill="#7a2730" ${Lt}/>`,
+  () => `<path d="M47.6 59.2 Q49 57.8 50.4 58.6 Q51.8 59.4 52.8 58.2" stroke="#9a4a40" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+  () => `<ellipse cx="50" cy="59.4" rx="2.6" ry="3" fill="#7a2730" ${Lt}/><ellipse cx="50" cy="60.6" rx="1.5" ry="1.2" fill="#ff7c8c"/>`,
+  () => `<path d="M46.6 57.8 Q50 60.4 53.4 57.8" stroke="#9a4a40" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M48.2 58.6 L48.8 60.4 L49.4 58.9Z" fill="#fff" stroke="#9a4a40" stroke-width=".5"/>`,
 ];
 
 // ── 헤어: back(얼굴 뒤) · front(앞머리) ── (c 머리색, d 그늘, h 광택)
@@ -140,6 +160,10 @@ const TOPS = {
   top_hanbok: () => `${BODY('#f4e8c8', '#dccba0')}<path d="M40 69 L50 82 L60 69" fill="none" stroke="#2f5d8a" stroke-width="3.2"/><path d="M50 82 Q44 90 40 100 M50 82 Q55 91 58 100" stroke="#c42a40" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="50" cy="82" r="2.2" fill="#c42a40" ${Lt}/><path d="M10 92 Q12 88 16 86 L22 100 L9 100Z M90 92 Q88 88 84 86 L78 100 L91 100Z" fill="#c42a40" opacity=".85"/>`,
   top_dopo: () => `${BODY('#f3eee2', '#d6cfbe')}<path d="M40 69 L56 92 M60 69 L50 82" stroke="${O}" stroke-width="1.3" fill="none"/><path d="M40 69 L56 92" stroke="#2a2a2a" stroke-width="3" opacity=".85"/><path d="M14 96 Q50 92 86 96" stroke="#6a2a3a" stroke-width="3" fill="none"/>`,
   top_armor: () => `${BODY('#2c3a5a', '#1c2440')}<path d="M30 80 L70 80 L70 100 L30 100Z" fill="#9a2a2a" ${L}/><path d="M30 87 L70 87 M30 94 L70 94" stroke="#e8b830" stroke-width="1.4"/><path d="M10 88 Q16 74 30 74 L30 84 Q18 84 12 94Z M90 88 Q84 74 70 74 L70 84 Q82 84 88 94Z" fill="#8a96a8" ${L}/>`,
+  top_blouse: () => `${BODY('#fbf4f6', '#e4d4da')}<path d="M42 70 Q50 76 58 70" fill="none" stroke="${O}" stroke-width="1.3"/><path d="M50 75 L43 71 L43 79Z M50 75 L57 71 L57 79Z" fill="#e8607a" ${Lt}/><circle cx="50" cy="75" r="1.8" fill="#c84060" ${Lt}/><path d="M50 79 L50 100" stroke="#d8c4ca" stroke-width="1"/>`,
+  top_sailor: () => `${BODY('#f6f6f2', '#d8dae0')}<path d="M30 74 Q50 70 70 74 L66 84 L50 92 L34 84Z" fill="#24346a" ${L}/><path d="M33 77 Q50 73 67 77" stroke="#f4f4f4" stroke-width="1.2" fill="none"/><path d="M50 86 L44 96 L50 93 L56 96Z" fill="#d8303a" ${Lt}/>`,
+  top_dress: () => `${BODY('#f2b8c8', '#d890a8')}<path d="M40 69 Q50 79 60 69" fill="#fff" ${Lt}/>${[[24, 88], [38, 94], [52, 88], [66, 94], [80, 88], [30, 99], [74, 99]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-1.6" rx="1.1" ry="1.7" fill="#fff" transform="rotate(${a})"/>`).join('')}<circle r=".8" fill="#f0c040"/></g>`).join('')}`,
+  top_cardigan: () => `${BODY('#f4a0b8', '#d87898')}<path d="M43 70 L50 100 L57 70 Q50 75 43 70Z" fill="#fbf6ee" ${Lt}/><circle cx="47.6" cy="84" r="1.1" fill="#fff" ${Lt}/><circle cx="46.4" cy="92" r="1.1" fill="#fff" ${Lt}/><path d="M20 86 L32 86 M68 86 L80 86" stroke="#d87898" stroke-width="1.4" opacity=".6"/>`,
   top_suit: () => `${BODY('#1e2030', '#12131e')}<path d="M42 70 L50 86 L58 70Z" fill="#f8f8f6" ${Lt}/><path d="M46 73 L50 75 L54 73 L54 77 L50 75 L46 77Z" fill="#1a1a1a" ${Lt}/><path d="M42 70 L50 86 L38 100 M58 70 L50 86 L62 100" stroke="#3a3c50" stroke-width="1.6" fill="none"/>`,
 };
 // ── 배경 ──
@@ -156,6 +180,13 @@ export const ITEM_ART = { ...Object.fromEntries(Object.keys(TOPS).map((k) => [k,
 export const hasArt = (id) => typeof id === 'string' && !id.startsWith('_') && Object.prototype.hasOwnProperty.call(ITEM_ART, id);
 export const slotOfArt = (id) => (hasArt(id) ? ITEM_ART[id] : '');
 
+// 상점 진열용: 옷만 / 배경만 그린 그림
+export function itemSvg(id) {
+  if (ITEM_ART[id] === 'top') return `<svg viewBox="0 62 100 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${TOPS[id]()}<path d="M44 66 L56 66 L57 73 L43 73Z" fill="#00000022"/></svg>`;
+  if (ITEM_ART[id] === 'bg') { const P = `it${(SEQ = (SEQ + 1) % 1e9).toString(36)}`; const [d, b] = BGS[id](`${P}g`, 'x="0" y="0" width="100" height="100"').split('|'); return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${d}</defs>${b}</svg>`; }
+  return '';
+}
+
 export function avatarSvg(avIn, wear = {}, mode = 'full') {
   const av = cleanAv(avIn);
   const P = `av${(SEQ = (SEQ + 1) % 1e9).toString(36)}`;
@@ -164,7 +195,8 @@ export function avatarSvg(avIn, wear = {}, mode = 'full') {
   const hair = HAIR[av.hair](hc, shade(hc, -0.35), shade(hc, 0.45));
   const topId = hasArt(wear?.top) && ITEM_ART[wear.top] === 'top' ? wear.top : '_top';
   const bgId = hasArt(wear?.bg) && ITEM_ART[wear.bg] === 'bg' ? wear.bg : '_bg';
-  const [vx, vy, vw] = mode === 'face' ? [28, 22, 44] : mode === 'bust' ? [18, 4, 64] : [0, 0, 100];
+  // card: 동그란 칸에 옷·배경까지 보이게 (게임 화면 얼굴)
+  const [vx, vy, vw] = mode === 'face' ? [28, 22, 44] : mode === 'bust' ? [18, 4, 64] : mode === 'card' ? [8, 6, 84] : [0, 0, 100];
   const r = `x="${vx}" y="${vy}" width="${vw}" height="${vw}"`;
   const [bgDef, bgBody] = BGS[bgId](`${P}g`, r).split('|');
   return `<svg viewBox="${vx} ${vy} ${vw} ${vw}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${bgDef}</defs>${bgBody}

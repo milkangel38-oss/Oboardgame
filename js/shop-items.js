@@ -10,6 +10,8 @@
 //   { id: '고유 이름', cat: 종류, name: '보여 줄 이름', price: 인장, desc: '설명', img?: '/img/shop/파일.webp', tag?: 'NEW'|'HOT'|'한정' }
 //   테두리·말풍선은 id 이름으로 style.css의 .fr-<id> / .bb-<id> 꾸밈을 써요. 아바타 아이템은 avatar-maker.js의 ITEM_ART에 같은 id로 그림을 그려요.
 
+import { titleById, titleEarned } from './titles.js';
+
 export const SHOP_CATS = [
   { id: 'top', name: '의상', icon: '👕', hint: '아바타가 입는 옷 (무료 옷도 있어요)', avatar: true },
   { id: 'bg', name: '배경', icon: '🖼', hint: '아바타 뒤 배경', avatar: true },
@@ -22,16 +24,20 @@ export const SHOP_ITEMS = [
   // ── 의상 (가격 0 = 누구나 무료로 입을 수 있어요) ──
   { id: 'top_tee', cat: 'top', name: '기본 티셔츠', price: 0, desc: '깔끔한 흰 티셔츠' },
   { id: 'top_hoodie', cat: 'top', name: '보라 후드티', price: 0, desc: '편안한 후드티' },
-  { id: 'top_track_b', cat: 'top', name: '파란 트랙 점퍼', price: 25, desc: '지퍼를 끝까지 올린 운동복' },
-  { id: 'top_track_r', cat: 'top', name: '빨간 트랙 점퍼', price: 25, desc: '눈에 확 띄는 빨강' },
-  { id: 'top_knit', cat: 'top', name: '별무늬 니트', price: 30, desc: '하늘색 별이 총총', tag: 'NEW' },
-  { id: 'top_shirt', cat: 'top', name: '셔츠와 넥타이', price: 35, desc: '단정한 모범생 룩' },
-  { id: 'top_coat', cat: 'top', name: '남색 코트와 목도리', price: 40, desc: '겨울엔 역시 목도리' },
-  { id: 'top_jacket', cat: 'top', name: '카키 야상 점퍼', price: 40, desc: '털 깃이 달린 야상', tag: 'NEW' },
-  { id: 'top_suit', cat: 'top', name: '검은 턱시도', price: 60, desc: '나비넥타이까지 완벽', tag: 'HOT' },
-  { id: 'top_hanbok', cat: 'top', name: '색동 저고리', price: 60, desc: '고운 남색 깃과 다홍 고름', tag: 'NEW' },
-  { id: 'top_dopo', cat: 'top', name: '선비 도포', price: 55, desc: '하얀 도포에 세조대' },
-  { id: 'top_armor', cat: 'top', name: '무관 갑옷', price: 70, desc: '어깨 갑주를 두른 무사', tag: 'NEW' },
+  { id: 'top_track_b', cat: 'top', sex: 'm', name: '파란 트랙 점퍼', price: 25, desc: '지퍼를 끝까지 올린 운동복' },
+  { id: 'top_track_r', cat: 'top', sex: 'f', name: '빨간 트랙 점퍼', price: 25, desc: '눈에 확 띄는 빨강' },
+  { id: 'top_knit', cat: 'top', sex: 'f', name: '별무늬 니트', price: 30, desc: '하늘색 별이 총총', tag: 'NEW' },
+  { id: 'top_shirt', cat: 'top', sex: 'm', name: '셔츠와 넥타이', price: 35, desc: '단정한 모범생 룩' },
+  { id: 'top_coat', cat: 'top', sex: 'm', name: '남색 코트와 목도리', price: 40, desc: '겨울엔 역시 목도리' },
+  { id: 'top_jacket', cat: 'top', sex: 'm', name: '카키 야상 점퍼', price: 40, desc: '털 깃이 달린 야상', tag: 'NEW' },
+  { id: 'top_suit', cat: 'top', sex: 'm', name: '검은 턱시도', price: 60, desc: '나비넥타이까지 완벽', tag: 'HOT' },
+  { id: 'top_hanbok', cat: 'top', sex: 'f', name: '색동 저고리', price: 60, desc: '고운 남색 깃과 다홍 고름', tag: 'NEW' },
+  { id: 'top_dopo', cat: 'top', sex: 'm', name: '선비 도포', price: 55, desc: '하얀 도포에 세조대' },
+  { id: 'top_armor', cat: 'top', sex: 'm', name: '무관 갑옷', price: 70, desc: '어깨 갑주를 두른 무사', tag: 'NEW' },
+  { id: 'top_blouse', cat: 'top', sex: 'f', name: '리본 블라우스', price: 30, desc: '분홍 리본 포인트', tag: 'NEW' },
+  { id: 'top_cardigan', cat: 'top', sex: 'f', name: '분홍 가디건', price: 30, desc: '포근한 단추 가디건', tag: 'NEW' },
+  { id: 'top_sailor', cat: 'top', sex: 'f', name: '세일러 교복', price: 45, desc: '빨간 스카프 교복', tag: 'NEW' },
+  { id: 'top_dress', cat: 'top', sex: 'f', name: '꽃무늬 원피스', price: 50, desc: '하얀 꽃이 피었어요', tag: 'NEW' },
   // ── 배경 ──
   { id: 'bg_cherry', cat: 'bg', name: '벚꽃', price: 20, desc: '분홍 꽃잎이 흩날려요', tag: 'NEW' },
   { id: 'bg_sunset', cat: 'bg', name: '노을', price: 25, desc: '주황빛 저녁 하늘' },
@@ -64,6 +70,7 @@ export function equipOf(p) {
     const id = eq[c.id];
     const it = id && itemById(id);
     if (it && it.cat === c.id && (owned[id] || it.price === 0)) out[c.id] = id;
+    else if (c.id === 'title' && titleById(id)) out.title = id; // 칭호는 장착할 때 서버가 조건을 확인해요
   }
   return out;
 }
@@ -76,7 +83,7 @@ function err(status, message) { const e = new Error(message); e.status = status;
 // 구매·장착 규칙 (서버와 테스트 모드가 같이 써요)
 // prof: 내 프로필, act: 'buy' | 'equip', id: 아이템 id, cat: (장착 해제할 때) 종류
 // → { data: 바꿀 값, fields: 바꿀 필드 이름, msg }
-export function shopApply(prof, act, id, cat, now = Date.now()) {
+export function shopApply(prof, act, id, cat, now = Date.now(), ctx = {}) {
   const p = prof || {};
   const owned = p.owned && typeof p.owned === 'object' ? { ...p.owned } : {};
   const equip = equipOf(p);
@@ -93,6 +100,11 @@ export function shopApply(prof, act, id, cat, now = Date.now()) {
     return { data: { garnets: total, spent: (Number(p.spent) || 0) + it.price, owned, equip, ghist }, fields: ['garnets', 'spent', 'owned', 'equip', 'ghist'], msg: `${eul(it.name)} 샀어요!` };
   }
   if (act === 'equip') {
+    if (id && titleById(id)) { // 칭호: 기록으로 얻은 것만
+      if (!titleEarned(p, id, ctx)) throw err(403, '아직 얻지 못한 칭호예요');
+      equip.title = id;
+      return { data: { equip }, fields: ['equip'], msg: `칭호 '${titleById(id).name}' 장착!` };
+    }
     if (id) {
       const it = itemById(id);
       if (!it) throw err(404, '없는 아이템이에요');

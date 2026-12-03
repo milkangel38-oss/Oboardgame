@@ -15,7 +15,7 @@
       "includeFiles": "js/**"
     },
     "api/shop.js": {
-      "includeFiles": "js/shop-items.js"
+      "includeFiles": "js/*.js"
     }
   }
 }
