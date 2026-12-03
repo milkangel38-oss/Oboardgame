@@ -50,8 +50,7 @@ export const PX_MOUTHS = [
   { id: 'm_7', name: '코랄 입술' }, { id: 'm_8', name: '뽀뽀 입술' },
 ];
 export const PX_FACES = [
-  { id: 'f_1', name: 'V라인' }, { id: 'f_2', name: '발그레 동글' }, { id: 'f_3', name: '계란형' }, { id: 'f_4', name: '통통 볼살' },
-  { id: 'f_5', name: '각진형' }, { id: 'f_6', name: '아기형' },
+  { id: 'f_3', name: '계란형' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC };
 export const AV_DEFAULT = { v: 2, base: 'f', hair: 'h_longblack', hc: 0, eye: '', nose: '', mouth: '', face: '' };
