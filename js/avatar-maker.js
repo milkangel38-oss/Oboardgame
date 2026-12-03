@@ -255,7 +255,11 @@ export async function loadAvatarAssets() {
     }
     const q = (arr, p) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * p))] || 0; };
     // 밝기 5% · 중간 · 95% → 어두운 그늘 · 고른 머리색 · 하이라이트
-    PXA.range[h.id] = [q(Ls, 0.05), q(Ls, 0.5), Math.max(q(Ls, 0.5) + 1, q(Ls, 0.95))];
+    // 밝기 순위표: 원래 머리가 검든 밝든 '이 머리 안에서 몇 번째로 밝은지'로 새 색을 칠해요
+    const all = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 1) all.push(Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]));
+    const cnt = new Float32Array(256); all.forEach((L) => cnt[L]++);
+    const cdf = new Float32Array(256); let run = 0; for (let L = 0; L < 256; L++) { cdf[L] = (run + cnt[L] / 2) / Math.max(1, all.length); run += cnt[L]; }
+    PXA.range[h.id] = cdf;
     const sMed = q(sats, 0.5), hMed = q(hues, 0.5), vMed = q(vals, 0.5);
     const acc = new Uint8Array(d.length / 4);
     for (let i = 0, k = 0; i < d.length; i += 4, k++) {
@@ -280,21 +284,21 @@ function compose(av) {
   if (ey) { const d = ey.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } } }
   const h = av.hair && PXA.img[av.hair];
   if (h) {
-    const d = h.data, [lo, md, hi] = PXA.range[av.hair];
+    const d = h.data, cdf = PXA.range[av.hair];
     const T = HC[av.hc] || HC[0], acc = PXA.acc[av.hair];
-    const dark = rgb(shade(T, -0.62)), lowc = rgb(shade(T, -0.42)), mid = rgb(T), high = rgb(shade(T, 0.3));
+    const dk = av.hc === 0;
+    const ramp = [[0, rgb(shade(T, dk ? -0.6 : -0.74))], [0.07, rgb(shade(T, dk ? -0.3 : -0.48))], [0.3, rgb(shade(T, dk ? -0.08 : -0.2))], [0.62, rgb(dk ? shade(T, 0.08) : T)], [1, rgb(shade(T, dk ? 0.3 : 0.32))]];
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3];
       if (a === 1) { o[i + 3] = 0; continue; }     // 기본형 머리 지우기
       if (a < 2) continue;
       if (acc[i >> 2]) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; continue; } // 장식은 그대로
-      const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-      let c;
-      if (L < 35) c = dark;
-      else {
-        const t = L < md ? 0.5 * Math.max(0, (L - lo) / Math.max(1, md - lo)) : 0.5 + 0.5 * Math.min(1, (L - md) / Math.max(1, hi - md));
-        const [p, q, u] = t < 0.5 ? [lowc, mid, t * 2] : [mid, high, (t - 0.5) * 2]; c = p.map((v, k) => v + (q[k] - v) * u);
-      }
+      const px = i >> 2, W = h.width, x = px % W;
+      const edge = [x > 0 ? i - 4 : -1, x < W - 1 ? i + 4 : -1, i - W * 4, i + W * 4].some((j) => j < 0 || j >= d.length || d[j + 3] < 2);
+      const t = edge ? 0 : cdf[Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2])];   // 머리 가장자리는 진한 테두리
+      let k = 1; while (k < ramp.length - 1 && t > ramp[k][0]) k++;
+      const [t0, p] = ramp[k - 1], [t1, q] = ramp[k], u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+      const c = p.map((v, j) => v + (q[j] - v) * u);
       o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255;
     }
   }
