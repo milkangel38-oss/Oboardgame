@@ -5199,3 +5199,35 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 .wseat .seat-av .afr.lg .avatar { width: 100%; height: 100%; }
 @media (max-width: 680px) { .wseat .seat-av .avatar.avt.lg, .wseat .seat-av .afr.lg { width: 62px; height: 62px; } .wleft { padding-top: 8px; } }
 @media (max-width: 560px) { [data-rsheet] .rs-t { display: none; } [data-rsheet].btn { padding-inline: 11px; } }
+/* 테두리 10종 추가 */
+.fr-fr_sakura::before { background: conic-gradient(#ffc2d6, #ff8fb5, #fff0f5, #ff9cc0, #ffc2d6); box-shadow: 0 0 8px rgba(255, 150, 190, .6); }
+.fr-fr_sakura::after { inset: -6px; background: radial-gradient(circle, #ff9cc0 0 2px, transparent 2.6px) 8% 10% / 14px 14px no-repeat, radial-gradient(circle, #fff 0 1.6px, transparent 2.2px) 92% 30% / 12px 12px no-repeat, radial-gradient(circle, #ff8fb5 0 2px, transparent 2.6px) 85% 92% / 14px 14px no-repeat, radial-gradient(circle, #ffd6e4 0 1.8px, transparent 2.4px) 6% 80% / 12px 12px no-repeat; animation: frSpin 14s linear infinite; }
+.fr-fr_ocean::before { background: conic-gradient(#0a6fd6, #6fe0ff, #0b4fa0, #3fc4ff, #0a6fd6); animation: frSpin 5s linear infinite; box-shadow: 0 0 10px rgba(60, 170, 255, .65); }
+.fr-fr_ice::before { background: conic-gradient(#e8fbff, #9fd8ff, #ffffff, #7cc6f2, #e8fbff); box-shadow: 0 0 10px rgba(180, 230, 255, .85); }
+.fr-fr_ice::after { inset: -5px; background: radial-gradient(circle, #fff 0 1.4px, transparent 2px) 50% 0 / 10px 10px no-repeat, radial-gradient(circle, #fff 0 1.2px, transparent 1.8px) 100% 40% / 10px 10px no-repeat, radial-gradient(circle, #dff6ff 0 1.2px, transparent 1.8px) 10% 90% / 10px 10px no-repeat; animation: frFlick 1.6s ease-in-out infinite alternate; }
+.fr-fr_rainbow::before { background: conic-gradient(#ff4d4d, #ffa24d, #ffe14d, #5be36b, #4db8ff, #6a5bff, #c25bff, #ff4d4d); animation: frSpin 4s linear infinite; box-shadow: 0 0 10px rgba(255, 255, 255, .35); }
+.fr-fr_neon::before { background: conic-gradient(#00f0ff, #ff2bd6, #00f0ff); box-shadow: 0 0 6px #00f0ff, 0 0 14px rgba(255, 43, 214, .8); animation: frNeon 1.4s ease-in-out infinite alternate; }
+.fr-fr_leaf::before { background: conic-gradient(#2f8f3f, #8ad65a, #1f6a2c, #b4e67a, #2f8f3f); box-shadow: 0 0 7px rgba(120, 210, 90, .55); }
+.fr-fr_leaf::after { inset: -5px; background: radial-gradient(ellipse 4px 2.4px, #5fc24a 90%, transparent) 0 20% / 12px 10px no-repeat, radial-gradient(ellipse 4px 2.4px, #8ad65a 90%, transparent) 100% 70% / 12px 10px no-repeat, radial-gradient(ellipse 4px 2.4px, #3fa63a 90%, transparent) 60% 100% / 12px 10px no-repeat, radial-gradient(ellipse 4px 2.4px, #8ad65a 90%, transparent) 40% 0 / 12px 10px no-repeat; }
+.fr-fr_choco::before { background: conic-gradient(#5a3318, #a4683a, #3a1f0e, #c48a52, #5a3318); box-shadow: 0 3px 6px rgba(70, 35, 10, .6); }
+.fr-fr_choco::after { inset: -3px; background: radial-gradient(circle, #f6e2c4 0 1.4px, transparent 2px) 20% 8% / 10px 10px no-repeat, radial-gradient(circle, #ff8fb5 0 1.4px, transparent 2px) 80% 12% / 10px 10px no-repeat, radial-gradient(circle, #8fe0ff 0 1.4px, transparent 2px) 50% 4% / 10px 10px no-repeat; }
+.fr-fr_pixel::before { background: repeating-conic-gradient(#3ad15a 0 10deg, #1a7a32 10deg 20deg); box-shadow: 0 0 0 2px #0e3a18; }
+.fr-fr_pixel::after { inset: -4px; border: 2px dashed #f7e04a; }
+.fr-fr_royal::before { background: conic-gradient(#5a1a8a, #b072e8, #3a0f5e, #8a4ad0, #5a1a8a); box-shadow: 0 0 10px rgba(170, 100, 240, .65); }
+.fr-fr_royal::after { inset: -4px; border: 2px dotted #ffd76a; box-shadow: 0 0 6px rgba(255, 215, 106, .6); }
+.fr-fr_thunder::before { background: conic-gradient(#ffe600, #3a3a3a, #fff6a0, #2a2a2a, #ffe600); box-shadow: 0 0 10px rgba(255, 230, 0, .8); animation: frZap .9s steps(2) infinite; }
+.fr-fr_thunder::after { inset: -4px; box-shadow: 0 0 8px 1px rgba(255, 240, 80, .8); animation: frFlick .35s steps(2) infinite alternate; }
+@keyframes frNeon { from { filter: brightness(.8); } to { filter: brightness(1.35); } }
+@keyframes frZap { 0% { filter: brightness(1); } 50% { filter: brightness(1.6); } }
+
+/* 말풍선 10종 추가 */
+.bub.bb-bb_cloud { --bbt: #ffffff; background: #fff !important; color: #2c4a7a !important; border: 2px solid #b9d9ff; box-shadow: 0 0 0 3px #eaf4ff, 0 4px 10px rgba(0, 0, 0, .3) !important; border-radius: 18px !important; }
+.bub.bb-bb_mint { --bbt: #8ee6cf; background: linear-gradient(180deg, #c8f7ea, #8ee6cf) !important; color: #1f4a3e !important; border: 1.5px solid #4a2c1c; }
+.bub.bb-bb_sakura { --bbt: #ffc2d6; background: radial-gradient(circle at 15% 25%, #ff8fb5 0 2px, transparent 2.6px), radial-gradient(circle at 85% 75%, #fff 0 1.6px, transparent 2.2px), linear-gradient(180deg, #ffe4ee, #ffc2d6) !important; color: #7a2347 !important; border: 1.5px solid #ff9cc0; }
+.bub.bb-bb_ocean { --bbt: #2e8be0; background: linear-gradient(180deg, #8fdcff, #2e8be0) !important; color: #fff !important; border: 1.5px solid #e6f7ff; text-shadow: 0 1px 0 rgba(0, 40, 90, .45); }
+.bub.bb-bb_neon { --bbt: #14082a; background: #14082a !important; color: #7cf9ff !important; border: 1.5px solid #ff2bd6; box-shadow: 0 0 8px #ff2bd6, inset 0 0 6px rgba(0, 240, 255, .4) !important; text-shadow: 0 0 6px #00f0ff; }
+.bub.bb-bb_retro { --bbt: #1b1b3a; background: #1b1b3a !important; color: #fff !important; border: 3px solid #fff; border-radius: 2px !important; box-shadow: 3px 3px 0 #000 !important; font-family: 'Galmuri11', 'DungGeunMo', monospace; letter-spacing: .5px; }
+.bub.bb-bb_comic { --bbt: #ffe14d; background: radial-gradient(circle, rgba(255, 140, 0, .35) 1px, transparent 1.4px) 0 0 / 5px 5px, #ffe14d !important; color: #1a1a1a !important; border: 2.5px solid #1a1a1a; box-shadow: 3px 3px 0 #1a1a1a !important; font-weight: 900 !important; }
+.bub.bb-bb_choco { --bbt: #6b3a1c; background: linear-gradient(180deg, #8a5230, #5a2f14) !important; color: #fbe7cf !important; border: 1.5px solid #c48a52; }
+.bub.bb-bb_ice { --bbt: #d8f2ff; background: linear-gradient(180deg, #ffffff, #cdeeff) !important; color: #1f5a7a !important; border: 1.5px solid #8fd0f5; box-shadow: 0 0 10px rgba(150, 220, 255, .8), 0 4px 10px rgba(0, 0, 0, .3) !important; }
+.bub.bb-bb_royal { --bbt: #4a1a76; background: linear-gradient(180deg, #7a3ab8, #4a1a76) !important; color: #ffe9a8 !important; border: 1.5px solid #ffd76a; box-shadow: 0 0 8px rgba(180, 110, 255, .6), 0 4px 10px rgba(0, 0, 0, .4) !important; }
