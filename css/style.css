@@ -5155,3 +5155,6 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 
 .cl-sw.two.hc { grid-template-columns: repeat(10, 34px); }
 @media (max-width: 680px) { .cl-sw.two.hc { grid-template-columns: repeat(10, 23px); } }
+/* 피부색: 1줄 자연색 7개, 2·3줄 빨주노초파남보 각 2단계 */
+.cl-sw.two.sk { grid-template-columns: repeat(7, 34px); grid-auto-flow: row; }
+@media (max-width: 680px) { .cl-sw.two.sk { grid-template-columns: repeat(7, 26px); } }
