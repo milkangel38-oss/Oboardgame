@@ -82,7 +82,7 @@ export const SK_DEF = 2;
 export const PX_TOPS = [
   { id: 'c_hood', name: '후드티' }, { id: 'c_mtm', name: '맨투맨' }, { id: 'c_check', name: '체크 셔츠' },
   { id: 'c_denim', name: '데님 재킷' }, { id: 'c_knit', name: '꽈배기 니트' }, { id: 'c_stripe', name: '줄무늬 티셔츠' },
-  { id: 'c_leather', name: '가죽 라이더 재킷' }, { id: 'c_cardi', name: '카디건 + 셔츠', sex: 'm' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
+  { id: 'c_cardi', name: '카디건 + 셔츠', sex: 'm' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
   { id: 'c_doc', name: '의사', sex: 'm', fixed: true }, { id: 'c_chef', name: '요리사', fixed: true }, { id: 'c_police', name: '경찰', fixed: true },
   { id: 'c_fire', name: '소방관', fixed: true }, { id: 'c_army', name: '군인', fixed: true },
   { id: 'c_hanbok', name: '한복', sex: 'm', fixed: true }, { id: 'c_santa', name: '산타 옷', fixed: true },

@@ -17,7 +17,6 @@ KEEP={   # 원래 색으로 남길 포인트
  'c_stripe':lambda a: (L(a)>150)&(S(a)<60),
  'c_suit_b':lambda a: white(a)|(box(62,73,84,112)&(L(a)<60)),
  'c_kor':   lambda a: (a[...,2]>a[...,0]+10)|white(a)|box(*FLAG)&(S(a)>0)|box(*FLAG),
- 'c_leather':lambda a: white(a)|((L(a)>165)&(S(a)<40)),
  'c_cardi': lambda a: white(a),
  'c_hawaii':lambda a: white(a)|((a[...,1]>a[...,0]+15)&(a[...,1]>a[...,2]+5)),
  'c_doc':   lambda a: ~((L(a)>150)&(S(a)<45)),
