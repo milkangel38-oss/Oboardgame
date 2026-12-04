@@ -81,7 +81,7 @@ export const SK_DEF = 2;
 // 도트 의상(여자·남자 공용 몸통)
 export const PX_TOPS = [
   { id: 'c_hood', name: '후드티' }, { id: 'c_mtm', name: '맨투맨' }, { id: 'c_check', name: '체크 셔츠' },
-  { id: 'c_denim', name: '데님 재킷' }, { id: 'c_knit', name: '꽈배기 니트' }, { id: 'c_stripe', name: '줄무늬 티셔츠' },
+  { id: 'c_denim', name: '데님 재킷' }, { id: 'c_knit', name: '꽈배기 니트' },
   { id: 'c_cardi', name: '카디건 + 셔츠', sex: 'm' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
   { id: 'c_doc', name: '의사', sex: 'm', fixed: true }, { id: 'c_chef', name: '요리사', fixed: true }, { id: 'c_police', name: '경찰', fixed: true },
   { id: 'c_fire', name: '소방관', fixed: true }, { id: 'c_army', name: '군인', fixed: true },
@@ -266,6 +266,10 @@ const BGS = {
   bg_library: (id, r) => `|<rect ${r} fill="#3a2414"/>${[0, 1, 2].map((k) => `<rect x="0" y="${k * 34 + 28}" width="100" height="3" fill="#6a4422"/>${[3, 9, 14, 20, 80, 86, 91, 96].map((x, i) => `<rect x="${x}" y="${k * 34 + 10 + (i % 3) * 2}" width="${4 + (i % 2)}" height="${18 - (i % 3) * 2}" fill="${['#8a2a2a', '#2a5a8a', '#c49a3a', '#3a7a4a'][(i + k) % 4]}"/>`).join('')}`).join('')}`,
   bg_palace: (id, r) => `|<rect ${r} fill="#bfe0f0"/><path d="M-5 40 L105 40 L112 50 L-12 50Z" fill="#3a4a5a"/><path d="M-12 50 Q50 44 112 50" stroke="#2a3440" stroke-width="2.4" fill="none"/><rect x="0" y="50" width="100" height="50" fill="#c44a3a"/><path d="M14 50 L14 100 M34 50 L34 100 M66 50 L66 100 M86 50 L86 100" stroke="#8a2a22" stroke-width="3"/><path d="M0 54 L100 54" stroke="#3a8a6a" stroke-width="3"/>`,
 };
+// 그림 배경 (img/av/bg/*.png, 135칸 도트)
+const BG_PX = ['spring', 'beach', 'school', 'park', 'karaoke', 'hanok', 'army', 'police', 'xmas'];
+const BG_DATA = {};
+for (const n of BG_PX) BGS['bg_px_' + n] = (id, r) => `|${BG_DATA[n] ? `<image href="${BG_DATA[n]}" ${r} preserveAspectRatio="none" style="image-rendering:pixelated"/>` : `<rect ${r} fill="#34418a"/>`}`;
 export const ITEM_ART = { ...Object.fromEntries(Object.keys(TOPS).map((k) => [k, 'top'])), ...Object.fromEntries(Object.keys(BGS).map((k) => [k, 'bg'])) };
 export const hasArt = (id) => typeof id === 'string' && !id.startsWith('_') && Object.prototype.hasOwnProperty.call(ITEM_ART, id);
 export const slotOfArt = (id) => (hasArt(id) ? ITEM_ART[id] : '');
@@ -285,7 +289,14 @@ async function loadPx(name, url) {
   const x = c.getContext('2d'); x.drawImage(im, 0, 0);
   PXA.img[name] = x.getImageData(0, 0, im.width, im.height);
 }
+async function loadBgImages() {
+  await Promise.all(BG_PX.map(async (n) => {
+    if (BG_DATA[n]) return;
+    try { const b = await (await fetch(`/img/av/bg/${n}.png`)).blob(); BG_DATA[n] = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); } catch {}
+  }));
+}
 export async function loadAvatarAssets() {
+  await loadBgImages();
   if (PXA.ready) return;
   await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`)), ...PX_EYES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_NOSES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_MOUTHS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_FACES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_TOPS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_TOPS.filter((e) => e.hat).map((e) => loadPx(e.id + '_h', `/img/av/items/${e.id}_h.png`))]);
   // 헤어마다: 밝기 범위(명암 살리기) + 리본·머리끈 같은 장식(머리 색과 다른 선명한 색)은 원래 색 그대로

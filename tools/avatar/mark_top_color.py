@@ -14,7 +14,6 @@ KEEP={   # 원래 색으로 남길 포인트
  'c_check': lambda a: (S(a)<45),
  'c_denim': lambda a: white(a)|((a[...,0]>a[...,2]+45)&(a[...,0]>120)),
  'c_knit':  lambda a: np.zeros(a.shape[:2],bool),
- 'c_stripe':lambda a: (L(a)>150)&(S(a)<60),
  'c_suit_b':lambda a: white(a)|(box(62,73,84,112)&(L(a)<60)),
  'c_kor':   lambda a: (a[...,2]>a[...,0]+10)|white(a)|box(*FLAG)&(S(a)>0)|box(*FLAG),
  'c_cardi': lambda a: white(a),
