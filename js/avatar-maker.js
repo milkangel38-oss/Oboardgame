@@ -67,7 +67,8 @@ export const PX_MOUTHS = [
   { id: 'm_1', name: '미소 입술', sex: 'f' }, { id: 'm_2', name: '도톰한 입술', sex: 'f' }, { id: 'm_3', name: '앵두 입술', sex: 'f' },
   { id: 'm_4', name: '헤 웃는 입', sex: 'f' }, { id: 'm_5', name: '새침한 입', sex: 'f' }, { id: 'm_6', name: '누드 입술', sex: 'f' },
   { id: 'm_7', name: '코랄 입술', sex: 'f' }, { id: 'm_8', name: '뽀뽀 입술', sex: 'f' },
-  { id: 'm_m1', name: '미소', sex: 'm' },
+  { id: 'm_m1', name: '미소', sex: 'm' }, { id: 'm_m2', name: '무표정', sex: 'm' }, { id: 'm_m3', name: '씩 웃는 입', sex: 'm' },
+  { id: 'm_m4', name: '밝게 웃는 입', sex: 'm' }, { id: 'm_m5', name: '시무룩한 입', sex: 'm' }, { id: 'm_m6', name: '놀란 입', sex: 'm' },
 ];
 export const PX_FACES = [
   { id: 'f_3', name: '계란형' },
