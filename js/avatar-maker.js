@@ -60,6 +60,8 @@ export const PX_EYES = [
 export const PX_NOSES = [
   { id: 'n_1', name: '오똑한 코', sex: 'f' }, { id: 'n_2', name: '동글 코', sex: 'f' }, { id: 'n_3', name: '또렷한 코', sex: 'f' },
   { id: 'n_4', name: '선 코', sex: 'f' }, { id: 'n_5', name: '콧대 코', sex: 'f' },
+  { id: 'n_m1', name: '높은 코', sex: 'm' }, { id: 'n_m2', name: '동글 큰 코', sex: 'm' },
+  { id: 'n_m3', name: '오똑한 코', sex: 'm' }, { id: 'n_m4', name: '입체 코', sex: 'm' },
 ];
 export const PX_MOUTHS = [
   { id: 'm_1', name: '미소 입술', sex: 'f' }, { id: 'm_2', name: '도톰한 입술', sex: 'f' }, { id: 'm_3', name: '앵두 입술', sex: 'f' },
