@@ -475,6 +475,29 @@ export function pxImg(svg, w, h, cls = '') {
 }
 const PX_RES = { full: 135, card: 113, bust: 101, face: 70 }; // 도트 그림과 칸 수를 1:1로 맞춰요
 export function avatarImg(av, wear = {}, mode = 'full') { const n = PX_RES[mode] || 64; return pxImg(avatarSvg(av, wear, mode, true), n, n); }
+// 의상만 (인물 없이): 옷 칸만 그려서 보여줘요
+const TOPC = new Map();
+export function topOnlyImg(id, tc = '') {
+  const key = id + '|' + tc;
+  if (!TOPC.has(key)) {
+    const im = PXA.img[id]; if (!im) return '';
+    const d = im.data, W = im.width, T = tc ? rgb(tc) : null, md = PXA.tmed[id] ?? 100;
+    let x0 = W, x1 = 0, y0 = W, y1 = 0;
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const a = d[(y * W + x) * 4 + 3]; if (a > 1 && a !== 252) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    const CW = x1 - x0 + 1, CH = y1 - y0 + 1, cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+    const ctx = cv.getContext('2d'), out = ctx.createImageData(CW, CH), o = out.data;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = (y * W + x) * 4, j = ((y - y0) * CW + (x - x0)) * 4, a = d[i + 3];
+      if (a < 2 || a === 252) continue;
+      if (T && a === 253) { const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; let t = Math.max(0.28, 1 + (L / md - 1) * 0.55);
+        for (let c = 0; c < 3; c++) o[j + c] = t <= 1 ? T[c] * t : Math.min(255, T[c] + (255 - T[c]) * Math.min(1, (t - 1) * 0.9)); }
+      else { o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; }
+      o[j + 3] = 255;
+    }
+    ctx.putImageData(out, 0, 0); TOPC.set(key, cv.toDataURL());
+  }
+  return `<img class="pxav toponly" src="${TOPC.get(key)}" alt="" draggable="false">`;
+}
 export function itemImg(id) {
   if (IMG_TOPS[id]) return `<img class="pxav wear" src="${IMG_TOPS[id].src}" alt="" draggable="false">`;
   const svg = itemSvg(id);

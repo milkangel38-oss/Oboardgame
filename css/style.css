@@ -5139,7 +5139,7 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 @media (orientation: landscape) and (max-height: 520px) { .wf-stage { margin-top: 80px; } }
 
 /* 도트 아바타 v2 옷장 (v11.69) */
-.sx { font-style: normal; font-weight: 900; margin-right: 1px; } .sx.f { color: #ff8ab8; } .sx.m { color: #6ab0ff; }
+.sxi { font-style: normal; font-weight: 900; margin-right: 1px; display: inline; padding: 0; } .sxi.f { color: #ff8ab8; } .sxi.m { color: #6ab0ff; }
 .cl-dot.orig { width: auto; min-width: 34px; padding: 0 6px; border-radius: 99px; background: linear-gradient(135deg, #5a3624, #2a1f1c); color: #f1e0c0; font-size: 10.5px; font-weight: 800; }
 .cl-sw.two { grid-template-columns: auto repeat(10, 34px); }
 .cl-sw.two .cl-dot.orig { grid-row: span 2; align-self: center; }
@@ -5149,7 +5149,7 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 .cl-soon { margin: 18px 8px; padding: 16px; border-radius: 12px; background: rgba(0, 0, 0, .25); color: #c9b48a; text-align: center; font-size: 14px; }
 .cl-th img.pxav { image-rendering: pixelated; }
 @media (max-width: 680px) { .cl-sw.two { grid-template-columns: auto repeat(10, 26px); } }
-.cl-opt small .sx { font-size: 15px; line-height: 1; font-family: 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols', sans-serif; }
+.cl-opt small .sxi { font-size: 15px; line-height: 1; font-family: 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols', sans-serif; }
 .cl-opt small { text-align: center; justify-content: center; flex-wrap: wrap; }
 @media (max-width: 680px) { .cl-sw.two { grid-template-columns: auto repeat(10, 23px); gap: 4px; } .cl-sw.two .cl-dot { width: 23px; height: 23px; } }
 
@@ -5182,3 +5182,13 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 .cl-look img.pxav { border-radius: 9px; }
 .cl-look i { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #2a1d14; border: 1px solid rgba(241,207,134,.5); color: #f3e6c8; font-style: normal; font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; }
 .cl-looks-tip { margin: 8px 2px 0; font-size: 11.5px; color: #b9a684; line-height: 1.4; }
+/* 의상 고르기: 옷만 크게 */
+.cl-opt.top { align-content: start; }
+.cl-opt .cl-th.top { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 9px; overflow: hidden; display: grid; place-items: center; padding: 4px; background: radial-gradient(ellipse at 50% 70%, rgba(255,255,255,.14), rgba(255,255,255,.03)); }
+.cl-opt .cl-th.top img.pxav.toponly { width: 100%; height: 100%; border-radius: 0; object-fit: contain; image-rendering: pixelated; }
+.cl-opt .cl-th.top img.toponly.none { display: none; }
+.cl-opt .cl-th.top:has(img.none)::after { content: '🚫'; font-size: 20px; opacity: .55; }
+.cl-sw.tcs { display: grid; grid-template-columns: repeat(10, 30px); gap: 6px; }
+.cl-sw.tcs .cl-dot { width: 30px; height: 30px; }
+.cl-sw.tcs .cl-dot.orig { grid-column: span 2; width: auto; }
+@media (max-width: 560px) { .cl-sw.tcs { grid-template-columns: repeat(8, 28px); } .cl-sw.tcs .cl-dot { width: 28px; height: 28px; } }
