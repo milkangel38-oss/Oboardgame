@@ -82,13 +82,15 @@ export const SK_DEF = 2;
 export const PX_TOPS = [
   { id: 'c_hood', name: '후드티' }, { id: 'c_mtm', name: '맨투맨' }, { id: 'c_check', name: '체크 셔츠' },
   { id: 'c_denim', name: '데님 재킷' }, { id: 'c_knit', name: '꽈배기 니트' }, { id: 'c_stripe', name: '줄무늬 티셔츠' },
-  { id: 'c_leather', name: '가죽 라이더 재킷' }, { id: 'c_cardi', name: '카디건 + 셔츠' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
-  { id: 'c_doc', name: '의사', hat: true, fixed: true }, { id: 'c_chef', name: '요리사', hat: true, fixed: true }, { id: 'c_police', name: '경찰', hat: true, fixed: true },
-  { id: 'c_fire', name: '소방관', hat: true, fixed: true }, { id: 'c_army', name: '군인', hat: true, fixed: true },
-  { id: 'c_hanbok', name: '한복', hat: true, fixed: true }, { id: 'c_santa', name: '산타 옷', hat: true, fixed: true },
-  { id: 'c_ski', name: '스키복', hat: true }, { id: 'c_hike', name: '등산복', hat: true },
-  { id: 'c_guard', name: '수상 안전요원', hat: true, fixed: true }, { id: 'c_vest', name: '구명조끼' },
-  { id: 'c_suit_b', name: '쓰리피스 수트' }, { id: 'c_kor', name: '붉은 국대 유니폼' }, { id: 'c_school', name: '조끼 교복' },
+  { id: 'c_leather', name: '가죽 라이더 재킷' }, { id: 'c_cardi', name: '카디건 + 셔츠', sex: 'm' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
+  { id: 'c_doc', name: '의사', sex: 'm', fixed: true }, { id: 'c_chef', name: '요리사', fixed: true }, { id: 'c_police', name: '경찰', fixed: true },
+  { id: 'c_fire', name: '소방관', fixed: true }, { id: 'c_army', name: '군인', fixed: true },
+  { id: 'c_hanbok', name: '한복', sex: 'm', fixed: true }, { id: 'c_santa', name: '산타 옷', fixed: true },
+  { id: 'c_ski', name: '스키복' }, { id: 'c_hike', name: '등산복' },
+  { id: 'c_guard', name: '수상 안전요원', fixed: true }, { id: 'c_vest', name: '구명조끼' },
+  { id: 'c_suit_b', name: '쓰리피스 수트' }, { id: 'c_kor', name: '붉은 국대 유니폼' }, { id: 'c_school', name: '조끼 교복', sex: 'm' },
+  { id: 'c_hanbok_f', name: '한복', sex: 'f', fixed: true }, { id: 'c_school_f', name: '조끼 교복', sex: 'f' },
+  { id: 'c_doc_f', name: '의사', sex: 'f', fixed: true }, { id: 'c_cardi_f', name: '카디건 + 블라우스', sex: 'f' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC, sk: SK };
 export const AV_DEFAULT = { v: 2, base: 'm', hair: 'h_m_dandy', hc: 0, eye: '', nose: '', mouth: '', face: '', sk: 2, top: '', tc: '' };
@@ -99,7 +101,7 @@ export function cleanAv(av) {
   const n = Number(av?.hc);
   const eye = av?.v === 2 && PX_EYES.some((e) => e.id === av.eye) ? av.eye : '';
   const nose = av?.v === 2 && PX_NOSES.some((e) => e.id === av.nose) ? av.nose : '';
-  return { v: 2, base, hair, hc: av?.v === 2 && typeof av.hc === 'string' && /^#[0-9a-f]{6}$/i.test(av.hc) ? av.hc.toLowerCase() : av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye, nose, mouth: av?.v === 2 && PX_MOUTHS.some((e) => e.id === av.mouth) ? av.mouth : '', face: av?.v === 2 && PX_FACES.some((e) => e.id === av.face) ? av.face : '', sk: typeof av?.sk === 'string' && /^#[0-9a-f]{6}$/i.test(av?.sk) ? av.sk.toLowerCase() : Number.isInteger(av?.sk) && av.sk >= 0 && av.sk < SK.length ? av.sk : SK_DEF, top: av?.v === 2 && PX_TOPS.some((e) => e.id === av.top) ? av.top : '', tc: typeof av?.tc === 'string' && /^#[0-9a-f]{6}$/i.test(av.tc) ? av.tc.toLowerCase() : '' };
+  return { v: 2, base, hair, hc: av?.v === 2 && typeof av.hc === 'string' && /^#[0-9a-f]{6}$/i.test(av.hc) ? av.hc.toLowerCase() : av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye, nose, mouth: av?.v === 2 && PX_MOUTHS.some((e) => e.id === av.mouth) ? av.mouth : '', face: av?.v === 2 && PX_FACES.some((e) => e.id === av.face) ? av.face : '', sk: typeof av?.sk === 'string' && /^#[0-9a-f]{6}$/i.test(av?.sk) ? av.sk.toLowerCase() : Number.isInteger(av?.sk) && av.sk >= 0 && av.sk < SK.length ? av.sk : SK_DEF, top: av?.v === 2 && PX_TOPS.some((e) => e.id === av.top && (!e.sex || e.sex === base)) ? av.top : '', tc: typeof av?.tc === 'string' && /^#[0-9a-f]{6}$/i.test(av.tc) ? av.tc.toLowerCase() : '' };
 }
 
 export function shade(hex, a) {

@@ -5,12 +5,13 @@ from PIL import Image
 src=open('js/avatar-maker.js').read()
 block=src[src.index('export const PX_TOPS'):src.index('];',src.index('export const PX_TOPS'))]
 tops=re.findall(r"\{ id: '([^']+)', name: '([^']+)'([^}]*)\}",block)
-bm=np.array(Image.open('img/av/base_m.png')).astype(int); bf=np.array(Image.open('img/av/base_f.png')).astype(int)
+BM=bm=np.array(Image.open('img/av/base_m.png')).astype(int); BF=bf=np.array(Image.open('img/av/base_f.png')).astype(int)
 body=((bm[:,:,3]>0)|(bf[:,:,3]>0)).astype(np.uint8); near=cv2.dilate(body,np.ones((7,7),np.uint8))>0
 yy,xx=np.mgrid[0:135,0:135]
 def skinlike(a): r,g,b=a[...,0],a[...,1],a[...,2]; return (r>140)&(r>=g)&(g>=b)&(r-b>=40)&(r-b<=110)&(g-b<=65)
 bad=0
 for tid,name,rest in tops:
+    bm=BF if "sex: 'f'" in rest else BM
     a=np.array(Image.open(f'img/av/items/{tid}.png')).astype(int); on=a[:,:,3]>1; al=a[:,:,3]
     w=[]
     mint=on&(bm[:,:,3]==0)&(np.abs(a[...,:3]-np.array([139,211,180])).sum(2)<45)

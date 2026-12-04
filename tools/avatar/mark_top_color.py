@@ -31,6 +31,10 @@ KEEP={   # 원래 색으로 남길 포인트
  'c_santa': lambda a: np.ones(a.shape[:2],bool),
  'c_guard': lambda a: np.ones(a.shape[:2],bool),
  'c_hanbok':lambda a: np.ones(a.shape[:2],bool),
+ 'c_hanbok_f':lambda a: np.ones(a.shape[:2],bool),
+ 'c_doc_f': lambda a: np.ones(a.shape[:2],bool),
+ 'c_cardi_f':lambda a: white(a),
+ 'c_school_f':lambda a: white(a)|box(64,80,94,118),
  'c_school':lambda a: white(a)|box(60,76,84,118)&~((a[...,0]>a[...,2]+18)&(L(a)<205)&~box(62,74,84,118)),
 }
 def skinlike(a): r,g,b=a[...,0],a[...,1],a[...,2]; return (r>140)&(r>=g)&(g>=b)&(r-b>=40)&(r-b<=110)&(g-b<=65)

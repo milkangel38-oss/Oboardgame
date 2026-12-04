@@ -1532,7 +1532,7 @@ function openCloset() {
       if (cat === 'top') {
         body = `<h5>의상</h5><div class="cl-grid">
           <button class="cl-opt top ${!av.top ? 'on' : ''}" data-avs="top" data-v=""><span class="cl-th top"><img class="pxav toponly none" alt=""></span><small>벗기 (기본 민소매)</small></button>
-          ${PX_TOPS.map((e) => `<button class="cl-opt top ${av.top === e.id ? 'on' : ''}" data-avs="top" data-v="${e.id}"><span class="cl-th top">${topOnlyImg(e.id)}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
+          ${PX_TOPS.filter((e) => !e.sex || e.sex === av.base).map((e) => `<button class="cl-opt top ${av.top === e.id ? 'on' : ''}" data-avs="top" data-v="${e.id}"><span class="cl-th top">${topOnlyImg(e.id)}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
         if (av.top && !PX_TOPS.find((t) => t.id === av.top)?.fixed) {
           const c = av.tc || '#808080', [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
           body = `<h5>옷 색</h5><div class="cl-tc">
@@ -1594,7 +1594,7 @@ function openCloset() {
     if (t.dataset.av || t.dataset.avs !== undefined) {
       const sc = $m.querySelector('.cl-panel')?.scrollTop || 0;
       closet.draft = t.dataset.av ? { ...closet.draft, [t.dataset.av]: Number(t.dataset.v) } : { ...closet.draft, [t.dataset.avs]: t.dataset.v };
-      if (t.dataset.avs === 'base') { closet.draft.hair = closet.hairOf[t.dataset.v] ?? DEF_HAIR[t.dataset.v]; closet.sex = t.dataset.v; }
+      if (t.dataset.avs === 'base') { closet.draft.hair = closet.hairOf[t.dataset.v] ?? DEF_HAIR[t.dataset.v]; closet.sex = t.dataset.v; const tp = PX_TOPS.find((x) => x.id === closet.draft.top); if (tp?.sex && tp.sex !== t.dataset.v) closet.draft.top = ''; }
       if (t.dataset.avs === 'hair') closet.hairOf[closet.draft.base] = t.dataset.v;
       draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
     }
