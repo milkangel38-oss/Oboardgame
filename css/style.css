@@ -5169,3 +5169,6 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 .cl-sl output { text-align: right; font-variant-numeric: tabular-nums; }
 .cl-sl input { width: 100%; }
 .cl-sl.r input { accent-color: #e05252; } .cl-sl.g input { accent-color: #4fb36b; } .cl-sl.b input { accent-color: #4d7fe0; }
+/* 게임 화면 프로필: 동그라미 대신 둥근 네모 + 몸까지 */
+.avatar.avt, .pf.avt { border-radius: 24%; }
+.afr:has(> .avatar.avt), .afr:has(> .avatar.avt)::before, .afr:has(> .avatar.avt)::after { border-radius: 28%; }

@@ -396,7 +396,7 @@ function compose(av) {
   return url;
 }
 // 보기 방식: full = 상반신 전체, card/bust = 얼굴과 어깨, face = 얼굴만 크게 (모두 135칸 기준)
-const VIEW = { full: [0, 0, 135], card: [17, 2, 101], bust: [17, 2, 101], face: [33, 22, 70] };
+const VIEW = { full: [0, 0, 135], card: [11, 6, 113], bust: [17, 2, 101], face: [33, 22, 70] };
 export function avatarSvg(avIn, wear = {}, mode = 'full', fixedId = false) {
   const av = cleanAv(avIn);
   const P = fixedId ? 'avz' : `av${(SEQ = (SEQ + 1) % 1e9).toString(36)}`;
@@ -465,7 +465,7 @@ export function pxImg(svg, w, h, cls = '') {
   }
   return `<img class="pxav ${cls}" data-px="${key}" src="${url}" alt="" draggable="false">`;
 }
-const PX_RES = { full: 135, card: 101, bust: 101, face: 70 }; // 도트 그림과 칸 수를 1:1로 맞춰요
+const PX_RES = { full: 135, card: 113, bust: 101, face: 70 }; // 도트 그림과 칸 수를 1:1로 맞춰요
 export function avatarImg(av, wear = {}, mode = 'full') { const n = PX_RES[mode] || 64; return pxImg(avatarSvg(av, wear, mode, true), n, n); }
 export function itemImg(id) {
   if (IMG_TOPS[id]) return `<img class="pxav wear" src="${IMG_TOPS[id].src}" alt="" draggable="false">`;
