@@ -85,6 +85,9 @@ export const PX_TOPS = [
   { id: 'c_leather', name: '가죽 라이더 재킷' }, { id: 'c_cardi', name: '카디건 + 셔츠' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
   { id: 'c_doc', name: '의사', hat: true, fixed: true }, { id: 'c_chef', name: '요리사', hat: true, fixed: true }, { id: 'c_police', name: '경찰', hat: true, fixed: true },
   { id: 'c_fire', name: '소방관', hat: true, fixed: true }, { id: 'c_army', name: '군인', hat: true, fixed: true },
+  { id: 'c_hanbok', name: '한복', hat: true, fixed: true }, { id: 'c_santa', name: '산타 옷', hat: true, fixed: true },
+  { id: 'c_ski', name: '스키복', hat: true }, { id: 'c_hike', name: '등산복', hat: true },
+  { id: 'c_guard', name: '수상 안전요원', hat: true, fixed: true }, { id: 'c_vest', name: '구명조끼' },
   { id: 'c_suit_b', name: '쓰리피스 수트' }, { id: 'c_kor', name: '붉은 국대 유니폼' }, { id: 'c_school', name: '조끼 교복' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC, sk: SK };
@@ -395,14 +398,14 @@ function compose(av) {
   const hatIm = av.top && PX_TOPS.find((t) => t.id === av.top)?.hat && PXA.img[av.top + '_h'];
   if (hatIm) {
     const hd = hatIm.data, W = hatIm.width, bot = new Int16Array(W).fill(-1);
-    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (hd[(y * W + x) * 4 + 3] > 1) bot[x] = y;
+    for (let y = 0; y < 60; y++) for (let x = 0; x < W; x++) if (hd[(y * W + x) * 4 + 3] > 1) bot[x] = y;
     const cols = [...bot.keys()].filter((x) => bot[x] >= 0), side = cols.length ? [...cols.slice(0, 3), ...cols.slice(-3)] : [];
     const brim = side.length ? Math.min(...side.map((x) => bot[x])) : 0;
     const hd2 = h ? h.data : null;
     if (hd2) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4; if (hd2[i + 3] < 2) continue;
       const x0 = cols[0] ?? 0, x1 = cols[cols.length - 1] ?? 0;
-      if (bot[x] >= 0 ? y < bot[x] : (x >= x0 - 5 && x <= x1 + 5 && y < brim - 2)) { o[i] = b.data[i]; o[i + 1] = b.data[i + 1]; o[i + 2] = b.data[i + 2]; o[i + 3] = b.data[i + 3]; }
+      if (bot[x] >= 0 ? y < bot[x] : (x >= x0 - 9 && x <= x1 + 9 && y < brim - 2)) { o[i] = b.data[i]; o[i + 1] = b.data[i + 1]; o[i + 2] = b.data[i + 2]; o[i + 3] = b.data[i + 3]; }
     }
     for (let i = 0; i < hd.length; i += 4) if (hd[i + 3] > 1) { o[i] = hd[i]; o[i + 1] = hd[i + 1]; o[i + 2] = hd[i + 2]; o[i + 3] = 255; }
   }

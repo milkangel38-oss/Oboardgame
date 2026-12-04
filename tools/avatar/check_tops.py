@@ -17,6 +17,8 @@ for tid,name,rest in tops:
     if mint.sum(): w.append(f'민트 배경색 칸 {mint.sum()}')
     wm=on&(yy>=100)&(xx>=108)&(bm[:,:,3]==0)&(a[...,:3].min(2)>165)&((a[...,:3].max(2)-a[...,:3].min(2))<60)
     if wm.sum()>3: w.append(f'오른쪽 아래 워터마크 자리 {wm.sum()}')
+    out=on&(bm[:,:,3]==0)&(yy>=95); L_=(out&(xx<=26)).sum(); R_=(out&(xx>=108)).sum()
+    if R_>L_+40: w.append(f'오른쪽 아래만 튀어나온 조각 {R_-L_}')
     k2,lab2,st2,_=cv2.connectedComponentsWithStats(on.astype(np.uint8),8)
     big=st2[1:,4].max() if k2>1 else 0; far=sum(st2[i,4] for i in range(1,k2) if st2[i,4]<big*0.05)
     if far: w.append(f'몸에서 떨어진 조각 {far}')
@@ -30,7 +32,7 @@ for tid,name,rest in tops:
     if holes>20: w.append(f'옷 속 작은 구멍 {holes}')
     if (al==253).sum()==0 and 'fixed' not in rest: w.append('색 바꿀 칸이 없음')
     if 'hat' in rest:
-        h=np.array(Image.open(f'img/av/items/{tid}_h.png')); hy=np.where(h[:,:,3]>1)[0]
+        h=np.array(Image.open(f'img/av/items/{tid}_h.png')); hy=np.where((h[:,:,3]>1)&(bm[:,:,3]>0)&(xx>=40)&(xx<=95))[0]
         if len(hy)==0: w.append('모자 그림이 비어 있음')
         elif hy.max()>60: w.append(f'모자가 얼굴까지 내려옴 (줄 {hy.max()})')
     print(('⚠ ' if w else 'OK ')+f'{name} ({tid})'+(': '+' / '.join(w) if w else ''))
