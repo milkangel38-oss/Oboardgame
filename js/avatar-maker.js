@@ -51,7 +51,8 @@ export const PX_EYES = [
   { id: 'e_7', name: '초롱초롱 눈', sex: 'f' }, { id: 'e_8', name: '긴 속눈썹', sex: 'f' }, { id: 'e_9', name: '윙크', sex: 'f' },
   { id: 'e_10', name: '촉촉한 눈', sex: 'f' }, { id: 'e_11', name: '그윽한 눈', sex: 'f' }, { id: 'e_12', name: '푸른 보석 눈', sex: 'f' },
   { id: 'e_13', name: '날카로운 눈', sex: 'f' },
-  { id: 'e_m1', name: '푸른 눈', sex: 'm' },
+  { id: 'e_m1', name: '푸른 눈', sex: 'm' }, { id: 'e_m2', name: '날렵한 회색 눈', sex: 'm' },
+  { id: 'e_m3', name: '청록 눈', sex: 'm' }, { id: 'e_m4', name: '동글 갈색 눈', sex: 'm' },
 ];
 export const PX_NOSES = [
   { id: 'n_1', name: '오똑한 코' }, { id: 'n_2', name: '동글 코' }, { id: 'n_3', name: '또렷한 코' },
