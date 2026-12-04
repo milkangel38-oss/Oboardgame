@@ -1533,7 +1533,7 @@ function openCloset() {
         body = `<h5>의상</h5><div class="cl-grid">
           <button class="cl-opt top ${!av.top ? 'on' : ''}" data-avs="top" data-v=""><span class="cl-th top"><img class="pxav toponly none" alt=""></span><small>벗기 (기본 민소매)</small></button>
           ${PX_TOPS.map((e) => `<button class="cl-opt top ${av.top === e.id ? 'on' : ''}" data-avs="top" data-v="${e.id}"><span class="cl-th top">${topOnlyImg(e.id, av.tc)}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
-        if (av.top) {
+        if (av.top && !PX_TOPS.find((t) => t.id === av.top)?.fixed) {
           const c = av.tc || '#808080', [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
           body = `<h5>옷 색</h5><div class="cl-tc">
             <div class="cl-sw tcs"><button class="cl-dot orig ${!av.tc ? 'on' : ''}" data-tc="" aria-label="원래 색">원래</button>${TC_PRESET.map((x) => `<button class="cl-dot ${av.tc === x ? 'on' : ''}" data-tc="${x}" style="--c:${x}" aria-label="옷 색"></button>`).join('')}</div>

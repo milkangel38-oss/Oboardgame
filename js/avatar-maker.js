@@ -83,6 +83,8 @@ export const PX_TOPS = [
   { id: 'c_hood', name: '후드티' }, { id: 'c_mtm', name: '맨투맨' }, { id: 'c_check', name: '체크 셔츠' },
   { id: 'c_denim', name: '데님 재킷' }, { id: 'c_knit', name: '꽈배기 니트' }, { id: 'c_stripe', name: '줄무늬 티셔츠' },
   { id: 'c_leather', name: '가죽 라이더 재킷' }, { id: 'c_cardi', name: '카디건 + 셔츠' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
+  { id: 'c_doc', name: '의사', hat: true }, { id: 'c_chef', name: '요리사', hat: true }, { id: 'c_police', name: '경찰', hat: true },
+  { id: 'c_fire', name: '소방관', hat: true }, { id: 'c_army', name: '군인', hat: true, fixed: true },
   { id: 'c_suit_b', name: '쓰리피스 수트' }, { id: 'c_kor', name: '붉은 국대 유니폼' }, { id: 'c_school', name: '조끼 교복' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC, sk: SK };
@@ -280,7 +282,7 @@ async function loadPx(name, url) {
 }
 export async function loadAvatarAssets() {
   if (PXA.ready) return;
-  await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`)), ...PX_EYES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_NOSES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_MOUTHS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_FACES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_TOPS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`))]);
+  await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`)), ...PX_EYES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_NOSES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_MOUTHS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_FACES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_TOPS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_TOPS.filter((e) => e.hat).map((e) => loadPx(e.id + '_h', `/img/av/items/${e.id}_h.png`))]);
   // 헤어마다: 밝기 범위(명암 살리기) + 리본·머리끈 같은 장식(머리 색과 다른 선명한 색)은 원래 색 그대로
   const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   for (const h of HAIRS) {
@@ -388,6 +390,21 @@ function compose(av) {
       const c = p.map((v, j) => v + (q[j] - v) * u);
       o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255;
     }
+  }
+  // 제복 모자: 모자 위·옆으로 삐져나온 머리카락은 지우고, 모자를 맨 위에 씌워요
+  const hatIm = av.top && PX_TOPS.find((t) => t.id === av.top)?.hat && PXA.img[av.top + '_h'];
+  if (hatIm) {
+    const hd = hatIm.data, W = hatIm.width, bot = new Int16Array(W).fill(-1);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (hd[(y * W + x) * 4 + 3] > 1) bot[x] = y;
+    const cols = [...bot.keys()].filter((x) => bot[x] >= 0), side = cols.length ? [...cols.slice(0, 3), ...cols.slice(-3)] : [];
+    const brim = side.length ? Math.min(...side.map((x) => bot[x])) : 0;
+    const hd2 = h ? h.data : null;
+    if (hd2) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4; if (hd2[i + 3] < 2) continue;
+      const x0 = cols[0] ?? 0, x1 = cols[cols.length - 1] ?? 0;
+      if (bot[x] >= 0 ? y < bot[x] : (x >= x0 - 5 && x <= x1 + 5 && y < brim - 2)) { o[i] = b.data[i]; o[i + 1] = b.data[i + 1]; o[i + 2] = b.data[i + 2]; o[i + 3] = b.data[i + 3]; }
+    }
+    for (let i = 0; i < hd.length; i += 4) if (hd[i + 3] > 1) { o[i] = hd[i]; o[i + 1] = hd[i + 1]; o[i + 2] = hd[i + 2]; o[i + 3] = 255; }
   }
   // 얼굴형이 좁아져 비게 된 턱 옆: 양옆에 머리카락이 있으면 뒷머리(그늘색)로 채워요
   if (h && av.face) {
