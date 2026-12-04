@@ -46,11 +46,12 @@ const HC = ['#1c1618', '#3a2a26', '#5a3624', '#7a4a2a', '#9a6232', '#c08a48', '#
   '#c8402c', '#e8703a', '#f0a830', '#8ac040', '#3a9a5a', '#2a9a9a', '#4a9ad8', '#4a5ad0', '#7a4cc0', '#f08ab0'];
 // 눈: 기본형 눈 위에 덮어 그려요 ('' = 기본 눈). 여자·남자 모두 같은 자리라 같이 써요
 export const PX_EYES = [
-  { id: 'e_1', name: '고양이 눈' }, { id: 'e_2', name: '처진 눈' }, { id: 'e_3', name: '눈웃음' },
-  { id: 'e_4', name: '졸린 눈' }, { id: 'e_5', name: '반짝이 별 눈' }, { id: 'e_6', name: '시크한 눈' },
-  { id: 'e_7', name: '초롱초롱 눈' }, { id: 'e_8', name: '긴 속눈썹' }, { id: 'e_9', name: '윙크' },
-  { id: 'e_10', name: '촉촉한 눈' }, { id: 'e_11', name: '그윽한 눈' }, { id: 'e_12', name: '푸른 보석 눈' },
-  { id: 'e_13', name: '날카로운 눈' },
+  { id: 'e_1', name: '고양이 눈', sex: 'f' }, { id: 'e_2', name: '처진 눈', sex: 'f' }, { id: 'e_3', name: '눈웃음', sex: 'f' },
+  { id: 'e_4', name: '졸린 눈', sex: 'f' }, { id: 'e_5', name: '반짝이 별 눈', sex: 'f' }, { id: 'e_6', name: '시크한 눈', sex: 'f' },
+  { id: 'e_7', name: '초롱초롱 눈', sex: 'f' }, { id: 'e_8', name: '긴 속눈썹', sex: 'f' }, { id: 'e_9', name: '윙크', sex: 'f' },
+  { id: 'e_10', name: '촉촉한 눈', sex: 'f' }, { id: 'e_11', name: '그윽한 눈', sex: 'f' }, { id: 'e_12', name: '푸른 보석 눈', sex: 'f' },
+  { id: 'e_13', name: '날카로운 눈', sex: 'f' },
+  { id: 'e_m1', name: '푸른 눈', sex: 'm' },
 ];
 export const PX_NOSES = [
   { id: 'n_1', name: '오똑한 코' }, { id: 'n_2', name: '동글 코' }, { id: 'n_3', name: '또렷한 코' },

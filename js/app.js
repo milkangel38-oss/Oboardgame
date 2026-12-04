@@ -1465,7 +1465,7 @@ function openCloset() {
     } else if (closet.tab === 'eye') {
       body = `<h5>눈</h5><div class="cl-grid">
           <button class="cl-opt ${!av.eye ? 'on' : ''}" data-avs="eye" data-v=""><span class="cl-th">${avatarImg({ ...av, eye: '' }, wear, 'face')}</span><small>기본 눈</small></button>
-          ${EYES.map((e) => `<button class="cl-opt ${av.eye === e.id ? 'on' : ''}" data-avs="eye" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, eye: e.id }, wear, 'face')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
+          ${[...EYES].sort((x, y) => (y.sex === av.base) - (x.sex === av.base)).map((e) => `<button class="cl-opt ${av.eye === e.id ? 'on' : ''}" data-avs="eye" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, eye: e.id }, wear, 'face')}</span><i class="sx ${e.sex}">${SEX[e.sex]}</i><small>${esc(e.name)}</small></button>`).join('')}</div>`;
     } else if (closet.tab === 'nose') {
       body = `<h5>코</h5><div class="cl-grid">
           <button class="cl-opt ${!av.nose ? 'on' : ''}" data-avs="nose" data-v=""><span class="cl-th">${avatarImg({ ...av, nose: '' }, wear, 'face')}</span><small>기본 코</small></button>
