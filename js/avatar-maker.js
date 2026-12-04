@@ -267,7 +267,7 @@ const BGS = {
   bg_palace: (id, r) => `|<rect ${r} fill="#bfe0f0"/><path d="M-5 40 L105 40 L112 50 L-12 50Z" fill="#3a4a5a"/><path d="M-12 50 Q50 44 112 50" stroke="#2a3440" stroke-width="2.4" fill="none"/><rect x="0" y="50" width="100" height="50" fill="#c44a3a"/><path d="M14 50 L14 100 M34 50 L34 100 M66 50 L66 100 M86 50 L86 100" stroke="#8a2a22" stroke-width="3"/><path d="M0 54 L100 54" stroke="#3a8a6a" stroke-width="3"/>`,
 };
 // 그림 배경 (img/av/bg/*.png, 135칸 도트)
-const BG_PX = ['spring', 'beach', 'school', 'park', 'karaoke', 'hanok', 'army', 'police', 'xmas', 'kitchen', 'street', 'fire', 'ski', 'pool', 'hike', 'hawaii', 'soccer'];
+const BG_PX = ['spring', 'beach', 'school', 'park', 'karaoke', 'hanok', 'army', 'police', 'xmas', 'kitchen', 'street', 'fire', 'ski', 'pool', 'hike', 'hawaii', 'soccer', 'stars', 'fog'];
 const BG_DATA = {};
 for (const n of BG_PX) BGS['bg_px_' + n] = (id, r) => `|${BG_DATA[n] ? `<image href="${BG_DATA[n]}" ${r} preserveAspectRatio="none" style="image-rendering:pixelated"/>` : `<rect ${r} fill="#34418a"/>`}`;
 export const ITEM_ART = { ...Object.fromEntries(Object.keys(TOPS).map((k) => [k, 'top'])), ...Object.fromEntries(Object.keys(BGS).map((k) => [k, 'bg'])) };

@@ -65,6 +65,8 @@ export const SHOP_ITEMS = [
   { id: 'bg_px_hike', cat: 'bg', name: '등산로', price: 0, desc: '숲속 나무 계단', tag: 'NEW' },
   { id: 'bg_px_hawaii', cat: 'bg', name: '하와이', price: 0, desc: '노을 진 열대 해변', tag: 'NEW' },
   { id: 'bg_px_soccer', cat: 'bg', name: '축구장', price: 0, desc: '골대 앞 잔디밭', tag: 'NEW' },
+  { id: 'bg_px_stars', cat: 'bg', name: '별이 쏟아지는 밤', price: 0, desc: '은하수와 별똥별', tag: 'NEW' },
+  { id: 'bg_px_fog', cat: 'bg', name: '안개 낀 날', price: 0, desc: '안개 깔린 호숫가', tag: 'NEW' },
   // ── 테두리 ──
   { id: 'fr_jade', cat: 'frame', name: '비취 테두리', price: 20, desc: '은은하게 빛나는 푸른 옥' },
   { id: 'fr_ruby', cat: 'frame', name: '루비 테두리', price: 20, desc: '붉은 보석을 깎아 만든 테두리' },
