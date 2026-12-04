@@ -1435,6 +1435,7 @@ const AV_TABS = [
 ];
 const closet = { tab: 'base', draft: null, sex: '', hairOf: {} };
 const DEF_HAIR = { f: 'h_longblack', m: 'h_m_dandy' };
+const TC_PRESET = ['#1d1d22', '#f2f2f2', '#8a8f98', '#2b3a67', '#3d6fd9', '#5ec3e8', '#2f8f5b', '#9ccc65', '#f3d250', '#f08a3c', '#d93b3b', '#e86aa8', '#8e5bd6', '#7a4b2a', '#d8c3a5'];
 const pick = (L, sex, none) => { const l = L.filter((e) => e.sex === sex); return !l.length || Math.random() < none ? '' : l[Math.floor(Math.random() * l.length)].id; };
 function openCloset() {
   if (!user) return;
@@ -1508,6 +1509,14 @@ function openCloset() {
         body = `<h5>의상</h5><div class="cl-grid">
           <button class="cl-opt ${!av.top ? 'on' : ''}" data-avs="top" data-v=""><span class="cl-th">${avatarImg({ ...av, top: '' }, wear, 'full')}</span><small>기본 민소매</small></button>
           ${PX_TOPS.map((e) => `<button class="cl-opt ${av.top === e.id ? 'on' : ''}" data-avs="top" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, top: e.id }, wear, 'full')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
+        if (av.top) {
+          const c = av.tc || '#808080', [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+          body = `<h5>옷 색</h5><div class="cl-tc">
+            <div class="cl-sw tcs"><button class="cl-dot orig ${!av.tc ? 'on' : ''}" data-tc="" aria-label="원래 색">원래</button>${TC_PRESET.map((x) => `<button class="cl-dot ${av.tc === x ? 'on' : ''}" data-tc="${x}" style="--c:${x}" aria-label="옷 색"></button>`).join('')}</div>
+            <div class="cl-rgb"><label class="cl-pick"><input type="color" data-tcpick value="${c}"><span>🎨 직접 고르기</span></label>
+              ${[['r', 'R', r], ['g', 'G', g], ['b', 'B', b]].map(([k, t, v]) => `<label class="cl-sl ${k}"><b>${t}</b><input type="range" min="0" max="255" value="${v}" data-tcsl="${k}"><output>${v}</output></label>`).join('')}
+            </div></div>` + body;
+        }
       }
       const items = cat === 'top' ? [] : SHOP_ITEMS.filter((it) => it.cat === cat && (owned[it.id] || it.price === 0));
       const view = (id) => cat === 'frame' ? avatarF({ ...me(), frame: id || '' }, 'lg')
@@ -1533,9 +1542,26 @@ function openCloset() {
       </div>
     </div>`;
   };
+  const tcLive = (hex, full) => {
+    closet.draft = { ...closet.draft, tc: hex };
+    if (full) return draw();
+    const st = $m.querySelector('.cl-full'); if (st) st.innerHTML = avatarImg(closet.draft, wearOf(profile), 'full');
+    const pk = $m.querySelector('[data-tcpick]'); if (pk) pk.value = hex;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    $m.querySelectorAll('[data-tcsl]').forEach((el) => { const v = { r, g, b }[el.dataset.tcsl]; el.value = v; el.nextElementSibling.textContent = v; });
+  };
+  const slHex = () => '#' + ['r', 'g', 'b'].map((k) => Number($m.querySelector(`[data-tcsl="${k}"]`)?.value || 0).toString(16).padStart(2, '0')).join('');
+  $m.addEventListener('input', (e) => {
+    if (e.target.matches('[data-tcsl]')) tcLive(slHex(), false);
+    else if (e.target.matches('[data-tcpick]')) tcLive(e.target.value.toLowerCase(), false);
+  });
+  $m.addEventListener('change', (e) => {
+    if (e.target.matches('[data-tcsl]')) tcLive(slHex(), true);
+    else if (e.target.matches('[data-tcpick]')) tcLive(e.target.value.toLowerCase(), true);
+  });
   $m.addEventListener('click', async (e) => {
     if (e.target === $m || e.target.closest('[data-x]')) return close();
-    const t = e.target.closest('[data-tab],[data-av],[data-avs],[data-sexf],[data-wear],[data-unwear],[data-shopgo],[data-save],[data-rand]');
+    const t = e.target.closest('[data-tab],[data-av],[data-avs],[data-tc],[data-sexf],[data-wear],[data-unwear],[data-shopgo],[data-save],[data-rand]');
     if (!t) return;
     sfxTap();
     if (t.dataset.tab) { closet.tab = t.dataset.tab; const sc = $m.querySelector('.cl-panel'); draw(); if (sc) $m.querySelector('.cl-panel').scrollTop = 0; return; }
@@ -1547,6 +1573,7 @@ function openCloset() {
       draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
     }
     if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
+    if (t.dataset.tc !== undefined) { closet.draft = { ...closet.draft, tc: t.dataset.tc }; return draw(); }
     if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS.filter((h) => h.sex === base); closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: pick(EYES, base, 0.3), nose: pick(PX_NOSES, base, 0.4), mouth: pick(PX_MOUTHS, base, 0.3), sk: closet.draft.sk, top: closet.draft.top, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; closet.hairOf[base] = closet.draft.hair; closet.sex = base; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
