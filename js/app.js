@@ -5,7 +5,7 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
-import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS, HAIRS, PX_EYES as EYES, PX_NOSES, PX_MOUTHS, PX_FACES } from './avatar-maker.js';
+import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS, HAIRS, PX_EYES as EYES, PX_NOSES, PX_MOUTHS, PX_FACES, PX_TOPS } from './avatar-maker.js';
 import { TITLES, titleById, titleProgress, RARITY, TOUR_GAMES } from './titles.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
@@ -1504,7 +1504,11 @@ function openCloset() {
     } else {
       const cat = closet.tab;
       const eq = equipOf(profile);
-      if (cat === 'top') { body = '<p class="cl-soon">👕 새 도트 의상을 만들고 있어요. 곧 옷장과 상점에 들어와요!</p>'; }
+      if (cat === 'top') {
+        body = `<h5>의상</h5><div class="cl-grid">
+          <button class="cl-opt ${!av.top ? 'on' : ''}" data-avs="top" data-v=""><span class="cl-th">${avatarImg({ ...av, top: '' }, wear, 'full')}</span><small>기본 민소매</small></button>
+          ${PX_TOPS.map((e) => `<button class="cl-opt ${av.top === e.id ? 'on' : ''}" data-avs="top" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, top: e.id }, wear, 'full')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
+      }
       const items = cat === 'top' ? [] : SHOP_ITEMS.filter((it) => it.cat === cat && (owned[it.id] || it.price === 0));
       const view = (id) => cat === 'frame' ? avatarF({ ...me(), frame: id || '' }, 'lg')
         : cat === 'bubble' ? `<span class="bub${bubCls({ bubble: id })}">안녕!</span>`
@@ -1543,7 +1547,7 @@ function openCloset() {
       draw(); $m.querySelector('.cl-panel').scrollTop = sc; return;
     }
     if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
-    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS.filter((h) => h.sex === base); closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: pick(EYES, base, 0.3), nose: pick(PX_NOSES, base, 0.4), mouth: pick(PX_MOUTHS, base, 0.3), sk: closet.draft.sk, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; closet.hairOf[base] = closet.draft.hair; closet.sex = base; return draw(); }
+    if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS.filter((h) => h.sex === base); closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: pick(EYES, base, 0.3), nose: pick(PX_NOSES, base, 0.4), mouth: pick(PX_MOUTHS, base, 0.3), sk: closet.draft.sk, top: closet.draft.top, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; closet.hairOf[base] = closet.draft.hair; closet.sex = base; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }
       return draw();

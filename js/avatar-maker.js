@@ -78,8 +78,12 @@ export const SK = ['#fff3ea', '#fde4d2', '#f9d7be', '#e8b48f', '#c98a5e', '#9a64
   '#f6b3b0', '#e08584', '#f9c99c', '#eda66a', '#f8e7a2', '#e6cc6c', '#bfe6ab', '#8ccb7e',
   '#b0d3f3', '#7eaee0', '#b3b3ec', '#8686d2', '#dcb9f0', '#b78cd8'];
 export const SK_DEF = 2;
+// 도트 의상(여자·남자 공용 몸통)
+export const PX_TOPS = [
+  { id: 'c_suit_b', name: '쓰리피스 수트(검정)' }, { id: 'c_kor', name: '붉은 국대 유니폼' }, { id: 'c_school', name: '조끼 교복' },
+];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC, sk: SK };
-export const AV_DEFAULT = { v: 2, base: 'm', hair: 'h_m_dandy', hc: 0, eye: '', nose: '', mouth: '', face: '', sk: 2 };
+export const AV_DEFAULT = { v: 2, base: 'm', hair: 'h_m_dandy', hc: 0, eye: '', nose: '', mouth: '', face: '', sk: 2, top: '' };
 export const WEAR_SLOTS = ['top', 'bg'];
 export function cleanAv(av) {
   const base = av?.v === 2 && (av.base === 'f' || av.base === 'm') ? av.base : AV_DEFAULT.base;
@@ -87,7 +91,7 @@ export function cleanAv(av) {
   const n = Number(av?.hc);
   const eye = av?.v === 2 && PX_EYES.some((e) => e.id === av.eye) ? av.eye : '';
   const nose = av?.v === 2 && PX_NOSES.some((e) => e.id === av.nose) ? av.nose : '';
-  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye, nose, mouth: av?.v === 2 && PX_MOUTHS.some((e) => e.id === av.mouth) ? av.mouth : '', face: av?.v === 2 && PX_FACES.some((e) => e.id === av.face) ? av.face : '', sk: Number.isInteger(av?.sk) && av.sk >= 0 && av.sk < SK.length ? av.sk : SK_DEF };
+  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye, nose, mouth: av?.v === 2 && PX_MOUTHS.some((e) => e.id === av.mouth) ? av.mouth : '', face: av?.v === 2 && PX_FACES.some((e) => e.id === av.face) ? av.face : '', sk: Number.isInteger(av?.sk) && av.sk >= 0 && av.sk < SK.length ? av.sk : SK_DEF, top: av?.v === 2 && PX_TOPS.some((e) => e.id === av.top) ? av.top : '' };
 }
 
 export function shade(hex, a) {
@@ -273,7 +277,7 @@ async function loadPx(name, url) {
 }
 export async function loadAvatarAssets() {
   if (PXA.ready) return;
-  await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`)), ...PX_EYES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_NOSES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_MOUTHS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_FACES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`))]);
+  await Promise.all([loadPx('base_f', '/img/av/base_f.png'), loadPx('base_m', '/img/av/base_m.png'), ...HAIRS.map((h) => loadPx(h.id, `/img/av/items/${h.id}.png`)), ...PX_EYES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_NOSES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_MOUTHS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_FACES.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`)), ...PX_TOPS.map((e) => loadPx(e.id, `/img/av/items/${e.id}.png`))]);
   // 헤어마다: 밝기 범위(명암 살리기) + 리본·머리끈 같은 장식(머리 색과 다른 선명한 색)은 원래 색 그대로
   const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
   for (const h of HAIRS) {
@@ -319,7 +323,7 @@ export async function loadAvatarAssets() {
 export const avatarReady = () => PXA.ready;
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 function compose(av) {
-  const key = `${av.base}|${av.hair}|${av.hc}|${av.eye}|${av.nose}|${av.mouth}|${av.face}|${av.sk}`;
+  const key = `${av.base}|${av.hair}|${av.hc}|${av.eye}|${av.nose}|${av.mouth}|${av.face}|${av.sk}|${av.top}`;
   if (PXA.comp.has(key)) return PXA.comp.get(key);
   const b = PXA.img['base_' + av.base];
   const out = new ImageData(new Uint8ClampedArray(b.data), b.width, b.height);
@@ -336,6 +340,8 @@ function compose(av) {
       }
     }
   }
+  const tp = av.top && PXA.img[av.top];   // 의상: 피부색 바꾼 뒤, 머리카락 아래
+  if (tp) { const d = tp.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 1) o[i + 3] = 0; else if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } }
   const h = av.hair && PXA.img[av.hair];
   if (h) {
     const d = h.data, cdf = PXA.range[av.hair], lum = PXA.lum[av.hair];
