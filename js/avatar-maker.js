@@ -53,15 +53,19 @@ export const PX_EYES = [
   { id: 'e_13', name: '날카로운 눈', sex: 'f' },
   { id: 'e_m1', name: '푸른 눈', sex: 'm' }, { id: 'e_m2', name: '날렵한 회색 눈', sex: 'm' },
   { id: 'e_m3', name: '청록 눈', sex: 'm' }, { id: 'e_m4', name: '동글 갈색 눈', sex: 'm' },
+  { id: 'e_m5', name: '무쌍 눈', sex: 'm' }, { id: 'e_m6', name: '나른한 눈', sex: 'm' }, { id: 'e_m7', name: '또렷한 눈', sex: 'm' },
+  { id: 'e_m8', name: '무심한 눈', sex: 'm' }, { id: 'e_m9', name: '부드러운 눈', sex: 'm' }, { id: 'e_m10', name: '장난꾸러기 눈', sex: 'm' },
+  { id: 'e_m11', name: '피곤한 눈', sex: 'm' },
 ];
 export const PX_NOSES = [
-  { id: 'n_1', name: '오똑한 코' }, { id: 'n_2', name: '동글 코' }, { id: 'n_3', name: '또렷한 코' },
-  { id: 'n_4', name: '선 코' }, { id: 'n_5', name: '콧대 코' },
+  { id: 'n_1', name: '오똑한 코', sex: 'f' }, { id: 'n_2', name: '동글 코', sex: 'f' }, { id: 'n_3', name: '또렷한 코', sex: 'f' },
+  { id: 'n_4', name: '선 코', sex: 'f' }, { id: 'n_5', name: '콧대 코', sex: 'f' },
 ];
 export const PX_MOUTHS = [
-  { id: 'm_1', name: '미소 입술' }, { id: 'm_2', name: '도톰한 입술' }, { id: 'm_3', name: '앵두 입술' },
-  { id: 'm_4', name: '헤 웃는 입' }, { id: 'm_5', name: '새침한 입' }, { id: 'm_6', name: '누드 입술' },
-  { id: 'm_7', name: '코랄 입술' }, { id: 'm_8', name: '뽀뽀 입술' },
+  { id: 'm_1', name: '미소 입술', sex: 'f' }, { id: 'm_2', name: '도톰한 입술', sex: 'f' }, { id: 'm_3', name: '앵두 입술', sex: 'f' },
+  { id: 'm_4', name: '헤 웃는 입', sex: 'f' }, { id: 'm_5', name: '새침한 입', sex: 'f' }, { id: 'm_6', name: '누드 입술', sex: 'f' },
+  { id: 'm_7', name: '코랄 입술', sex: 'f' }, { id: 'm_8', name: '뽀뽀 입술', sex: 'f' },
+  { id: 'm_m1', name: '미소', sex: 'm' },
 ];
 export const PX_FACES = [
   { id: 'f_3', name: '계란형' },

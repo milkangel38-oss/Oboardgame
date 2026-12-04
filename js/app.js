@@ -1469,11 +1469,11 @@ function openCloset() {
     } else if (closet.tab === 'nose') {
       body = `<h5>코</h5><div class="cl-grid">
           <button class="cl-opt ${!av.nose ? 'on' : ''}" data-avs="nose" data-v=""><span class="cl-th">${avatarImg({ ...av, nose: '' }, wear, 'face')}</span><small>기본 코</small></button>
-          ${PX_NOSES.map((e) => `<button class="cl-opt ${av.nose === e.id ? 'on' : ''}" data-avs="nose" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, nose: e.id }, wear, 'face')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
+          ${[...PX_NOSES].sort((x, y) => (y.sex === av.base) - (x.sex === av.base)).map((e) => `<button class="cl-opt ${av.nose === e.id ? 'on' : ''}" data-avs="nose" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, nose: e.id }, wear, 'face')}</span><i class="sx ${e.sex}">${SEX[e.sex]}</i><small>${esc(e.name)}</small></button>`).join('')}</div>`;
     } else if (closet.tab === 'mouth') {
       body = `<h5>입</h5><div class="cl-grid">
           <button class="cl-opt ${!av.mouth ? 'on' : ''}" data-avs="mouth" data-v=""><span class="cl-th">${avatarImg({ ...av, mouth: '' }, wear, 'face')}</span><small>기본 입</small></button>
-          ${PX_MOUTHS.map((e) => `<button class="cl-opt ${av.mouth === e.id ? 'on' : ''}" data-avs="mouth" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, mouth: e.id }, wear, 'face')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
+          ${[...PX_MOUTHS].sort((x, y) => (y.sex === av.base) - (x.sex === av.base)).map((e) => `<button class="cl-opt ${av.mouth === e.id ? 'on' : ''}" data-avs="mouth" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, mouth: e.id }, wear, 'face')}</span><i class="sx ${e.sex}">${SEX[e.sex]}</i><small>${esc(e.name)}</small></button>`).join('')}</div>`;
     } else if (closet.tab === 'face') {
       body = `<h5>얼굴형</h5><div class="cl-grid">
           <button class="cl-opt ${!av.face ? 'on' : ''}" data-avs="face" data-v=""><span class="cl-th">${avatarImg({ ...av, face: '' }, wear, 'bust')}</span><small>기본 얼굴</small></button>
