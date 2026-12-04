@@ -10,6 +10,7 @@
 //        아무도 못 맞히면 출제자가 1차 1점·2차 2점·3차 3점 → 다음 차 (최대 3차)
 //  2라운드는 모든 점수 2배. 시간 안에 힌트를 하나도 안 내거나 답을 안 내면 -1점.
 import { HW_WORDS } from './hiddenword-words.js';
+import { HW_NEAR } from './hiddenword-near.js';
 
 export const MIN_P = 2, MAX_P = 8;
 export const ENVELOPES = 8;
@@ -35,6 +36,10 @@ export function localScore(word, hint) {
 }
 export function localNear(word, avoid = []) {
   const bad = new Set([...avoid.map(norm), norm(word)]);
+  // 1) 미리 골라 둔 '아주 가까운 말' (치마 → 스커트·원피스 …)
+  const list = (HW_NEAR[word] || []).filter((w) => !bad.has(w) && !w.includes(word) && !word.includes(w));
+  if (list.length) return { w: list[0], s: r1(98.5 - (HW_NEAR[word].indexOf(list[0])) * 1.1), curated: true };
+  // 2) 목록에 없을 때만 예전 방식 (테스트 표시)
   const pool = HW_WORDS.filter((w) => !bad.has(w) && !w.includes(word) && !word.includes(w));
   const w = pool[hash(word) % pool.length];
   return { w, s: r1(95 + (hash(`${word}~`) % 50) / 10) };
@@ -113,7 +118,7 @@ function endHints(s, ai, now) {
   if (!stageHints(s).length) { scores = { ...scores, [setter]: scores[setter] - 1 }; log = [...log, { r: s.round, t: `${s.stage}차 힌트를 하나도 안 내서 출제자 -1점`, u: setter }]; }
   if (!stageHints(s).some((h) => h.s >= STOP_SCORE)) {
     const near = ai?.near && ai.word === s.hidden[setter] ? ai.near : localNear(s.hidden[setter], [...totalHinted(s)]);
-    hints = [...hints, { w: near.w, s: Math.max(95, r1(near.s)), stage: s.stage, near: true, test: !!ai?.test || !ai?.near }];
+    hints = [...hints, { w: near.w, s: Math.max(95, r1(near.s)), stage: s.stage, near: true, test: !near.curated && (!!ai?.test || !ai?.near) }];
   }
   return { ...s, hints, scores, log, phase: 'guess', guesses: {}, deadline: now + GUESS_MS };
 }

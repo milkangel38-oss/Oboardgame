@@ -78,6 +78,7 @@ async function near(word, avoid) {
     const w = String(j.word || '').replace(/\s+/g, '');
     if (!HANGUL.test(w) || bad.has(w) || w.includes(word) || word.includes(w)) { bad.add(w); continue; }
     const s = (await score(word, w)).score;
+    if (s < 90) { bad.add(w); continue; }          // AI가 고른 말도 실제 점수가 낮으면 버려요
     return { w, s: Math.min(99.9, Math.max(s, 95)) }; // 공개 단어는 95 이상으로
   }
   return null;
@@ -93,8 +94,13 @@ async function askAI(req, localAI) {
     else Object.assign(out, await score(req.word, req.hint));
   }
   if (req.near && !(out.score >= 95)) {
-    const n = await near(req.word, req.near.avoid || []);
-    if (n) out.near = n; else { const l = localAI({ word: req.word, near: req.near }); out.near = l.near; out.test = true; }
+    // 미리 골라 둔 가까운 말이 있으면 그걸 써요 (빠르고 엉뚱한 단어가 안 나와요)
+    const l = localAI({ word: req.word, near: req.near }).near;
+    if (l?.curated) out.near = l;
+    else {
+      let n = null; try { n = await near(req.word, req.near.avoid || []); } catch {}
+      if (n) out.near = n; else { out.near = l; out.test = true; }
+    }
   }
   return out;
 }
