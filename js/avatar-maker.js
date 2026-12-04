@@ -398,14 +398,29 @@ function compose(av) {
   const hatIm = av.top && PX_TOPS.find((t) => t.id === av.top)?.hat && PXA.img[av.top + '_h'];
   if (hatIm) {
     const hd = hatIm.data, W = hatIm.width, bot = new Int16Array(W).fill(-1);
-    for (let y = 0; y < 60; y++) for (let x = 0; x < W; x++) if (hd[(y * W + x) * 4 + 3] > 1) bot[x] = y;
-    const cols = [...bot.keys()].filter((x) => bot[x] >= 0), side = cols.length ? [...cols.slice(0, 3), ...cols.slice(-3)] : [];
-    const brim = side.length ? Math.min(...side.map((x) => bot[x])) : 0;
-    const hd2 = h ? h.data : null;
-    if (hd2) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4; if (hd2[i + 3] < 2) continue;
-      const x0 = cols[0] ?? 0, x1 = cols[cols.length - 1] ?? 0;
-      if (bot[x] >= 0 ? y < bot[x] : (x >= x0 - 9 && x <= x1 + 9 && y < brim - 2)) { o[i] = b.data[i]; o[i + 1] = b.data[i + 1]; o[i + 2] = b.data[i + 2]; o[i + 3] = b.data[i + 3]; }
+    // 모자 밑단: 맨 위부터 끊김 없이 이어진 모자 부분의 끝 (아래쪽 끈·장식 점은 제외)
+    for (let x = 0; x < W; x++) { let y = 0; while (y < 60 && hd[(y * W + x) * 4 + 3] < 2) y++; if (y >= 60) continue; let last = y, gap = 0;
+      for (; y < 60; y++) { if (hd[(y * W + x) * 4 + 3] > 1) { last = y; gap = 0; } else if (++gap > 2) break; } bot[x] = last; }
+    const cols = [...bot.keys()].filter((x) => bot[x] >= 0);
+    const x0 = cols[0] ?? 0, x1 = cols[cols.length - 1] ?? 0;
+    const top = new Int16Array(W).fill(-1); for (const x of cols) for (let y = 0; y < 60; y++) if (hd[(y * W + x) * 4 + 3] > 1) { top[x] = y; break; }
+    const brim = cols.length ? Math.min(bot[x0], bot[x1]) : 0;
+    const hd2 = h ? h.data : null, isH = (x, y) => hd2[(y * W + x) * 4 + 3] > 1;
+    if (hd2) for (let x = 0; x < W; x++) {
+      if (bot[x] >= 0) {   // 모자 칸: 모자보다 위로 솟은 머리카락만 지워요 (모자 속 틈으로는 머리가 보이게)
+        for (let y = 0; y < top[x]; y++) { const i = (y * W + x) * 4; if (hd2[i + 3] > 1) { o[i] = b.data[i]; o[i + 1] = b.data[i + 1]; o[i + 2] = b.data[i + 2]; o[i + 3] = b.data[i + 3]; } }
+        continue;
+      }
+      if (x < x0 - 14 || x > x1 + 14) continue;
+      // 모자 옆: 모자 가장자리 높이보다 위로 솟은 머리, 그리고 아래로 이어지지 않고 혼자 튀어나온 머리만 지워요
+      const edgeTop = x < x0 ? top[x0] + Math.round((bot[x0] - top[x0]) * 0.55) : top[x1] + Math.round((bot[x1] - top[x1]) * 0.55);
+      let run = false; for (let y = brim; y >= 0; y--) { if (!isH(x, y)) break; if (y === brim) run = true; }
+      for (let y = 0; y < Math.max(brim, edgeTop); y++) {
+        const i = (y * W + x) * 4; if (hd2[i + 3] < 2) continue;
+        let keep = y >= edgeTop && run && isH(x, brim);
+        if (keep) for (let yy = y; yy <= brim; yy++) if (!isH(x, yy)) { keep = false; break; }
+        if (!keep) { o[i] = b.data[i]; o[i + 1] = b.data[i + 1]; o[i + 2] = b.data[i + 2]; o[i + 3] = b.data[i + 3]; }
+      }
     }
     for (let i = 0; i < hd.length; i += 4) if (hd[i + 3] > 1) { o[i] = hd[i]; o[i + 1] = hd[i + 1]; o[i + 2] = hd[i + 2]; o[i + 3] = 255; }
   }

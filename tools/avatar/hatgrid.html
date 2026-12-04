@@ -1,0 +1,7 @@
+<!doctype html><html><body style="margin:0;background:#222;display:flex;flex-wrap:wrap;gap:1px;width:1300px"><script type="module">
+import { avatarSvg, loadAvatarAssets, HAIRS, PX_TOPS } from './js/avatar-maker.js';
+await loadAvatarAssets();
+const hats=PX_TOPS.filter(t=>t.hat).map(t=>t.id); const sex=new URLSearchParams(location.search).get('s')||'f';
+let h='';for(const hr of HAIRS.filter(x=>x.sex===sex)) for(const t of hats) h+=`<div style="width:118px;height:118px">${avatarSvg({v:2,base:sex,hair:hr.id,hc:15,top:t},'card')}</div>`;
+document.body.innerHTML=h;
+</script></body></html>
