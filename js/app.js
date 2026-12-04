@@ -5,7 +5,7 @@ import * as R from './room-logic.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { summarize, gameRecord, tierOf, AVATAR_PRESETS, GARNET } from './profile.js';
 import { SHOP_CATS, SHOP_ITEMS, itemById, equipOf } from './shop-items.js';
-import { avatarImg, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS, HAIRS, PX_EYES as EYES, PX_NOSES, PX_MOUTHS, PX_FACES, PX_TOPS } from './avatar-maker.js';
+import { avatarImg, hcHex, skHex, itemImg, loadWearImages, cleanAv, AV_OPTS, AV_DEFAULT, WEAR_SLOTS, HAIRS, PX_EYES as EYES, PX_NOSES, PX_MOUTHS, PX_FACES, PX_TOPS } from './avatar-maker.js';
 import { TITLES, titleById, titleProgress, RARITY, TOUR_GAMES } from './titles.js';
 import { charSvg, charName } from './avatars.js';
 import { censor } from './badwords.js';
@@ -539,7 +539,7 @@ function renderLobby() {
           <a class="pt-shop" href="#/shop" data-shop title="인장으로 꾸미기 아이템을 사요">${SHOP_SVG}<b>상점</b></a></span>
         <a class="pt-logo" href="#/" data-home aria-label="O게임 메인 화면"><img src="/img/seal-64.webp" alt=""><span>O게임</span></a>
         ${!authed ? `<span class="pt-me">${installCta()}<button class="pt-btn pt-loginbtn" data-login>로그인</button></span>` : `<span class="pt-me">
-          <button class="pt-btn pt-myinfo" data-sheet="profile" title="내 정보 · 아바타 · 전적">${avatar(my, 'sm')}내 정보</button>
+          <button class="pt-btn pt-myinfo" data-sheet="profile" title="내 정보 · 아바타 · 전적">내 정보</button>
           <button class="pt-btn gold" data-code>초대 코드</button>
           ${installCta()}<button class="pt-btn icon" data-hmenu aria-label="메뉴"><span class="fr-badge" data-frbadge hidden></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </span>`}
@@ -605,8 +605,6 @@ function renderLobby() {
     onProf = () => {
       const t = summarize(profile), m2 = me();
       const $s = $p.querySelector('[data-seal]'); if ($s) $s.textContent = t.garnets;
-      const $pf = $p.querySelector('.pt-myinfo');
-      if ($pf && m2) { $pf.querySelector('.avatar')?.remove(); $pf.insertAdjacentHTML('afterbegin', avatar(m2, 'sm')); }
       if (nickEdit === null) drawProfile();
       refreshGameRecords();
     };
@@ -1435,6 +1433,10 @@ const AV_TABS = [
 ];
 const closet = { tab: 'base', draft: null, sex: '', hairOf: {} };
 const DEF_HAIR = { f: 'h_longblack', m: 'h_m_dandy' };
+// 코디 저장: 이 기기에 내 꾸미기를 8개까지 보관해요
+const lookKey = () => `ob_looks_${user?.uid || 'guest'}`;
+const looks = () => { try { return (JSON.parse(localStorage.getItem(lookKey()) || '[]') || []).map(cleanAv); } catch { return []; } };
+const setLooks = (l) => { try { localStorage.setItem(lookKey(), JSON.stringify(l.slice(0, 8))); } catch {} };
 const TC_PRESET = ['#1d1d22', '#f2f2f2', '#8a8f98', '#2b3a67', '#3d6fd9', '#5ec3e8', '#2f8f5b', '#9ccc65', '#f3d250', '#f08a3c', '#d93b3b', '#e86aa8', '#8e5bd6', '#7a4b2a', '#d8c3a5'];
 const pick = (L, sex, none) => { const l = L.filter((e) => e.sex === sex); return !l.length || Math.random() < none ? '' : l[Math.floor(Math.random() * l.length)].id; };
 function openCloset() {
@@ -1459,6 +1461,9 @@ function openCloset() {
     const thumb = (over, w = wear, mode = 'face') => `<span class="cl-th">${avatarImg({ ...av, ...over }, w, mode)}</span>`;
     const opt = (key, i, label, body) => `<button class="cl-opt ${av[key] === i ? 'on' : ''}" data-av="${key}" data-v="${i}" title="${esc(label)}">${body}<small>${esc(label)}</small></button>`;
     let body = '';
+    const rgbBox = (key, hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      return `<div class="cl-rgb"><label class="cl-pick"><input type="color" data-ck="${key}" data-tcpick value="${hex}"><span>🎨 직접 고르기</span></label>
+        ${[['r', 'R', r], ['g', 'G', g], ['b', 'B', b]].map(([k, t, v]) => `<label class="cl-sl ${k}"><b>${t}</b><input type="range" min="0" max="255" value="${v}" data-ck="${key}" data-tcsl="${k}"><output>${v}</output></label>`).join('')}</div>`; };
     const sexf = () => `<span class="cl-sexf">${[['', '전체'], ['f', '♀ 여자'], ['m', '♂ 남자']].map(([k, t]) => `<button class="${closet.sex === k ? 'on' : ''}" data-sexf="${k}">${t}</button>`).join('')}</span>`;
     const featTab = (key, title, LIST) => {
       const list = LIST.filter((e) => !closet.sex || e.sex === closet.sex);
@@ -1480,13 +1485,13 @@ function openCloset() {
     } else if (closet.tab === 'mouth') {
       body = featTab('mouth', '입', PX_MOUTHS);
     } else if (closet.tab === 'face') {
-      body = `<h5>피부색</h5><div class="cl-sw two sk">${[0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15, 17, 19, 8, 10, 12, 14, 16, 18, 20].map((i) => `<button class="cl-dot ${av.sk === i ? 'on' : ''}" data-av="sk" data-v="${i}" style="--c:${AV_OPTS.sk[i]}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>
+      body = `<h5>피부색</h5><div class="cl-sw two sk">${[0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15, 17, 19, 8, 10, 12, 14, 16, 18, 20].map((i) => `<button class="cl-dot ${av.sk === i ? 'on' : ''}" data-av="sk" data-v="${i}" style="--c:${AV_OPTS.sk[i]}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>${rgbBox('sk', skHex(av))}
         <h5>얼굴형</h5><div class="cl-grid">
           <button class="cl-opt ${!av.face ? 'on' : ''}" data-avs="face" data-v=""><span class="cl-th">${avatarImg({ ...av, face: '' }, wear, 'bust')}</span><small>기본 얼굴</small></button>
           ${PX_FACES.map((e) => `<button class="cl-opt ${av.face === e.id ? 'on' : ''}" data-avs="face" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, face: e.id }, wear, 'bust')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
     } else if (closet.tab === 'hair') {
       const list = HAIRS.filter((h) => !closet.sex || h.sex === closet.sex);
-      body = `<h5>머리색</h5><div class="cl-sw two hc">${AV_OPTS.hc.map((c, i) => `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>
+      body = `<h5>머리색</h5><div class="cl-sw two hc">${AV_OPTS.hc.map((c, i) => `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>${rgbBox('hc', hcHex(av))}
         <h5 class="cl-h5row">헤어스타일 ${sexf()}</h5>
         <div class="cl-grid">
           <button class="cl-opt ${!av.hair ? 'on' : ''}" data-avs="hair" data-v=""><span class="cl-th">${avatarImg({ ...av, hair: '' }, wear, 'bust')}</span><small>민머리</small></button>
@@ -1513,9 +1518,7 @@ function openCloset() {
           const c = av.tc || '#808080', [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
           body = `<h5>옷 색</h5><div class="cl-tc">
             <div class="cl-sw tcs"><button class="cl-dot orig ${!av.tc ? 'on' : ''}" data-tc="" aria-label="원래 색">원래</button>${TC_PRESET.map((x) => `<button class="cl-dot ${av.tc === x ? 'on' : ''}" data-tc="${x}" style="--c:${x}" aria-label="옷 색"></button>`).join('')}</div>
-            <div class="cl-rgb"><label class="cl-pick"><input type="color" data-tcpick value="${c}"><span>🎨 직접 고르기</span></label>
-              ${[['r', 'R', r], ['g', 'G', g], ['b', 'B', b]].map(([k, t, v]) => `<label class="cl-sl ${k}"><b>${t}</b><input type="range" min="0" max="255" value="${v}" data-tcsl="${k}"><output>${v}</output></label>`).join('')}
-            </div></div>` + body;
+            ${rgbBox('tc', c)}</div>` + body;
         }
       }
       const items = cat === 'top' ? [] : SHOP_ITEMS.filter((it) => it.cat === cat && (owned[it.id] || it.price === 0));
@@ -1534,7 +1537,9 @@ function openCloset() {
       <div class="cl-body">
         <div class="cl-stage"><span class="cl-full">${avatarImg(av, wear, 'full')}</span>
           <div class="cl-btns"><button class="cl-save" data-save ${dirty() ? '' : 'disabled'}>💾 저장</button><button class="cl-shop" data-shopgo="">🛒 상점</button></div>
-          <button class="cl-rand" data-rand>🎲 랜덤 꾸미기</button></div>
+          <button class="cl-rand" data-rand>🎲 랜덤 꾸미기</button>
+          <button class="cl-keep" data-keep>📌 코디 저장하기</button>
+          ${looks().length ? `<div class="cl-looks">${looks().map((l, i) => `<span class="cl-look"><button data-look="${i}" title="이 코디 입기">${avatarImg(l, wear, 'card')}</button><i data-lookdel="${i}" title="지우기">×</i></span>`).join('')}</div>` : '<p class="cl-looks-tip">마음에 드는 꾸미기를 저장해 두고 언제든 다시 입어 보세요 (최대 8개)</p>'}</div>
         <div class="cl-side">
           <nav class="cl-tabs">${AV_TABS.map((t) => `<button class="${closet.tab === t.id ? 'on' : ''}" data-tab="${t.id}"><i>${t.icon}</i>${t.name}</button>`).join('')}</nav>
           <div class="cl-panel">${body}</div>
@@ -1542,26 +1547,28 @@ function openCloset() {
       </div>
     </div>`;
   };
-  const tcLive = (hex, full) => {
-    closet.draft = { ...closet.draft, tc: hex };
+  const tcLive = (key, hex, full) => {
+    closet.draft = { ...closet.draft, [key]: hex };
     if (full) return draw();
     const st = $m.querySelector('.cl-full'); if (st) st.innerHTML = avatarImg(closet.draft, wearOf(profile), 'full');
-    const pk = $m.querySelector('[data-tcpick]'); if (pk) pk.value = hex;
+    const pk = $m.querySelector(`[data-tcpick][data-ck="${key}"]`); if (pk) pk.value = hex;
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    $m.querySelectorAll('[data-tcsl]').forEach((el) => { const v = { r, g, b }[el.dataset.tcsl]; el.value = v; el.nextElementSibling.textContent = v; });
+    $m.querySelectorAll(`[data-tcsl][data-ck="${key}"]`).forEach((el) => { const v = { r, g, b }[el.dataset.tcsl]; el.value = v; el.nextElementSibling.textContent = v; });
   };
-  const slHex = () => '#' + ['r', 'g', 'b'].map((k) => Number($m.querySelector(`[data-tcsl="${k}"]`)?.value || 0).toString(16).padStart(2, '0')).join('');
+  const slHex = (key) => '#' + ['r', 'g', 'b'].map((k) => Number($m.querySelector(`[data-ck="${key}"][data-tcsl="${k}"]`)?.value || 0).toString(16).padStart(2, '0')).join('');
   $m.addEventListener('input', (e) => {
-    if (e.target.matches('[data-tcsl]')) tcLive(slHex(), false);
-    else if (e.target.matches('[data-tcpick]')) tcLive(e.target.value.toLowerCase(), false);
+    const k = e.target.dataset.ck;
+    if (e.target.matches('[data-tcsl]')) tcLive(k, slHex(k), false);
+    else if (e.target.matches('[data-tcpick]')) tcLive(k, e.target.value.toLowerCase(), false);
   });
   $m.addEventListener('change', (e) => {
-    if (e.target.matches('[data-tcsl]')) tcLive(slHex(), true);
-    else if (e.target.matches('[data-tcpick]')) tcLive(e.target.value.toLowerCase(), true);
+    const k = e.target.dataset.ck;
+    if (e.target.matches('[data-tcsl]')) tcLive(k, slHex(k), true);
+    else if (e.target.matches('[data-tcpick]')) tcLive(k, e.target.value.toLowerCase(), true);
   });
   $m.addEventListener('click', async (e) => {
     if (e.target === $m || e.target.closest('[data-x]')) return close();
-    const t = e.target.closest('[data-tab],[data-av],[data-avs],[data-tc],[data-sexf],[data-wear],[data-unwear],[data-shopgo],[data-save],[data-rand]');
+    const t = e.target.closest('[data-tab],[data-av],[data-avs],[data-tc],[data-keep],[data-look],[data-lookdel],[data-sexf],[data-wear],[data-unwear],[data-shopgo],[data-save],[data-rand]');
     if (!t) return;
     sfxTap();
     if (t.dataset.tab) { closet.tab = t.dataset.tab; const sc = $m.querySelector('.cl-panel'); draw(); if (sc) $m.querySelector('.cl-panel').scrollTop = 0; return; }
@@ -1574,6 +1581,9 @@ function openCloset() {
     }
     if (t.dataset.sexf !== undefined) { closet.sex = t.dataset.sexf; return draw(); }
     if (t.dataset.tc !== undefined) { closet.draft = { ...closet.draft, tc: t.dataset.tc }; return draw(); }
+    if (t.dataset.keep !== undefined) { const l = looks(); if (l.length >= 8) { toast('코디는 8개까지 저장돼요. 하나를 지운 뒤 저장해 주세요'); return; } setLooks([...l, closet.draft]); toast('📌 코디를 저장했어요'); return draw(); }
+    if (t.dataset.lookdel !== undefined) { const l = looks(); l.splice(Number(t.dataset.lookdel), 1); setLooks(l); return draw(); }
+    if (t.dataset.look !== undefined) { const l = looks()[Number(t.dataset.look)]; if (l) { closet.draft = l; closet.hairOf[l.base] = l.hair; closet.sex = l.base; toast('코디를 입혔어요. 💾 저장을 눌러야 게임에도 보여요'); } return draw(); }
     if (t.dataset.rand !== undefined) { const base = Math.random() < 0.5 ? 'f' : 'm'; const hs = HAIRS.filter((h) => h.sex === base); closet.draft = { v: 2, base, hair: hs[Math.floor(Math.random() * hs.length)]?.id || '', hc: Math.floor(Math.random() * AV_OPTS.hc.length), eye: pick(EYES, base, 0.3), nose: pick(PX_NOSES, base, 0.4), mouth: pick(PX_MOUTHS, base, 0.3), sk: closet.draft.sk, top: closet.draft.top, face: Math.random() < 0.4 ? '' : PX_FACES[Math.floor(Math.random() * PX_FACES.length)].id }; closet.hairOf[base] = closet.draft.hair; closet.sex = base; return draw(); }
     if (t.dataset.save !== undefined) {
       try { await backend.saveProfile(user.uid, { av: closet.draft }); toast('아바타를 저장했어요! ✨'); sfxCoins(3); } catch (err) { toast('저장하지 못했어요: ' + err.message); }

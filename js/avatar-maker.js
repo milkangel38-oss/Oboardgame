@@ -93,7 +93,7 @@ export function cleanAv(av) {
   const n = Number(av?.hc);
   const eye = av?.v === 2 && PX_EYES.some((e) => e.id === av.eye) ? av.eye : '';
   const nose = av?.v === 2 && PX_NOSES.some((e) => e.id === av.nose) ? av.nose : '';
-  return { v: 2, base, hair, hc: av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye, nose, mouth: av?.v === 2 && PX_MOUTHS.some((e) => e.id === av.mouth) ? av.mouth : '', face: av?.v === 2 && PX_FACES.some((e) => e.id === av.face) ? av.face : '', sk: Number.isInteger(av?.sk) && av.sk >= 0 && av.sk < SK.length ? av.sk : SK_DEF, top: av?.v === 2 && PX_TOPS.some((e) => e.id === av.top) ? av.top : '', tc: typeof av?.tc === 'string' && /^#[0-9a-f]{6}$/i.test(av.tc) ? av.tc.toLowerCase() : '' };
+  return { v: 2, base, hair, hc: av?.v === 2 && typeof av.hc === 'string' && /^#[0-9a-f]{6}$/i.test(av.hc) ? av.hc.toLowerCase() : av?.v === 2 && Number.isInteger(n) && n >= 0 && n < HC.length ? n : 0, eye, nose, mouth: av?.v === 2 && PX_MOUTHS.some((e) => e.id === av.mouth) ? av.mouth : '', face: av?.v === 2 && PX_FACES.some((e) => e.id === av.face) ? av.face : '', sk: typeof av?.sk === 'string' && /^#[0-9a-f]{6}$/i.test(av?.sk) ? av.sk.toLowerCase() : Number.isInteger(av?.sk) && av.sk >= 0 && av.sk < SK.length ? av.sk : SK_DEF, top: av?.v === 2 && PX_TOPS.some((e) => e.id === av.top) ? av.top : '', tc: typeof av?.tc === 'string' && /^#[0-9a-f]{6}$/i.test(av.tc) ? av.tc.toLowerCase() : '' };
 }
 
 export function shade(hex, a) {
@@ -328,6 +328,9 @@ export async function loadAvatarAssets() {
   }
 }
 export const avatarReady = () => PXA.ready;
+export const hcHex = (av) => (typeof av.hc === 'string' ? av.hc : HC[av.hc] || HC[0]);
+export const skHex = (av) => (typeof av.sk === 'string' ? av.sk : SK[av.sk] || SK[SK_DEF]);
+const isDarkHex = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return 0.3 * r + 0.59 * g + 0.11 * b < 45; };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 function compose(av) {
   const key = `${av.base}|${av.hair}|${av.hc}|${av.eye}|${av.nose}|${av.mouth}|${av.face}|${av.sk}|${av.top}|${av.tc}`;
@@ -338,8 +341,9 @@ function compose(av) {
   const faceCut = new Uint8Array(o.length / 4);
   for (const fid of [av.face, av.eye, av.nose, av.mouth]) { const ey = fid && PXA.img[fid];
   if (ey) { const d = ey.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 1) { o[i + 3] = 0; faceCut[i >> 2] = 1; } else if (d[i + 3] > 1) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; } } }
-  if (av.sk !== SK_DEF) {   // 피부색: 살색 계열 칸만 같은 비율로 바꿔요(명암 유지)
-    const S0 = rgb(SK[SK_DEF]), T = rgb(SK[av.sk]), f = [T[0] / S0[0], T[1] / S0[1], T[2] / S0[2]];
+  const S0 = rgb(SK[SK_DEF]), ST = rgb(skHex(av)), skf = [ST[0] / S0[0], ST[1] / S0[1], ST[2] / S0[2]];
+  if (skHex(av) !== SK[SK_DEF]) {   // 피부색: 살색 계열 칸만 같은 비율로 바꿔요(명암 유지)
+    const f = skf;
     for (let i = 0; i < o.length; i += 4) {
       if (!o[i + 3]) continue; const r = o[i], g = o[i + 1], b = o[i + 2];
       if (r > 120 && r >= g && g >= b && r - b >= 22 && r - b <= 105 && g - b <= 62) {
@@ -351,11 +355,15 @@ function compose(av) {
   if (tp) {
     const d = tp.data, T = av.tc ? rgb(av.tc) : null, md = PXA.tmed[av.top] ?? 100;
     for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] === 1) { o[i + 3] = 0; continue; }
-      if (d[i + 3] < 2) continue;
-      if (T && d[i + 3] === 253) {   // 고른 옷 색: 원래 밝기 차이(명암)를 그대로 더해요
-        const dl = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] - md;
-        o[i] = Math.max(0, Math.min(255, T[0] + dl)); o[i + 1] = Math.max(0, Math.min(255, T[1] + dl)); o[i + 2] = Math.max(0, Math.min(255, T[2] + dl));
+      const a = d[i + 3];
+      if (a === 1) { o[i + 3] = 0; continue; }
+      if (a < 2) continue;
+      if (a === 252) {   // 옷 사이로 보이는 피부: 고른 피부색으로
+        o[i] = Math.min(255, d[i] * skf[0]); o[i + 1] = Math.min(255, d[i + 1] * skf[1]); o[i + 2] = Math.min(255, d[i + 2] * skf[2]);
+      } else if (T && a === 253) {   // 고른 옷 색: 원래 밝기 비율(명암)을 그대로 살려요
+        const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+        let t = 1 + (L / md - 1) * 0.55; t = Math.max(0.28, t);
+        for (let c = 0; c < 3; c++) o[i + c] = t <= 1 ? T[c] * t : Math.min(255, T[c] + (255 - T[c]) * Math.min(1, (t - 1) * 0.9));
       } else { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; }
       o[i + 3] = 255;
     }
@@ -363,8 +371,8 @@ function compose(av) {
   const h = av.hair && PXA.img[av.hair];
   if (h) {
     const d = h.data, cdf = PXA.range[av.hair], lum = PXA.lum[av.hair];
-    const T = HC[av.hc] || HC[0], acc = PXA.acc[av.hair];
-    const dk = av.hc === 0;
+    const T = hcHex(av), acc = PXA.acc[av.hair];
+    const dk = isDarkHex(T);
     const ramp = [[0, rgb(shade(T, dk ? -0.6 : -0.72))], [0.2, rgb(shade(T, dk ? -0.3 : -0.4))], [0.5, rgb(dk ? shade(T, 0.02) : T)], [1, rgb(shade(T, dk ? 0.3 : 0.34))]];
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3];
@@ -382,7 +390,7 @@ function compose(av) {
   }
   // 얼굴형이 좁아져 비게 된 턱 옆: 양옆에 머리카락이 있으면 뒷머리(그늘색)로 채워요
   if (h && av.face) {
-    const W = out.width, T = HC[av.hc] || HC[0], back = rgb(shade(T, av.hc === 0 ? -0.35 : -0.45));
+    const W = out.width, T = hcHex(av), back = rgb(shade(T, isDarkHex(T) ? -0.35 : -0.45));
     for (let k = 0; k < faceCut.length; k++) {
       if (!faceCut[k] || o[k * 4 + 3]) continue; const y = (k / W) | 0, x = k % W; let L = false, R = false;
       for (let dx = 1; dx < 30 && !(L && R); dx++) { if (x - dx >= 0 && h.data[(y * W + x - dx) * 4 + 3] > 1) L = true; if (x + dx < W && h.data[(y * W + x + dx) * 4 + 3] > 1) R = true; }

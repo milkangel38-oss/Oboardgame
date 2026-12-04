@@ -5172,3 +5172,13 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 /* 게임 화면 프로필: 동그라미 대신 둥근 네모 + 몸까지 */
 .avatar.avt, .pf.avt { border-radius: 24%; }
 .afr:has(> .avatar.avt), .afr:has(> .avatar.avt)::before, .afr:has(> .avatar.avt)::after { border-radius: 28%; }
+/* 코디 저장 */
+.cl-keep { width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px; border: 1px solid rgba(241,207,134,.45); background: rgba(241,207,134,.1); color: #f3e6c8; font-weight: 700; cursor: pointer; }
+.cl-keep:hover { background: rgba(241,207,134,.2); }
+.cl-looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.cl-look { position: relative; }
+.cl-look button { width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid rgba(241,207,134,.3); border-radius: 10px; overflow: hidden; background: none; cursor: pointer; }
+.cl-look button:hover { border-color: #f1cf86; }
+.cl-look img.pxav { border-radius: 9px; }
+.cl-look i { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #2a1d14; border: 1px solid rgba(241,207,134,.5); color: #f3e6c8; font-style: normal; font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; }
+.cl-looks-tip { margin: 8px 2px 0; font-size: 11.5px; color: #b9a684; line-height: 1.4; }
