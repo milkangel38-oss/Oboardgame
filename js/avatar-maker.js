@@ -83,8 +83,8 @@ export const PX_TOPS = [
   { id: 'c_hood', name: '후드티' }, { id: 'c_mtm', name: '맨투맨' }, { id: 'c_check', name: '체크 셔츠' },
   { id: 'c_denim', name: '데님 재킷' }, { id: 'c_knit', name: '꽈배기 니트' }, { id: 'c_stripe', name: '줄무늬 티셔츠' },
   { id: 'c_leather', name: '가죽 라이더 재킷' }, { id: 'c_cardi', name: '카디건 + 셔츠' }, { id: 'c_hawaii', name: '하와이안 셔츠' },
-  { id: 'c_doc', name: '의사', hat: true }, { id: 'c_chef', name: '요리사', hat: true }, { id: 'c_police', name: '경찰', hat: true },
-  { id: 'c_fire', name: '소방관', hat: true }, { id: 'c_army', name: '군인', hat: true, fixed: true },
+  { id: 'c_doc', name: '의사', hat: true, fixed: true }, { id: 'c_chef', name: '요리사', hat: true, fixed: true }, { id: 'c_police', name: '경찰', hat: true, fixed: true },
+  { id: 'c_fire', name: '소방관', hat: true, fixed: true }, { id: 'c_army', name: '군인', hat: true, fixed: true },
   { id: 'c_suit_b', name: '쓰리피스 수트' }, { id: 'c_kor', name: '붉은 국대 유니폼' }, { id: 'c_school', name: '조끼 교복' },
 ];
 export const AV_OPTS = { base: ['f', 'm'], hc: HC, sk: SK };
@@ -356,7 +356,7 @@ function compose(av) {
   }
   const tp = av.top && PXA.img[av.top];   // 의상: 피부색 바꾼 뒤, 머리카락 아래
   if (tp) {
-    const d = tp.data, T = av.tc ? rgb(av.tc) : null, md = PXA.tmed[av.top] ?? 100;
+    const d = tp.data, T = av.tc && !PX_TOPS.find((t) => t.id === av.top)?.fixed ? rgb(av.tc) : null, md = PXA.tmed[av.top] ?? 100;
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3];
       if (a === 1) { o[i + 3] = 0; continue; }
@@ -499,18 +499,27 @@ export function topOnlyImg(id, tc = '') {
   const key = id + '|' + tc;
   if (!TOPC.has(key)) {
     const im = PXA.img[id]; if (!im) return '';
-    const d = im.data, W = im.width, T = tc ? rgb(tc) : null, md = PXA.tmed[id] ?? 100;
-    let x0 = W, x1 = 0, y0 = W, y1 = 0;
-    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const a = d[(y * W + x) * 4 + 3]; if (a > 1 && a !== 252) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
-    const CW = x1 - x0 + 1, CH = y1 - y0 + 1, cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+    const W = im.width, T = tc ? rgb(tc) : null, md = PXA.tmed[id] ?? 100;
+    const bbox = (d) => { let x0 = W, x1 = -1, y0 = W, y1 = -1; for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const a = d[(y * W + x) * 4 + 3]; if (a > 1 && a !== 252) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } return x1 < 0 ? null : { x0, x1, y0, y1 }; };
+    const parts = [];   // [이미지, 줄 범위] — 모자 세트면 모자를 위에, 사이 얼굴 자리는 2줄만 띄워요
+    const hat = PX_TOPS.find((t) => t.id === id)?.hat && PXA.img[id + '_h'];
+    const bb = bbox(im.data), hb = hat ? bbox(hat.data) : null;
+    if (hb) parts.push([hat.data, hb]); parts.push([im.data, bb]);
+    const X0 = Math.min(...parts.map((p) => p[1].x0)), X1 = Math.max(...parts.map((p) => p[1].x1));
+    const CW = X1 - X0 + 1, gap = hb ? 2 : 0, CH = parts.reduce((n, p) => n + p[1].y1 - p[1].y0 + 1, 0) + gap;
+    const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
     const ctx = cv.getContext('2d'), out = ctx.createImageData(CW, CH), o = out.data;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const i = (y * W + x) * 4, j = ((y - y0) * CW + (x - x0)) * 4, a = d[i + 3];
-      if (a < 2 || a === 252) continue;
-      if (T && a === 253) { const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; let t = Math.max(0.28, 1 + (L / md - 1) * 0.55);
-        for (let c = 0; c < 3; c++) o[j + c] = t <= 1 ? T[c] * t : Math.min(255, T[c] + (255 - T[c]) * Math.min(1, (t - 1) * 0.9)); }
-      else { o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; }
-      o[j + 3] = 255;
+    let oy = 0;
+    for (const [d, r] of parts) {
+      for (let y = r.y0; y <= r.y1; y++) for (let x = X0; x <= X1; x++) {
+        const i = (y * W + x) * 4, j = ((oy + y - r.y0) * CW + (x - X0)) * 4, a = d[i + 3];
+        if (a < 2 || a === 252) continue;
+        if (T && a === 253) { const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; const t = Math.max(0.28, 1 + (L / md - 1) * 0.55);
+          for (let c = 0; c < 3; c++) o[j + c] = t <= 1 ? T[c] * t : Math.min(255, T[c] + (255 - T[c]) * Math.min(1, (t - 1) * 0.9)); }
+        else { o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; }
+        o[j + 3] = 255;
+      }
+      oy += r.y1 - r.y0 + 1 + gap;
     }
     ctx.putImageData(out, 0, 0); TOPC.set(key, cv.toDataURL());
   }
