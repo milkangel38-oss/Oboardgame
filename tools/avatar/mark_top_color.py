@@ -25,7 +25,7 @@ KEEP={   # 원래 색으로 남길 포인트
  'c_police':lambda a: (S(a)>70)&(a[...,0]>a[...,2])|((L(a)>150)&(S(a)<45)),
  'c_fire':  lambda a: ~((a[...,0]>a[...,1]+35)&(a[...,1]>a[...,2]+10)),
  'c_army':  lambda a: np.ones(a.shape[:2],bool),
- 'c_ski':   lambda a: ~((a[...,2]>a[...,0]+30)&(L(a)<175)),
+ 'c_ski':   lambda a: ~((a[...,0]>a[...,1]+60)&(a[...,0]>a[...,2]+50)),
  'c_hike':  lambda a: ~((a[...,1]>a[...,0]+15)&(a[...,1]>a[...,2]+5)),
  'c_vest':  lambda a: ~((a[...,0]>a[...,1]+40)&(a[...,1]>a[...,2]+8)),
  'c_santa': lambda a: np.ones(a.shape[:2],bool),
