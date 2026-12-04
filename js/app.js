@@ -1223,6 +1223,21 @@ async function sendInvite(friendUid, room) {
   });
 }
 
+// 게임 방에서도 내 정보 · 친구 목록을 띄워요 (메인 화면과 같은 내용)
+function openSheet(kind) {
+  if (!user) return;
+  document.querySelector('.hsheet.float')?.remove();
+  const $s = document.createElement('div');
+  $s.className = 'hsheet float';
+  $s.innerHTML = `<div class="hsheet-box"><button class="hsheet-x" data-close aria-label="닫기">✕</button>${kind === 'friends' ? '<section class="panel friends" id="friends"></section>' : '<section class="profile" id="profile"></section>'}</div>`;
+  document.body.appendChild($s);
+  const draw = kind === 'friends' ? drawFriends : drawProfile;
+  const onP = () => draw();
+  profileListeners.add(onP); if (kind === 'friends') friendListeners.add(onP);
+  const close = () => { $s.remove(); profileListeners.delete(onP); friendListeners.delete(onP); };
+  $s.onclick = (e) => { if (e.target === $s || e.target.closest('[data-close]')) close(); };
+  draw();
+}
 // 방에서 '친구 초대' → 친구 목록 창
 function openInviteModal(room, game) {
   document.querySelector('.invite-modal')?.remove();
@@ -2607,6 +2622,8 @@ function drawRoom($main, room, game) {
       </div>
       <div class="row">
         ${room.status === 'finished' && mine ? '<button class="btn" data-again title="같은 사람들로 한 판 더">🔁 한 번 더 하기</button>' : ''}
+        <button class="btn ghost" data-rsheet="profile" title="내 정보 · 전적" aria-label="내 정보">📜<span class="rs-t"> 내 정보</span></button>
+        <button class="btn ghost" data-rsheet="friends" title="친구 목록" aria-label="친구">👥<span class="rs-t"> 친구</span></button>
         <button class="btn primary" data-invite>친구 초대</button>
         <button class="btn ghost" data-leave>나가기</button>
       </div>
@@ -2647,6 +2664,7 @@ function drawRoom($main, room, game) {
     $main.querySelector('[data-gchatbtn]')?.addEventListener('click', () => openChatBar(room));
   }
   $main.querySelector('[data-invite]').onclick = () => invite(room, game);
+  $main.querySelectorAll('[data-rsheet]').forEach((b) => { b.onclick = () => openSheet(b.dataset.rsheet); });
   const $seatInvite = $main.querySelector('[data-invite-seat]');
   if ($seatInvite) $seatInvite.onclick = () => invite(room, game);
   $main.querySelector('[data-leave]').onclick = () => {
