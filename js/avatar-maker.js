@@ -370,7 +370,7 @@ function compose(av) {
         o[i] = Math.min(255, d[i] * skf[0]); o[i + 1] = Math.min(255, d[i + 1] * skf[1]); o[i + 2] = Math.min(255, d[i + 2] * skf[2]);
       } else if (T && a === 253) {   // 고른 옷 색: 원래 밝기 비율(명암)을 그대로 살려요
         const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-        let t = 1 + (L / md - 1) * 0.55; t = Math.max(0.28, t);
+        let t = 1 + (L / md - 1) * 0.85; t = Math.max(0.2, t);
         for (let c = 0; c < 3; c++) o[i + c] = t <= 1 ? T[c] * t : Math.min(255, T[c] + (255 - T[c]) * Math.min(1, (t - 1) * 0.9));
       } else { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; }
       o[i + 3] = 255;
@@ -534,7 +534,7 @@ export function topOnlyImg(id, tc = '') {
       for (let y = r.y0; y <= r.y1; y++) for (let x = X0; x <= X1; x++) {
         const i = (y * W + x) * 4, j = ((oy + y - r.y0) * CW + (x - X0)) * 4, a = d[i + 3];
         if (a < 2 || a === 252) continue;
-        if (T && a === 253) { const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; const t = Math.max(0.28, 1 + (L / md - 1) * 0.55);
+        if (T && a === 253) { const L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; const t = Math.max(0.2, 1 + (L / md - 1) * 0.85);
           for (let c = 0; c < 3; c++) o[j + c] = t <= 1 ? T[c] * t : Math.min(255, T[c] + (255 - T[c]) * Math.min(1, (t - 1) * 0.9)); }
         else { o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; }
         o[j + 3] = 255;
