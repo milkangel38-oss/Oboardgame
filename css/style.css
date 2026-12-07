@@ -5231,3 +5231,7 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 .bub.bb-bb_choco { --bbt: #6b3a1c; background: linear-gradient(180deg, #8a5230, #5a2f14) !important; color: #fbe7cf !important; border: 1.5px solid #c48a52; }
 .bub.bb-bb_ice { --bbt: #d8f2ff; background: linear-gradient(180deg, #ffffff, #cdeeff) !important; color: #1f5a7a !important; border: 1.5px solid #8fd0f5; box-shadow: 0 0 10px rgba(150, 220, 255, .8), 0 4px 10px rgba(0, 0, 0, .3) !important; }
 .bub.bb-bb_royal { --bbt: #4a1a76; background: linear-gradient(180deg, #7a3ab8, #4a1a76) !important; color: #ffe9a8 !important; border: 1.5px solid #ffd76a; box-shadow: 0 0 8px rgba(180, 110, 255, .6), 0 4px 10px rgba(0, 0, 0, .4) !important; }
+/* 상점: 헤어·도트 의상 미리보기 */
+.sh-pv-item.hair img.pxav { width: 92px; height: 92px; border-radius: 12px; }
+.sh-pv-item.topx img.pxav { width: 120px; height: 90px; object-fit: contain; image-rendering: pixelated; border-radius: 0; }
+@media (max-width: 760px) { .sh-pv-item.hair img.pxav { width: 76px; height: 76px; } .sh-pv-item.topx img.pxav { width: 100px; height: 76px; } }
