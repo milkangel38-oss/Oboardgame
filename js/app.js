@@ -743,8 +743,9 @@ function renderShop() {
     let html = '';
     for (const c of cats) {
       if (c.id === 'hair' || c.id === 'top') {
-        const mb = cleanAv(me().av).base, rank = (it) => (it.sex === mb ? 0 : it.sex === 'u' ? 1 : 2);
-        html += block(`${c.icon} ${c.name}`, sale(c.id).filter((it) => it.av).sort((a, b) => rank(a) - rank(b)));
+        const sx = shopUi.sex || cleanAv(me().av).base;
+        const list = sale(c.id).filter((it) => it.av && (it.sex === sx || it.sex === 'u')).sort((a, b) => (a.sex === 'u') - (b.sex === 'u'));
+        html += `<h4 class="sh-sec">${c.icon} ${c.name} <span class="cl-sexf sh-sexf">${[['m', '♂ 남자'], ['f', '♀ 여자']].map(([k, t]) => `<button class="${sx === k ? 'on' : ''}" data-shsex="${k}">${t}</button>`).join('')}</span></h4><div class="sh-grid">${list.length ? list.map(card).join('') : '<p class="sh-empty">모두 가지고 있어요! 옷장에서 꾸며 보세요</p>'}</div>`;
       }
       else if (c.id === 'title') {
         const ctx = { fame: !!fameMine() };
@@ -781,6 +782,7 @@ function renderShop() {
   };
   $p.addEventListener('click', async (e) => {
     if (e.target.closest('[data-closet]')) { sfxTap(); return openCloset(); }
+    const sx = e.target.closest('[data-shsex]'); if (sx) { sfxTap(); shopUi.sex = sx.dataset.shsex; return draw(); }
     const t = e.target.closest('[data-cat],[data-pick]');
     if (!t) return;
     if (t.dataset.cat) { sfxTap(); shopUi.cat = t.dataset.cat; return draw(); }

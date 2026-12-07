@@ -5235,3 +5235,4 @@ img.pxav { display: block; width: 100%; height: 100%; object-fit: cover; image-r
 .sh-pv-item.hair img.pxav { width: 92px; height: 92px; border-radius: 12px; }
 .sh-pv-item.topx img.pxav { width: 120px; height: 90px; object-fit: contain; image-rendering: pixelated; border-radius: 0; }
 @media (max-width: 760px) { .sh-pv-item.hair img.pxav { width: 76px; height: 76px; } .sh-pv-item.topx img.pxav { width: 100px; height: 76px; } }
+.sh-sec .sh-sexf { margin-left: 10px; vertical-align: middle; font-size: 13px; }
