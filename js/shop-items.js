@@ -42,6 +42,7 @@ export const SHOP_ITEMS = [
   { id: 'c_fire', cat: 'top', name: '소방관', price: 20, sex: 'u', av: true, desc: '남녀 공용 의상' },
   { id: 'c_army', cat: 'top', name: '군인', price: 20, sex: 'u', av: true, desc: '남녀 공용 의상' },
   { id: 'c_santa', cat: 'top', name: '산타 옷', price: 20, sex: 'u', av: true, desc: '남녀 공용 의상' },
+  { id: 'c_ski', cat: 'top', name: '스키복', price: 20, sex: 'u', av: true, desc: '남녀 공용 의상' },
   { id: 'c_guard', cat: 'top', name: '수상 안전요원', price: 20, sex: 'u', av: true, desc: '남녀 공용 의상' },
   { id: 'c_suit_b', cat: 'top', name: '쓰리피스 수트', price: 20, sex: 'u', av: true, desc: '남녀 공용 의상' },
   { id: 'c_kor', cat: 'top', name: '붉은 국대 유니폼', price: 20, sex: 'u', av: true, desc: '남녀 공용 의상' },

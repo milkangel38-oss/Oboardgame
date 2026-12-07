@@ -1467,6 +1467,7 @@ const closet = { tab: 'base', draft: null, sex: '', hairOf: {} };
 const DEF_HAIR = { f: 'h_longblack', m: 'h_m_dandy' };
 const SEX = { f: '♀', m: '♂' };
 // 헤어·도트 의상: 무료이거나, 샀거나, 지금 저장된 아바타가 이미 입고 있는 것만 옷장에 보여요
+const avOwn = (id) => !id || avItemOk(profile, id);
 const avMine = (id) => !id || avItemOk(profile, id) || [profile?.av?.hair, profile?.av?.top].includes(id);
 // 코디 저장: 이 기기에 내 꾸미기를 8개까지 보관해요
 const lookKey = () => `ob_looks_${user?.uid || 'guest'}`;
@@ -1529,7 +1530,7 @@ function openCloset() {
           <button class="cl-opt ${!av.face ? 'on' : ''}" data-avs="face" data-v=""><span class="cl-th">${avatarImg({ ...av, face: '' }, wear, 'bust')}</span><small>기본 얼굴</small></button>
           ${PX_FACES.map((e) => `<button class="cl-opt ${av.face === e.id ? 'on' : ''}" data-avs="face" data-v="${e.id}"><span class="cl-th">${avatarImg({ ...av, face: e.id }, wear, 'bust')}</span><small>${esc(e.name)}</small></button>`).join('')}</div>`;
     } else if (closet.tab === 'hair') {
-      const list = HAIRS.filter((h) => (!closet.sex || h.sex === closet.sex) && avMine(h.id));
+      const list = HAIRS.filter((h) => (!closet.sex || h.sex === closet.sex) && avOwn(h.id));
       body = `<h5>머리색</h5><div class="cl-sw two hc">${AV_OPTS.hc.map((c, i) => `<button class="cl-dot ${av.hc === i ? 'on' : ''}" data-av="hc" data-v="${i}" style="--c:${c}" aria-label="머리색 ${i + 1}"></button>`).join('')}</div>${rgbBox('hc', hcHex(av))}
         <h5 class="cl-h5row">헤어스타일 ${sexf()}</h5>
         <div class="cl-grid">
@@ -1552,7 +1553,7 @@ function openCloset() {
       if (cat === 'top') {
         body = `<h5>의상</h5><div class="cl-grid">
           <button class="cl-opt top ${!av.top ? 'on' : ''}" data-avs="top" data-v=""><span class="cl-th top"><img class="pxav toponly none" alt=""></span><small>벗기 (기본 민소매)</small></button>
-          ${PX_TOPS.filter((e) => (!e.sex || e.sex === av.base) && avMine(e.id)).map((e) => `<button class="cl-opt top ${av.top === e.id ? 'on' : ''}" data-avs="top" data-v="${e.id}"><span class="cl-th top">${topOnlyImg(e.id)}</span><small>${esc(e.name)}</small></button>`).join('')}</div><p class="cl-tip">더 많은 의상은 <b>상점</b>에서 인장으로 살 수 있어요</p>`;
+          ${PX_TOPS.filter((e) => (!e.sex || e.sex === av.base) && avOwn(e.id)).map((e) => `<button class="cl-opt top ${av.top === e.id ? 'on' : ''}" data-avs="top" data-v="${e.id}"><span class="cl-th top">${topOnlyImg(e.id)}</span><small>${esc(e.name)}</small></button>`).join('')}</div><p class="cl-tip">더 많은 의상은 <b>상점</b>에서 인장으로 살 수 있어요</p>`;
         if (av.top && !PX_TOPS.find((t) => t.id === av.top)?.fixed) {
           const c = av.tc || '#808080', [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
           body = `<h5>옷 색</h5><div class="cl-tc">
